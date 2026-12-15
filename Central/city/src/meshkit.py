@@ -70,6 +70,9 @@ class Pack:
     def mesh(s,name,group='District',origin=(0,0,0),angle=0,**attrs):return Mesh(s,name,group,origin,angle,attrs)
     def put(s,name,group,v,f,tags,idx,attrs={}):
         if len(f)==0:return
+        from public_portals import trim_public
+        v,f,idx=trim_public(s.key,name,attrs,v,f,idx)
+        if len(f)==0:return
         assert all(k in P for k in tags),str([k for k in tags if k not in P])
         # One local origin per asset, float32 precision even at hinge distance.
         v=np.asarray(v,np.float64).reshape(-1,3)

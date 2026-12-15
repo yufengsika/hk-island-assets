@@ -194,6 +194,13 @@ def _canopy(m,i,a,b,v,d):
     for side in (-1,1):m.box(p(a+side*.068,4.970,.123),(.026,.188,.154),'Steel')
     m.pipe((a-.122,v-d*4.959,8.161),(a+.122,v-d*4.959,8.161),.037,'Chrome',8)
     if 75.27<a<98.23:return
+    if d>0 and -104.38<a< -98.30:
+        # West bridge: the existing tie is re-anchored under its crossbeam.
+        m.pipe((a,20.761,9.014),(a,21.142,9.103),.064,'MC_Satin',9,.082)
+        m.pipe((a-.146,20.976,9.067),(a+.146,20.976,9.067),.049,'Chrome',10)
+        for side in (-1,1):
+            m.box((a+.082*side,21.044,9.109),(.031,.222,.169),'MC_Ink')
+        return
     m.pipe((a,v-.312*d,10.755),(a,v+.068*d,10.968),.066,'MC_Satin',8,.088)
     m.bar((a,v+d*.027,10.947),(a,v+d*(.742 if d>0 else .347),10.97),.096,.126,'MC_Ink')
     m.pipe((a-.152,v+.076*d,10.960),(a+.152,v+.076*d,10.960),.051,'Chrome',9)
@@ -370,11 +377,20 @@ def _airside(m,a,b):
     """IFC vertical end bays, diffusing spandrels and exposed blade screens."""
     n=max(1,round((b-a)/2.011))
     y=21.142;z0=8.630;top=30.206
+    # MCW has a 4.598 m deck, skewed about 3 degrees relative to the
+    # bay grid. A full three-bay recess accepts its edge posts and canopy.
+    landing=(a< -104. and -99.<b< -97.)
+    edge=b-3*(b-a)/n if landing else b
+    cap=13.446
     for j,(p,q) in enumerate(_bands(a,b,n)):
         x=.5*(p+q)
-        m.box((p+.024,y-.167,19.401),(.048,.120,21.562),'MC_Nickel')
+        neck=landing and j>=n-3
+        first=cap if neck else 8.620
+        m.box((p+.024,y-.167,(30.182+first)*.5),(.048,.120,30.182-first),'MC_Nickel')
         for level,z in enumerate((8.67,13.020,17.37,21.72,26.07)):
             high=min(z+4.309,top)
+            if neck and not level:continue
+            if neck and level==1:z=cap
             mat=['MC_Jade','MC_Sea','MC_Smoke','MC_Sea','MC_Lip'][(level+j//3)%5]
             if level==4 or (j%7==1 and level==0):
                 # Closely pitched return ventilation in the penthouse bay.
@@ -390,7 +406,21 @@ def _airside(m,a,b):
                        (p+.031,y,high),'MC_Frit')
             _beam(m,p+.034,q-.028,y-.109,high-.068,.131,.086,'MC_Shade')
         for h in (9.014,15.225,21.588,27.704):
-            _incision(m,x,y,h,j%3==0)
+            if not (neck and h<cap):_incision(m,x,y,h,j%3==0)
+    if landing:
+        _beam(m,edge,b,y,9.127,.438,.283,'MC_Satin')
+        _beam(m,edge,b,y,8.839,.224,.307,'MC_Shade')
+        _beam(m,edge,b,y,13.407,.429,.124,'MC_Nickel')
+        _beam(m,edge,b,y-.218,13.472,.038,.113,'MC_Satin')
+        for u in (edge+.092,b-.084):
+            m.box((u,y,11.255),(.181,.422,4.194),'MC_Quartz')
+            m.box((u,y-.232,11.255),(.118,.052,4.194),'MC_Satin')
+            m.box((u,y-.264,11.202),(.024,.016,3.849),'MC_Diffuse')
+        for u in (-103.389,-99.279):
+            m.box((u,y,9.204),(.534,.603,.134),'MC_Ink')
+            m.box((u,y,9.113),(.673,.687,.066),'MC_Fold')
+            for side in (-1.,1.):
+                m.pipe((u+side*.212,y-.348,9.109),(u+side*.212,y-.378,9.109),.028,'Chrome',8)
     # Close the wedge against the rake, with proper profile depth at both ends.
     for s,x in [(-1,a),(1,b)]:
         for i in range(5):
@@ -401,8 +431,9 @@ def _airside(m,a,b):
         m.box((x+s*.058,y-.096,19.429),(.088,.177,21.601),'MC_Nickel')
     for j in range(14):
         z=z0+.376+j*1.553
-        _beam(m,a,b,y-.273,z,.107,.086,'MC_Satin')
-        _beam(m,a,b,y-.329,z-.026,.027,.023,'MC_Nickel')
+        end=edge if landing and z<cap else b
+        _beam(m,a,end,y-.273,z,.107,.086,'MC_Satin')
+        _beam(m,a,end,y-.329,z-.026,.027,.023,'MC_Nickel')
 
 def _rake(m,i,a,b):
     """Raking trusses at structural bay centres. Intermediate fins are laminated."""

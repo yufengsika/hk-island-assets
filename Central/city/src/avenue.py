@@ -108,7 +108,9 @@ def furniture(world,points):
         if min(abs(x-36),abs(x-62),abs(x-82))<5:continue
         y=15.03
         w=1.66 if i%3 else 2.1
-        x=float(x)
+        # The western footbridge crosses diagonally at x=-101.65 here.
+        # Move the entire planting bed, soil, shrub mesh and collider as one.
+        x=-108.651 if abs(x+102.4)<.01 else float(x)
         m.box((x,y,4.463),(w,1.49,.684),'BaseStone')
         m.box((x,y,4.806),(w+.11,1.57,.087),'Stone')
         m.box((x,y,4.862),(w-.16,1.33,.068),'Earth')
@@ -118,13 +120,16 @@ def furniture(world,points):
         points['bushes'].append([x,y,w-.053,1.39,4.78,.55])
     for x in range(-129,106,9):
         if abs(x-36)<5:continue
-        tree(x,-15.37,7.+(x%5)*.25,2.08,'palm',4.38)
+        # Re-space two successive palm stations in the long central planter.
+        # This preserves crown count while clearing the bridge and its pier.
+        u={-102:-97.682,-93:-91.422}.get(x,x)
+        tree(u,-15.37,7.+(x%5)*.25,2.08,'palm',4.38)
     for x in range(-136,110,4):
         if abs(x+2-36)>5:points['bushes'].append([x+2,-15.17,4.04,2.99,4.47,.68])
     for i in range(100):
         x=-134.+2.43*i
         if min(abs(x-36),abs(x-62),abs(x+94))<3.6:continue
-        if abs((x+127.)%12.3-6.15)>4.65:continue
+        if abs((x+127.)%12.3-6.15)>4.65 or abs(x+108.651)<1.19:continue
         v=14.09
         m.pipe((x,v,K),(x,v,K+.929),.084,'Steel',16)
         m.pipe((x,v,K+.929),(x,v,K+.972),.089,'Glint',16,.078)
@@ -247,7 +252,10 @@ def shop(world,points,north):
         m.box((u+pitch*.5,outer,8.005),(pitch,.108,.132),'GlassEdge')
         m.box((u+pitch*.5,outer+d*.046,8.081),(pitch,.116,.038),'Glint')
         if i%3==0:
-            m.pipe((u,outer+.47*d,8.117),(u,v+.059*d,10.965),.038,'Steel',8)
+            # Under the western crossing the tension rod terminates in
+            # a transverse shoe below the bridge, not inside its passage.
+            shoe=(u,21.142,9.103) if north and -104.38<u< -98.30 else (u,v+.059*d,10.965)
+            m.pipe((u,outer+.47*d,8.117),shoe,.038,'Steel',8)
             m.pipe((u,outer+.47*d,8.117),(u,outer+.892*d,8.365),.061,'Clad',8)
         for m0 in [1.25,4.65]:
             y=v-d*m0;z=8.22-.039*m0

@@ -199,13 +199,13 @@ def supports(w,out,label,rows):
         out['linkColumns'].append([*point(p),.59])
     m.done()
 
-def flight(w,out,key,label,a,b,width,n=0,roof=0,style='LP jade',level='1F',build=True):
+def flight(w,out,key,label,a,b,width,n=0,roof=0,style='LP jade',level='1F',build=True,register=True):
     # A collision strip follows the true riser envelope. Visible risers,
     # centre rails and overhead construction are individual 3D pieces.
     L,r=span(a,b);assert L>.14
     half=width/2
     rise=b[2]-a[2];pitch=rise/L
-    incline(out,key,label,a,b,width-.238,level)
+    if register:incline(out,key,label,a,b,width-.238,level)
     def p(x,y=0.,h=0.):return v3(at(a,r,x,y),a[2]+x*pitch+h)
     if not build:return
     m=mesh(w,key+' / '+label+' • '+('stair' if n else 'ramp'))
@@ -230,21 +230,24 @@ def flight(w,out,key,label,a,b,width,n=0,roof=0,style='LP jade',level='1F',build
         for idx in range(4):m.quad(low[idx-1],low[idx],top[idx],top[idx-1],'LP concrete')
         for j in range(1,ceil(L/3.218)):
             x=j*3.218;m.bar(p(x,-half+.131,.002),p(x,half-.131,.002),.017,.005,'LP seam')
+    # Retain the slab and its roof across the Exchange Square transition,
+    # but release the last 850 mm of each guard for the transverse walk.
+    railend=L-.85 if key=='LP-EX' else L
     for s in (-1.,1.):
         y=s*(half-.055)
         for z,W,H,k in ((-.223,.138,.492,'LP eaves'),(.102,.146,.216,'LP kerb'),
                          (.235,.079,.063,trim),(1.139,.072,.053,trim),
                          (-.586,.33,.299,'LP concrete')):
             yy=y if z>-.5 else y*.69
-            m.bar(p(0,yy,z),p(L,yy,z),W,H,k)
-        m.pipe(p(0,y-s*.098,.969),p(L,y-s*.098,.969),.036,trim,8)
-        count=max(1,ceil(L/1.412))
+            m.bar(p(0,yy,z),p(L if z<0 else railend,yy,z),W,H,k)
+        m.pipe(p(0,y-s*.098,.969),p(railend,y-s*.098,.969),.036,trim,8)
+        count=max(1,ceil(railend/1.412))
         for j in range(count+1):
-            x=j*L/count
+            x=j*railend/count
             m.box(p(x,y,.573),(.063,.071,1.144),trim,r)
             m.bar(p(x,y,.89),p(x,y-s*.102,.949),.036,.041,trim)
             if j<count:
-                u=x+L/count-.026
+                u=x+railend/count-.026
                 m.quad(p(x+.026,y,.25),p(u,y,.25),p(u,y,1.136),p(x+.026,y,1.136),'LP glass')
             if roof and j%3==0:
                 m.pipe(p(x,y,.11),p(x,y,roof),.072,style,9)
@@ -544,7 +547,15 @@ def piers(w,out,line,lead):
     def A(x,y,z=GALLERY):return v3(P(x,y),z)
     # Three parallel OSM centre lines share one spanning deck with no
     # fence at the throat. The clock chamber is retained in the centre.
-    flight(w,out,'LP-7',BAY,A(0.,-60.485),A(0.,-39.749,PORT),12.653,0,3.193)
+    # The last metre divides at the clock chamber. The single approach
+    # slab remains structurally intact, with its full-width lower beam and
+    # guard. Only the two actual side doors continue beyond the split.
+    y0=-60.485;fork=-40.911;end=-39.749
+    def deck(x,y):return A(x,y,GALLERY+(PORT-GALLERY)*(y-y0)/(end-y0))
+    flight(w,out,'LP-7',BAY,deck(0.,y0),deck(0.,end),12.653,0,3.193,register=False)
+    incline(out,'LP-7',BAY,deck(0.,y0),deck(0.,fork),12.415)
+    for side,key in ((-1,'LP-7WD'),(1,'LP-7ED')):
+        incline(out,key,BAY,deck(5.2*side,fork-.31),deck(5.2*side,end),1.979)
     badgeMesh=mesh(w,'Pier 7 • weather seals, clock chamber guard and lighting')
     for y in (-58.3,-55.7,-53.1,-50.5,-47.9,-45.3,-42.7):
         z=GALLERY+(PORT-GALLERY)*(y+60.485)/20.736

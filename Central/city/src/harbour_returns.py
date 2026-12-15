@@ -587,11 +587,27 @@ def _entrance(world,ways):
         m.box((u,81.733,8.079),(.491,.693,8.404),'HN_Pearl')
         m.box((u,82.081,7.281),(.518,.096,.202),'HN_Oyster')
         m.box((x+d*1.564,81.831,11.169),(.106,.298,2.692),'HN_Silver')
-        m.box((x+.769*d,81.821,11.074),(1.504,.083,2.357),'HN_Sea')
-        m.box((x+d*.092,81.97,11.017),(.043,.087,.619),'HN_Oyster')
+        # Bridge access is a through route. Stack both glass panels
+        # into the jamb on their own tracks, clear of the walking line.
+        for leaf in (0,1):
+            u0=x+d*(1.602-.094*leaf)
+            v0=81.662-.092*leaf
+            m.box((u0,v0,11.074),(.782,.027,2.345),'HN_Frit')
+            for sign in (-1.,1.):
+                m.box((u0+sign*.387,v0,11.074),(.034,.066,2.373),'HN_Pewter')
+            for h in (9.935,12.211):
+                m.box((u0,v0,h),(.786,.065,.082),'HN_Silver')
+            for h in (10.918,10.992):
+                m.box((u0,v0-.017,h),(.743,.009,.023),'HN_Pearl')
+        m.box((x+d*1.197,81.487,11.017),(.037,.046,.619),'HN_Oyster')
+        for z in (10.761,11.28):
+            m.pipe((x+d*1.197,81.472,z),(x+d*1.197,81.583,z),.014,'HN_Silver',8)
         m.bar((u,82.,14.283),(u,84.42,13.448),.079,.061,'HN_Pewter')
         m.box((u,83.19,13.411),(.119,3.21,.147),'HN_Pelmet')
-    m.box((x,81.958,12.397),(3.312,.274,.223),'HN_Silver')
+    for yy in (81.569,81.661):
+        m.box((x,yy,12.306),(3.976,.073,.097),'HN_Baffle')
+        m.box((x,yy,9.884),(3.979,.036,.009),'HN_Pewter')
+    m.box((x,81.798,12.397),(3.991,.593,.223),'HN_Silver')
     m.box((x,82.134,12.387),(2.899,.082,.056),'HN_Wash')
     m.box((x,83.185,13.474),(5.195,3.35,.075),'HN_Frit')
     m.box((x,84.899,13.442),(5.17,.145,.158),'HN_Pewter')

@@ -174,11 +174,14 @@ def add_softscape(world,plots,spine,marks,lanes):
         m.done()
         trees.append([x,y,z,h,r,kind]);return True
     # IFC forecourt, central reservation and the opposite side of Man Yiu.
-    for i,v in enumerate([23,32,42,60,70,80,89,99,108,145,154,164,180,189,198,206]):
+    for i,v in enumerate([23,30.18,46.03,60,70,80,89,99,108,145,154,164,180,189,198,206]):
         f=max(0,v-132);u=117.85-.139*f
         for sign in [0,1,-1,2,-2,3]:
             if place(*uv(u-sign*.76,v),angle+pi/2+min(.155,f*.0031),'broad',7.26+i%3*.78,2.83+.33*(i%4)):break
+    # Three retained trees form a short allée south of the covered
+    # crossing at v=38.30. Preserve all curb, root and plot checks below.
     for i,v in enumerate(np.arange(22.,214.,8.32)):
+        if i<3:v=(19.31,25.407,31.42)[i]
         if 105<v<142:continue
         f=max(0,v-121.)
         for k in [0,1,2,3,4,5]:

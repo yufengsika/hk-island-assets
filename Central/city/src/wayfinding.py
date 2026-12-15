@@ -451,18 +451,27 @@ def _terraces(world, font, marks):
 def _gallery(world, font):
     # Existing Peacock fascia is 302 mm deep with two outward-facing sides.
     shops = [
-        (-14.15,-6.45,'海晴冰室','HOI CHING CAFE',0),
+        (-14.15,-11.687,'海晴冰室','HOI CHING CAFE',0),
         (6.56,19.31,'汐岸餅家','SHORE BAKERY',2),
         (30.5,41.35,'舟記茶行','CHAU KEE TEA',1),
         (53.25,59.22,'碼頭報檔','PIER NEWS',3),
         (69.55,89.32,'鹽風花舍','SALT AIR FLORIST',4),
-        (99.21,111.4,'藍帆書店','BLUE SAIL BOOKS',5)]
+        (99.21,104.52,'藍帆書店','BLUE SAIL BOOKS',5)]
     for a,b,zh,en,style in shops:
         centre = .5*(a+b)
         for y,d in ((-73.8,1),(-64.31,-1)):
             m = _at(world,'連廊商舖 · '+zh+(' 南' if d>0 else ' 北'),
                     _pier(centre,y,7.04),pierR+(pi if d<0 else 0),csuid='3467216382')
-            _lettershop(m,font,style,zh,en,-.151)
+            if b-a<3.72:
+                # The west stair occupies the old eastern half of this bay.
+                # Use the retained shop's narrow two-line enamel sign in situ.
+                f=_Face(m,font,-.151)
+                f.line(zh,0.,.104,.246,b-a-.59,SHELL,.126,.018,.009)
+                f.line(en,0.,-.158,.126,b-a-.47,MILK,.078,.013)
+                for side in (-1.,1.):
+                    f.plate(side*((b-a)*.5-.3),.105,.139,.022,FOIL,.009)
+            else:
+                _lettershop(m,font,style,zh,en,-.151)
             for side in (-1,1):
                 # Short stamped end returns stop well short of the wordmark.
                 m.box((side*((b-a)*.5-.138),-.16,.005),(.022,.021,.538),'AmberTrim')

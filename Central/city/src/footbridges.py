@@ -1398,4 +1398,6 @@ def furnish_bridges(w,out):
     book.log['joints']=[dict(id=k,at=_q([*p,heights[tuple(p)]])) for k,p in SHARED_END.items()
                         if tuple(p) in heights]
     book.log['terrainMouths']=[_q((*p,heights[p])) for p in sorted(grounded)]
+    from public_portals import fit_portals
+    fit_portals(w,out)
     return book.report()

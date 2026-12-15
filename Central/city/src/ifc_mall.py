@@ -244,9 +244,16 @@ def halls(w,o):
                     a,b=l.coords[0],l.coords[-1]
                     lateral(m,a,b,.003,.014,.005,'IN_sill')
         if i<4:
+            # Each 34 mm brass strip is an inlay in real slab. Leave its
+            # full half-width and a 5 mm mitre allowance clear of openings.
+            finish=slab.buffer(-.022,join_style=2)
             for y in (31.762,35.42,62.924,66.61):
-                for s in [-1,1]:
-                    lateral(m,(-124.35,y+s*.049),(29.1,y+s*.049),.006,.034,.01,'IN_bronze' if s>0 else 'IN_frame')
+                for s in (-1.,1.):
+                    line0=LineString([(-124.35,y+s*.049),(29.1,y+s*.049)])
+                    for piece in S.get_parts(finish.intersection(line0)):
+                        if piece.geom_type=='LineString' and piece.length>.06:
+                            lateral(m,piece.coords[0],piece.coords[-1],.006,.034,.01,
+                                    'IN_bronze' if s>0 else 'IN_frame')
         if i>0:
             for hole in [void,westvoid,eastvoid]:
                 for a,b in zip(hole.exterior.coords,list(hole.exterior.coords)[1:]):
