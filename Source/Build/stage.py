@@ -66,13 +66,23 @@ def plate(src,eye,focus,lens,far=42.,bottom=0.,shadow=.6,widen=1.,contact=True):
     eye=V(eye); rot=(V(focus)-eye).to_track_quat('-Z','Y').to_matrix()
     m=bpy.data.meshes.new('Street_projection')
     pts=[];uv=[];f=[]
-    for j in range(197):
-        v=.5+((j/196)-.5)*1.34
-        for u in (-.18,1.18):
+    # Add two upright street fronts. Their intersections with the paving follow the vanishing point.
+    # The end of the street is upright too: shadow-casting pavement must never climb a facade.
+    width=111 if src.stem=='rainstreet' else 2
+    height=121
+    sidesteps=(5.36,4.21)
+    for j in range(height):
+        v=.5+((j/(height-1))-.5)*1.46
+        for i in range(width):
+            u=.5+(i/(width-1)-.5)*1.5
             d=rot@V(((u-.5)*36./lens*widen,(v-.5)*20.25/lens*widen,-1))
             depth=min(far,(bottom-eye.z)/d.z) if d.z<-.00001 else far
+            if src.stem=='rainstreet':
+                depth=min(depth,sidesteps[d.x>0]/max(abs(d.x),.0001))
             pts.append(eye+d*depth);uv.append((u,v))
-        if j:k=2*j;f.append((k-2,k-1,k+1,k))
+            if j and i:
+                k=j*width+i
+                f.append((k-width-1,k-width,k,k-1))
     m.from_pydata(pts,[],f);m.update()
     lyr=m.uv_layers.new()
     for loop in m.loops:lyr.data[loop.index].uv=uv[loop.vertex_index]
@@ -111,7 +121,24 @@ def plate(src,eye,focus,lens,far=42.,bottom=0.,shadow=.6,widen=1.,contact=True):
         l.new(split.outputs['Z'],mask.inputs[0])
         mx=n.new('ShaderNodeMath');mx.operation='MAXIMUM';l.new(mask.outputs[0],mx.inputs[0]);l.new(rng.outputs[0],mx.inputs[1])
         l.new(mx.outputs[0],em.inputs[1])
-    l.new(em.outputs[0],out.inputs['Surface']);m.materials.append(mat)
+    if src.stem=='rainstreet' and contact:
+        # Pavement under the shoes is a shallow, partial mirror.
+        # Reflected geometry is the same animated rig mirrored in world Z.
+        root=empty('Waterline reflecting plane')
+        for ob in list(s.objects):
+            if ob==obj or ob.type!='MESH' or not any(mod.type=='ARMATURE' for mod in ob.modifiers):continue
+            mod=ob.modifiers.new('Reflection in pavement','MIRROR')
+            mod.use_axis=(False,False,True);mod.use_mirror_merge=False;mod.mirror_object=root
+        fac=n.new('ShaderNodeMapRange')
+        for q,val in enumerate([bottom+.002,bottom+.03,.142,.0]):fac.inputs[q+1].default_value=val
+        l.new(split.outputs['Z'],fac.inputs[0])
+        tr=n.new('ShaderNodeBsdfTransparent')
+        tr.inputs[0].default_value=(.57,.69,.78,1.)
+        mm=n.new('ShaderNodeMixShader')
+        l.new(fac.outputs[0],mm.inputs[0]);l.new(em.outputs[0],mm.inputs[1]);l.new(tr.outputs[0],mm.inputs[2])
+        l.new(mm.outputs[0],out.inputs[0]);mat.surface_render_method='BLENDED'
+    else:l.new(em.outputs[0],out.inputs['Surface'])
+    m.materials.append(mat)
     return obj
 def occlusion(name,x,y,wx,wy,amount=.6,z=.006):
     # A smooth near-contact term. Directional shadows come from the sun.
@@ -124,12 +151,14 @@ def occlusion(name,x,y,wx,wy,amount=.6,z=.006):
     out=n['Material Output'];t=n.new('ShaderNodeTexCoord');dist=n.new('ShaderNodeVectorMath');dist.operation='DISTANCE'
     l.new(t.outputs['UV'],dist.inputs[0]);dist.inputs[1].default_value=(.5,.5,0)
     r=n.new('ShaderNodeMapRange');r.interpolation_type='SMOOTHERSTEP';r.inputs[2].default_value=.49;r.inputs[3].default_value=1.-amount;r.inputs[4].default_value=1.
-    l.new(dist.outputs[1],r.inputs[0]);e=n.new('ShaderNodeBsdfTransparent');l.new(r.outputs[0],e.inputs[0]);l.new(e.outputs[0],out.inputs[0])
+    l.new(dist.outputs[1],r.inputs[0]);e=n.new('ShaderNodeBsdfTransparent')
+    dark=n.new('ShaderNodeEmission');dark.inputs[0].default_value=(.001,.0025,.003,1)
+    mix=n.new('ShaderNodeMixShader');l.new(r.outputs[0],mix.inputs[0]);l.new(dark.outputs[0],mix.inputs[1]);l.new(e.outputs[0],mix.inputs[2]);l.new(mix.outputs[0],out.inputs[0])
     m.materials.append(mat)
     return obj
 def footcontact(shot,origin=(0,0,0),heading=0):
     for side in ['L','R']:
-        o=occlusion('Sole '+side,0,0,.157,.34,.66)
+        o=occlusion('Sole '+side,0,0,.22,.378,.85)
         o.rotation_euler.z=heading
         for i in range(1,73):
             p=V(acting.point(acting.pose(shot,i),'Foot.'+side))
@@ -140,18 +169,24 @@ def footcontact(shot,origin=(0,0,0),heading=0):
 def walk(s):
     rig=acting.perform(1)
     footcontact(1)
+    sh=occlusion('Reflected light falloff',0.,0.,.82,.56,.50,.001)
+    for i in range(1,73):
+        sh.location=(.112,3.*(i-1)/71,.0017)
+        sh.keyframe_insert(data_path='location',frame=i)
     src=WET/'rainstreet.png'
     def path(i):
         t=(i-1)/71;u=smooth(0,1,t)
         y=(i-1)*3./71
-        eye=V((.76+.55*u,-4.47+y*.681,1.013+.038*u+.004*sin(i*.375)))
-        focus=V((.61-.12*u,y,1.042-.028*u))
-        return eye,focus,30.0+7.6*u
+        eye=V((1.877-.091*u,-6.42+.29*t,1.120+.002*sin(i*.375)))
+        focus=V((1.814-.164*u,y,.914+.015*u))
+        return eye,focus,34.8+5.3*u
     camera(s,path)
     eye,focus,lens=path(1)
-    plate(src,eye,focus,27.3,far=48.,shadow=.39)
-    sky(s,src,.71)
+    plate(src,eye,(1.803,0.,1.22),31.7,far=34.,shadow=.3)
+    sky(s,src,.39)
     rig_light(s,(0,1.5,.92))
+    for name,gain in [('West through cloud',.72),('Sunlit rim',.87),('Sky fill',.6)]:
+        bpy.data.lights[name].energy*=gain
     return rig
 def build(shot,res=960,samples=2,ray=False,blur=False):
     clean();s=bpy.context.scene;project(s,res,samples,ray,blur)

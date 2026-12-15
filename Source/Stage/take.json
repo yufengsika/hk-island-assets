@@ -1,9 +1,17 @@
 {
   "shots": [
-    1
+    1,
+    2,
+    3,
+    4
   ],
-  "width": 1280,
-  "frames": "all",
+  "width": 960,
+  "frames": [
+    1,
+    21,
+    43,
+    70
+  ],
   "samples": 2,
-  "save": true
+  "save": false
 }

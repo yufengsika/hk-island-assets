@@ -1,5 +1,5 @@
 """HK07 performances, 72 keys each. All coordinates are actor-local metres, Z up."""
-from math import sin,cos,acos,pi,radians as rad,sqrt
+from math import sin,cos,acos,pi,radians as rad,sqrt,exp
 import numpy as np
 try:
     import worker
@@ -9,15 +9,17 @@ from_types=(worker.BONES,worker.v,worker.fx,worker.fy,worker.fz,worker.apply,wor
 B,V,RX,RY,RZ,pt,link,move,length,unit,turn,ease=from_types
 native=worker.pose_at
 I=np.eye(3)
-EAR=V(.104,.016,1.565)
-PHONE_GRIP=V(.2305,.068,.722)
+EAR=getattr(worker,'CIV_EAR',V(.104,.016,1.565))
+PHONE_GRIP=getattr(worker,'CIV_GRIP',V(.2305,.068,.722))
 PINCH=V(.248446,.093312,.686616)
 FINGER=V(.272,.106,.694)
 RAIL=V(.23193008,.072,.74608242)
 SCREEN=V(.250,.577,1.292)
 DISPENSER=V(.275,.590,.994)
 READER=V(.275,.565,1.016)
-TURN_UP=rad(213.)
+TURN_UP=getattr(worker,'CIV_TURN',rad(213.))
+PHONE_TILT=getattr(worker,'CIV_TILT',.124)
+PHONE_YAW=getattr(worker,'CIV_YAW',-.241)
 CARD_R=RX(-.31)@RY(-pi/2)@RX(pi/2)
 # The rectangle extends 7 mm behind the grip and 79 mm ahead.
 TICKET_EXTENT=.036
@@ -92,9 +94,15 @@ def still(f,lean=0.,gaze=0.,body=0.):
 def promenade(distance):
     return native(distance*worker.PERIOD/worker.STRIDE)
 
-def begin_walk(f,begin,finish,distance):
+def begin_walk(f,begin,finish,distance,settle=False):
     # Mid-stance start keeps the left foot fixed while the other steps from rest.
-    u=max(0.,min(1.,(f-begin)/(finish-begin)))
+    run=finish-begin
+    elapsed=max(0.,min(run,f-begin))
+    # Reparameterise the *entire* lower-body solve for starts and stops.
+    # Thus the ground contact patch stays fixed even as speed ramps up.
+    depart=elapsed*exp(-elapsed/3.32)*(1.-ease(elapsed,16.,23.))
+    arrival=(run-elapsed)*exp(-(run-elapsed)/3.18)*ease(elapsed,run-23.,run-16.) if settle else 0.
+    u=(elapsed-depart+arrival)/run
     lift=4.5
     y=distance*u
     offset=worker.STRIDE*lift/worker.PERIOD
@@ -120,12 +128,18 @@ def begin_walk(f,begin,finish,distance):
     return D
 
 def phone(D,t):
+    if hasattr(worker,'CIV_GRIP') and t>.001:
+        # Let the collarbone settle back as he leans his ear towards the phone.
+        contact=ease(t,.33,.98)
+        orient(D,'Clavicle.R',D['Clavicle.R'][:3,:3]@RZ(-.264*contact))
+        orient(D,'Neck',D['Neck'][:3,:3]@RX(-.220*contact))
+        orient(D,'Head',D['Head'][:3,:3]@RY(.083*contact)@RX(-.071*contact))
     start=point(D,'Hand.R',PHONE_GRIP)
     goal=point(D,'Head',EAR)
     p=lerp(start,goal,t)+V(.103,.265,.042)*sin(pi*t)
-    R=mixrot(D['Hand.R'][:3,:3],D['Head'][:3,:3]@RZ(-.241),t)@RX(TURN_UP*t)
+    R=mixrot(D['Hand.R'][:3,:3],D['Head'][:3,:3]@RZ(PHONE_YAW),t)@RX(TURN_UP*t)
     if t<=.0001:return
-    arm(D,p,PHONE_GRIP,R,V(.35,lerp(-.95,.48,ease(t,.41,.91)),-.82),ease(t,0,.27))
+    arm(D,p,PHONE_GRIP,R,V(.268,lerp(-.95,.48,ease(t,.41,.91)),-.82),ease(t,0,.27))
 
 def reader(f):
     D=begin_walk(f,20,72,2.20)
@@ -135,7 +149,7 @@ def reader(f):
     if f<22:
         back=1.-ease(f,1,6)
         away=ease(f,10,21)
-        touch=HELD+V(.016,-.149,.122)*back+V(.035,-.244,.150)*away
+        touch=HELD+V(.016,-.149,.122)*back+V(.035,-.244,.150)*away+V(0.,point(D,'Root')[1],0.)
         R=RX(.19*back+.23*away)@CARD_R
     else:
         a=ease(f,39,56)
@@ -149,7 +163,7 @@ def reader(f):
 def pose(shot,f):
     if shot==1:
         D=promenade(3.*(f-1.)/71.)
-        phone(D,ease(f,10,48))
+        phone(D,ease(f,42,72))
     elif shot==6:D=reader(f)
     elif shot==5:D=vend(f)
     elif shot==7:D=board(f)
@@ -162,7 +176,7 @@ def pose(shot,f):
 
 def _prop(D,shot):
     if shot in (1,8):
-        return D['Hand.R']@link(RX(-TURN_UP+.124),V(0,0,0),PHONE_GRIP)
+        return D['Hand.R']@link(RX(-TURN_UP+PHONE_TILT),V(0,0,0),PHONE_GRIP)
     return D['Hand.R']@link(CARD_R.T,V(0,-TICKET_EXTENT,.00065),PINCH)
 
 def _mesh(shot,rig):
@@ -172,8 +186,8 @@ def _mesh(shot,rig):
     if shot in (1,8):
         worker.MATERIALS.update({
             'PhoneEdge':('d2e6ef',.18,.45,.32),
-            'PhoneCase':('78bcdc',.23,.33,.43),
-            'PhoneSide':('1886cf',.20,.24,.29),
+            'PhoneCase':('263f58',.23,.33,.43),
+            'PhoneSide':('40668a',.20,.24,.29),
             'PhoneLens':('10212b',.078,.67,.49)})
         p.box((0.,0.,0.),(.0128,.080,.157),'PhoneEdge',h,b=.004)
         p.box((.0057,.0,.0),(.0028,.075,.152),'PhoneCase',h,b=.0010)
@@ -183,13 +197,13 @@ def _mesh(shot,rig):
             p.box((.00020,0.,sign*.0783),(.0062,.069,.0014),'PhoneSide',h,b=.00046)
             for z in (-.056,.057):
                 p.box((.0001,sign*.0403,z),(.0112,.0018,.0020),'PhoneEdge',h,b=.00041)
-        p.box((.0078,.000,.054),(.0038,.069,.039),'PhoneEdge',h,b=.00135)
-        for y,z in ((-.022,.055),(.001,.055)):
+        p.box((.0078,-.024,.048),(.0038,.026,.050),'PhoneSide',h,b=.00135)
+        for y,z in ((-.024,.059),(-.024,.036)):
             p.disk((.0106,y,z),(1.,0.,0.),.0103,.0028,'Steel',h,28)
             p.disk((.0122,y,z),(1.,0.,0.),.0086,.0026,'PhoneLens',h,28)
             p.disk((.0138,y,z),(1.,0.,0.),.0045,.0009,'Lens',h,24)
-        p.disk((.0103,.022,.057),(1,0,0),.0045,.0017,'Shell',h,18)
-        p.disk((.0103,.023,.046),(1,0,0),.0022,.0017,'Rubber',h,16)
+        p.disk((.0076,-.004,.051),(1,0,0),.0045,.0017,'Shell',h,18)
+        p.disk((.0076,-.004,.040),(1,0,0),.0022,.0017,'Rubber',h,16)
         p.box((.001,-.0413,.020),(.004,.0018,.022),'Nickel',h,b=.00062)
         p.box((.000,-.0413,-.012),(.004,.0018,.015),'PhoneEdge',h,b=.00062)
     else:
@@ -221,7 +235,8 @@ def perform(shot,origin=(0.,0.,0.),heading=0.,detail=True):
     sc.render.fps=24;sc.render.fps_base=1.
     sc.frame_start=1;sc.frame_end=72
     poses=[pose(shot,f) for f in range(1,73)]
-    rig=worker.build_worker(origin=origin,heading=heading,animate=False,prefix='HK07_A%02d'%shot,detail=detail)
+    custom={'phone':True} if shot in (1,8) and hasattr(worker,'CIV_GRIP') else {}
+    rig=worker.build_worker(origin=origin,heading=heading,animate=False,prefix='HK07_A%02d'%shot,detail=detail,**custom)
     previous=worker.pose_at
     try:
         worker.pose_at=lambda e:poses[int(e)]
@@ -234,7 +249,7 @@ def perform(shot,origin=(0.,0.,0.),heading=0.,detail=True):
         prop.parent=rig
         prop.rotation_mode='QUATERNION'
         if shot!=5:
-            # Use exactly the same bind convention and deformation matrix as the glove.
+            # Use exactly the same bind convention and deformation matrix as the fingers.
             # Uniform one-bone skinning is rigid; no parent-tail or Euler correction.
             bind=Matrix(_prop({'Hand.R':np.eye(4)},shot).tolist())
             prop.data.transform(bind)
@@ -291,7 +306,7 @@ def vend(f):
 
 def board(f):
     """Two full strides on a level brow. Last foot takes a short balancing step."""
-    D=begin_walk(f,11,53,1.40)
+    D=begin_walk(f,11,53,1.40,True)
     if f>=53:
         u=ease(f,53,65)
         goal=V(.089,1.4-.11,.095)
@@ -312,12 +327,15 @@ def board(f):
     y=point(D,'Root')[1]
     contact=max(0.,min(1.,(f+1.)/13.,(72.-f)/14.))
     if contact:
-        hand=point(D,'Hand.R',RAIL)
-        target=V(lerp(hand[0],.438,ease(contact,.34,.89)),
-                 lerp(hand[1],y+.210+.021*sin(f*.125),contact),
-                 lerp(hand[2],1.095,ease(contact,.0,.64))-.067*ease(contact,.73,1.))
-        R=mixrot(D['Hand.R'][:3,:3],RX(.03)@RY(-pi/2)@RX(pi/2),ease(contact,.009,.73))
-        arm(D,target,RAIL,R,V(.49,-.96,-.18),ease(contact,0.,.260))
+        hand=point(D,'Hand.R')
+        wrist=B['Hand.R'][1]
+        lift=ease(contact,.01,1.)
+        touch=V(.438,y+.210+.021*sin(f*.125),1.028)
+        locked=RX(.03)@RY(-pi/2)@RX(pi/2)
+        target=lerp(hand,touch-locked@(RAIL-wrist),lift)
+        target+=V(-.054,.008,.149)*sin(pi*lift)
+        R=mixrot(D['Hand.R'][:3,:3],locked,lift)
+        arm(D,target,wrist,R,V(.49,-.96,-.18),ease(contact,.0,.19))
     return D
 
 def camera(shot,f=1,detail=False):

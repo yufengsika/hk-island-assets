@@ -159,23 +159,23 @@ def pose_at(elapsed):
 
 # Mesh sources. Each mesh owns named material groups and at most four weights per vertex.
 MATERIALS={
-'Indigo':('075159',.57,.0,.06),'Drill':('0d5c61',.56,.0,.05),'Raw':('30343a',.77,.0,.0),
-'Seam':('185e61',.64,.0,.02),'Thread':('377275',.65,.0,.0),'PantsSeam':('414347',.76,.0,.0),
+'Indigo':('113d43',.53,.0,.10),'Drill':('1a494d',.56,.0,.05),'Raw':('30343a',.77,.0,.0),
+'Seam':('285157',.64,.0,.02),'Thread':('377275',.65,.0,.0),'PantsSeam':('414347',.76,.0,.0),
 'Inlay':('172327',.65,.0,.0),'Stripe':('1b3638',.63,.0,.0),'Binding':('777e7b',.52,.12,.0),
 'Leather':('363531',.55,.0,.05),'Strap':('292e31',.68,.0,.0),'Wax':('554c41',.53,.0,.06),
 'Vinyl':('1d2429',.42,.02,.09),'Rubber':('292c2f',.73,.0,.0),
 'EPS':('deddd3',.38,.0,.05),'Shell':('f7f5e9',.33,.0,.1),
 'Steel':('879496',.43,.62,.03),'Nickel':('c2cccd',.18,.8,.07),'Brass':('ba9b62',.35,.60,.08),
-'Amber':('e2a134',.49,.07,.05),'Warning':('cb7b28',.43,.08,.0),'Lens':('304458',.13,.52,.37),
+'Amber':('e7a13e',.49,.04,.05),'Warning':('cb7b28',.43,.08,.0),'Lens':('304458',.13,.52,.37),
 'Tread':('c9c7ba',.77,.02,.0),'Foam':('e6e5dc',.66,.0,.0),'Trainer':('f3f1e9',.65,.0,.0),
 'Cut':('d3d4d0',.61,.0,.0),'Lace':('f3f2ed',.80,.0,.0),
-'Skin':('cb8d6d',.49,.0,.018),'Ear':('b27358',.56,.0,.0),'Nose':('c88867',.59,.0,.0),
-'Lips':('ac6656',.52,.0,.06),'Crease':('714235',.7,.0,.0),'Cuticle':('db9d83',.45,.0,.04),
-'Hair':('191615',.43,.0,.05),'Under':('100f0f',.55,.0,.0),'Tuft':('241f1c',.46,.0,.03),
-'Glint':('352b25',.44,.0,.04),'Brow':('302520',.64,.0,.0),'Iris':('34251f',.23,.0,.21),
+'Portrait':('cf9477',.49,.0,.018),'Skin':('cf9477',.49,.0,.018),'Ear':('b27358',.56,.0,.0),'Nose':('cc8e6f',.59,.0,.0),
+'Lips':('ae695a',.52,.0,.06),'Crease':('714235',.7,.0,.0),'Cuticle':('db9d83',.45,.0,.04),
+'Hair':('191615',.55,.0,.012),'Under':('100f0f',.63,.0,.0),'Tuft':('241f1c',.55,.0,.012),
+'Glint':('352b25',.55,.0,.018),'Brow':('302520',.64,.0,.0),'Iris':('34251f',.23,.0,.21),
 'Pupil':('151516',.19,.0,.19),'Lid':('a76951',.61,.0,.0),'Sclera':('c7b6a5',.34,.0,.15),
+'RimInk':('39302a',.23,.73,.11),'RimGold':('c8ac7e',.245,.72,.10),'Tee':('191b1d',.75,.0,.01),
 'Clear':('aec9cf',.085,.04,.28),'Silver':('dce3e3',.19,.78,.15)}
-
 def blend(a,b,t): 
     if t<1e-5:return a
     if t>1-1e-5:return b
@@ -354,25 +354,40 @@ def torso():
     B.form(shoulder,span(.998,1.514,.0052),'Indigo',w,64)
     # Front centre placket, welt pockets and elasticated ribbed hems.
     B.form(shoulder,span(.997,1.044,.006),'Stripe',w,64,.002,False)
+    def open_width(z):
+        return .011+.300*segment(z,1.205,1.489)+.17*segment(z,1.409,1.500)
+    # The open collar exposes the ribbed undershirt and separate zip tapes.
+    B.grid([[shoulder(pi/2+t*open_width(z),z,.0027+.00055*cos(8.*t))
+        for t in np.linspace(-1.,1.,23)] for z in span(1.213,1.507,.003)],'Tee',w,False,False)
     for side in (-1,1):
-        B.path([shoulder(pi/2+.035*side,z,.0032) for z in span(1.017,1.465,.004)],.0043,'Inlay',w,8)
-        B.path([shoulder(pi/2+.020*side,z,.005) for z in span(1.017,1.465,.004)],.0011,'Nickel',w,6)
+        def seam(z,d=0.,raise_=0.):
+            return shoulder(pi/2+side*(open_width(z)+d),z,.0063+raise_)
+        B.path([seam(z,.028,-.0018) for z in span(1.017,1.492,.003)],.0051,'Inlay',w,10)
+        B.path([seam(z,.0) for z in span(1.017,1.492,.003)],.0011,'Vinyl',w,7)
+        B.path([seam(z,.062,-.002) for z in span(1.041,1.484,.004)],.00068,'Seam',w,6)
+        for i,z in enumerate(np.arange(1.041,1.484,.0038)):
+            B.box(seam(z+.00074*side,.003,.00025),(.0039,.00185,.00132),'Steel',w,fy(-.181*side*segment(z,1.211,1.423)),.00035)
         B.path([shoulder(pi/2+side*(1.048-.448*t),1.049+.147*t,.0026) for t in np.linspace(0,1,30)],.0062,'Inlay',w,8)
         B.path([shoulder(pi/2+side*(1.101-.448*t),1.049+.147*t,.0027) for t in np.linspace(0,1,30)],.001,'Seam',w,6)
         B.path([shoulder(pi*1.5+side*(.756+.11*t),1.047+.384*t,.0022) for t in np.linspace(0,1,50)],.0012,'Seam',w,6)
-    B.box(shoulder(pi/2,1.427,.006),(.011,.006,.022),'Nickel',w,b=.002)
+    B.box(shoulder(pi/2,1.233,.010),(.010,.005,.014),'Steel',w,b=.0013)
+    B.box(shoulder(pi/2,1.222,.012),(.007,.003,.019),'Nickel',w,b=.001)
     neck=Cloth([(1.439,0,.025,.117,.104),(1.474,0,.026,.101,.092),(1.497,0,.023,.075,.073),(1.516,0,.020,.065,.069)])
-    B.form(neck,span(1.439,1.516,.004),'Inlay',w,58)
+    B.form(neck,span(1.439,1.516,.004),'Tee',w,58)
+    for z in (1.509,1.512,1.515):
+        B.path([neck(q,z,.0014) for q in arc(62)],.00154,'Inlay',w,8,True)
     collar=Cloth([(1.448,0,.018,.127,.107),(1.471,0,.014,.101,.096),
        (1.501,0,.015,.087,.084),(1.525,0,.017,.079,.077)],None,.97,
        lambda q,z,p:p-v(0.,0.,.068*max(0.,sin(q))**5))
-    Q=span(1.721,pi*2+1.418,.034)
+    Q=span(2.156,pi*2+.986,.034)
     B.band(collar,Q,span(1.452,1.525,.004),'Stripe',w,.0016,.0012)
     for i in range(20):
         z=1.453+.00367*i
         B.path([collar(q,z,.00165) for q in Q[::2]],.00065,'Seam',w,5)
     B.path([collar(q,1.525,.00156) for q in Q],.003,'Inlay',w,7)
-    # Diagonal cross-body webbing. The woven strips wrap over the right shoulder.
+    for q in (Q[0],Q[-1]):
+        B.path([collar(q,z,.0018) for z in span(1.454,1.525,.005)],.0035,'Stripe',w,8)
+    # Diagonal cross-body webbing. The woven strips wrap over the left shoulder.
     C=Parts('02_Crossbody')
     def strap(t,h,side):
         z=1.003+t*.464
@@ -406,9 +421,12 @@ def torso():
         C.box(path[3],(.011,.009,.023),'Steel','Pelvis',R,.002)
     for side in (-1,1):
         C.path([at(side*.094,0.,.064),at(side*.084,.0,.092),strap(.018,.0,side)],.011,'Strap','Pelvis',10)
+    # Wear the carry strap on the left shoulder, the satchel at the right hip.
+    C.v=[v(-p[0],p[1],p[2]) for p in C.v]
+    C.f=[face[::-1] for face in C.f]
+    C.w=[weights(w,p) if p[2]>1.005 else (('Pelvis',1.),) for p in C.v]
     return B,C
-
-def arms():
+def arms(phone=False):
     M=Parts('03_Sleeves')
     G=Parts('04_Hands')
     for s,end in SIDES:
@@ -436,6 +454,7 @@ def arms():
         for h0 in np.linspace(.872,.909,8):
             M.path([F(t,h0,.0014) for t in arc(38)],.00066,'Seam',w,5,True)
         M.path([F(q+.62,z,.0015) for z in span(.916,1.37,.007)],.00116,'Seam',w,6)
+        if phone and s==1:continue
         palm=Cloth([(.747,s*.295,.069,.015,.033),(.774,s*.298,.070,.021,.049),
           (.809,s*.297,.064,.020,.045),(.839,s*.291,.052,.024,.036),
           (.861,s*.290,.046,.025,.035),(.887,s*.288,.041,.028,.038)],None,.89)
@@ -455,8 +474,71 @@ def arms():
             sign=1 if p0[0]>0 else -1
             cut=.009+.009*segment(p0[2],.88,1.14)+.007*segment(p0[2],1.30,1.48)
             layer.v[index]=arr(p0)-v(sign*cut,0.,0.)
+    if phone:phone_hand(G)
     return M,G
 
+# Specialised grip is authored around the handset. It is then put into the
+# unchanged wrist bind space; all call takes reuse one Hand.R transformation.
+CIV_TURN=rad(185.)
+CIV_TILT=.462
+CIV_YAW=-.158
+CIV_EAR=v(.106,.032,1.565)
+CIV_WRIST_MOBILE=v(.062,.026,-.127)
+CIV_Q=fx(-CIV_TURN+CIV_TILT)
+CIV_GRIP=BONES['Hand.R'][1]-CIV_Q@CIV_WRIST_MOBILE
+
+def phone_hand(G):
+    hand=Parts('HandsetGrip')
+    h='Hand.R'
+    palm=Cloth([
+      (-.157,.069,.033,.027,.033),(-.127,.061,.026,.025,.033),
+      (-.107,.049,.012,.025,.033),(-.087,.039,-.005,.026,.035),
+      (-.070,.033,-.013,.025,.036),(-.049,.030,-.016,.022,.036),
+      (-.033,.029,-.020,.021,.032),(-.017,.030,-.024,.020,.023),
+      (-.006,.031,-.022,.017,.017),(.002,.031,-.021,.011,.011)
+      ],None,.92)
+    hand.form(palm,span(-.157,.002,.0028),'Skin',h,38)
+    # The thumb counterbalances on the inner edge. The distal pads are flatter
+    # than the proximal phalanges, and all four finger joints differ in height.
+    def digit(keys,nail=True):
+        a=arr(keys)*.001
+        curve=[]
+        r=np.concatenate((a[:1],a,a[-1:]))
+        for i in range(1,len(r)-2):
+            for q in (0.,.25,.5,.75):
+                b,c,d,e=r[i-1:i+3]
+                p=c+(d-c)*(q*q*(3-2*q))+.5*q*(1-q)*((1-q)*(d-b)-q*(e-c))
+                curve.append(p)
+        curve.append(a[-1])
+        uv=arr(curve)
+        hand.path(uv[:,:3],uv[:,3],'Skin',h,20)
+        if nail:
+            j=len(uv)-10
+            centre=uv[j,:3];along=unit(uv[j+3,:3]-uv[j-3,:3])
+            out=v(.84,.46,.05)
+            side=unit(np.cross(along,out))
+            out=unit(np.cross(side,along))
+            mat=np.stack((out,side,along),axis=1)
+            hand.ell(centre+out*(uv[j,3]-.00052),(.00107,.00505,.0067),'Cuticle',h,18,8,mat)
+    digit([(35,-22,-17,13),(33,-23,-2,12),(30,-15,13,11.3),(25,-6,27,10.0),
+           (20,4,40,9.9),(17,12,50,9.1),(16,17,55,8.2),(15,20,58,6.3),(15,21,59,3.1)])
+    digit([(36,-15,-28,13),(37,-6,-9,12),(33,6,6,11.1),(28,21,19,10.7),(24,33,22,10.2),
+           (19,43,20,9.6),(13,49,15,8.7),(5,51,9,8.5),(-2,51,5,7.3),(-6,51,3,4.0)])
+    digit([(35,-12,-44,12),(36,-2,-30,11.3),(33,11,-15,10.5),(29,24,-6,10.5),(24,35,-4,9.7),
+           (17,44,-6,9.2),(10,50,-12,8.6),(2,51,-17,8.1),(-4,51,-20,7.0),(-7,51,-21,3.9)])
+    digit([(33,-10,-61,11.6),(32,0,-51,10.4),(29,13,-40,9.6),(25,27,-33,9.1),(21,38,-31,8.8),
+           (15,45,-34,8.3),(9,49,-39,7.5),(2,50,-44,6.8),(-3,50,-47,5.6),(-5,50,-48,3.1)])
+    digit([(34,-27,-81,17),(25,-40,-72,15.5),(14,-52,-63,13),(-2,-54,-54,12),
+           (-14,-52,-43,11.7),(-18,-43,-27,10.6),(-18,-37,-17,9.8),
+           (-18,-35,-11,8.1),(-18,-34,-8,4.9)],False)
+    for i in range(4):
+        coords=[]
+        for a in np.linspace(0.,1.,20):
+            t=(-.33+i*.226)*(1.+a*.74)+.21
+            z=-.109+a*(.082-.008*i)
+            coords.append(palm(t,z,.00013))
+        hand.path(coords,[.00019+.00076*sin(pi*a) for a in np.linspace(0.,1.,20)],'Skin',h,9)
+    G.add([CIV_GRIP+CIV_Q@p for p in hand.v],hand.f,hand.tags,h,hand.smooth)
 def trousers():
     B=Parts('05_Trousers')
     for s,end in SIDES:
@@ -548,6 +630,7 @@ def boots():
 
 def cranium():
     N=Parts('07_Portrait')
+    N.blink={}
     A=Parts('08_OpticalFrame')
     w='Head'
     def neck_weights(x,y,z):
@@ -616,6 +699,24 @@ def cranium():
         def edge(t,top,off=.0):
             z=bounds(t)[int(top)]
             return eye(t,z,off)
+        def closure(ids,layer):
+            for idx in ids:
+                x,y,z=N.v[idx]
+                t0=min(.999,max(-.999,(s*x-.0322)/.0164))
+                lo,hi=bounds(t0)
+                line=lo+.215*(hi-lo)
+                if layer=='eye':
+                    shifted=line+.009*(z-line)
+                    depth=-.00133+.035*(y-front(x,z)[1])
+                else:
+                    upper=layer=='upper'
+                    edge_z=hi if upper else lo
+                    decay=(z-edge_z)/(.00615 if upper else -.0053)
+                    k=max(.0,1.-max(0.,decay))
+                    shifted=z+(line-edge_z)*k
+                    depth=y-front(x,z)[1]+.00034*k
+                N.blink[idx]=front(x,shifted,depth)
+        first=len(N.v)
         N.grid([[eye(t,lerp0(*bounds(t),u)) for t in np.linspace(-.998,.998,42)] for u in np.linspace(.0,1.,10)],'Sclera',w,False,False,s>0)
         for radius,ink,off in ((.00565,'Iris',.00019),(.00335,'Pupil',.00041)):
             def iris(k,u):
@@ -626,7 +727,9 @@ def cranium():
                 return eye(t,z,off)
             N.grid([[iris(k,u) for k in np.linspace(-.999,.999,29)] for u in np.linspace(0,1,10)],ink,w,False,False,s>0)
         N.ell(eye(-.15*s,1.6588,.00078),(.00075,.00045,.00055),'EPS',w,10,6)
+        closure(range(first,len(N.v)),'eye')
         for top in (0,1):
+            first=len(N.v)
             ar=np.linspace(-.997,.997,39)
             def eyelid(t,u):
                 a=edge(t,top,.00008)
@@ -634,7 +737,10 @@ def cranium():
                 return a+(b-a)*u+v(0,.0009*sin(pi*u),0)
             N.grid([[eyelid(t,u) for t in ar] for u in np.linspace(.0,1.,7)],'Skin',w,False,False,(s>0)==bool(top))
             N.path([edge(t,top,.00037) for t in ar],[(.00057 if top else .00019)*max(.32,(1-t*t)**.31) for t in ar],'Brow' if top else 'Lid',w,6)
+            closure(range(first,len(N.v)),'upper' if top else 'lower')
+        first=len(N.v)
         N.path([eyelid(t,.46)+v(0,.00021,0) for t in np.linspace(-.78,.86,30)],.00024,'Lid',w,5)
+        closure(range(first,len(N.v)),'upper')
         # Arched brows with individually tapered outer strokes.
         def brow(t):return front(s*(.012+.043*t),1.6720+.0039*sin(t*pi)-.00185*t,.0006)
         ts=np.linspace(.0,1.,39)
@@ -657,19 +763,19 @@ def cranium():
             z=1.6479+.0222*cap(sin(t),.92)*k+.00084*cos(t)*k
             return v(s*xp,.142-.0087*segment(xp,.008,.068)+.0011*(1-k*k),z)
         ring=arc(68)
-        A.path([lens(t) for t in ring],.00077,'Silver',w,9,True)
+        A.path([lens(t) for t in ring],.00084,'RimInk',w,9,True)
         A.grid([[lens(t,k) for t in ring] for k in (.012,.27,.54,.79,.988)],'Clear',w,caps=False,flip=s<0)
         hinge=lens(.30)
-        A.path([hinge,(s*.067,.131,1.656),(s*.073,.10,1.658),(s*.077,.060,1.659),(s*.079,.027,1.656),(s*.081,.008,1.647)],.00109,'Nickel',w,9)
+        A.path([hinge,(s*.067,.131,1.656),(s*.073,.10,1.658),(s*.077,.060,1.659),(s*.079,.027,1.656),(s*.081,.008,1.647)],.00106,'RimGold',w,9)
         A.box((s*.063,.133,1.655),(.008,.003,.0034),'Brass',w,b=.0009)
         A.disk((s*.063,.1349,1.655),(0,1,0),.00085,.0005,'Silver',w,10)
         A.path([(s*.077,.052,1.659),(s*.079,.026,1.656),(s*.081,.008,1.647),(s*.080,.005,1.642)],.00145,'Under',w)
         A.ell((s*.010,.139,1.643),(.00136,.00249,.00445),'Clear',w,14,8,fy(-s*.42))
-    A.path([(.0105*t,.142+.00125*(1-t*t),1.655+.0030*(1.-t*t)) for t in np.linspace(-1,1,26)],.00096,'Brass',w,9)
+    A.path([(.0105*t,.142+.00125*(1-t*t),1.655+.0030*(1.-t*t)) for t in np.linspace(-1,1,26)],.00096,'RimGold',w,9)
+    N.tags=['Portrait' if tag=='Skin' else tag for tag in N.tags]
     return N,A
 
 def lerp0(a,b,t):return a+(b-a)*t
-
 
 def hair():
     """Swept centre part, layered temple waves, feathered crown and nape."""
@@ -801,9 +907,9 @@ def tape(torso_mesh,arm_mesh):
         F=np.array(faces)
         tables.append((m,F,arr(m.v)[F]))
     for side in (-1,1):
-        for y0 in (.020,.044):
+        for y0 in (-.016,.026):
             rows=[];bindings=[]
-            for y in np.linspace(y0-.006,y0+.006,5):
+            for y in np.linspace(y0-.0076,y0+.0076,7):
                 pieces=[]
                 for m,F,U in tables:
                     eligible=(np.min(side*U[:,:,0],axis=1)>.008)&(U[:,:,1].min(axis=1)<y)&(U[:,:,1].max(axis=1)>=y)
@@ -836,18 +942,76 @@ def tape(torso_mesh,arm_mesh):
                             for bone,value in row:weights0[bone]+=w0*w1*value
                     total=sum(weights0.values())
                     bindings.append(tuple((n,x/total) for n,x in weights0.items() if x>1.e-9))
-                    radius=best+.00165
+                    radius=best+.00192
                     grid.append(v(side*(.131+radius*dx),y,1.346+radius*dz))
                 rows.append(grid)
             start=len(arm_mesh.v)
             arm_mesh.grid(rows,'Amber','Chest',False,False,side<0)
             arm_mesh.w[start:]=bindings
 
-def geometry():
+def geometry(phone=False):
     coat,bag=torso()
-    sleeves,hands=arms()
+    sleeves,hands=arms(phone)
     tape(coat,sleeves)
     return [coat,bag,sleeves,hands,trousers(),boots(),*cranium(),hair()]
+
+def _skin_field(size=512):
+    """Albedo in metric face coordinates. No lighting, photograph or portrait file."""
+    rng=np.random.default_rng(571)
+    j,i=np.mgrid[:size,:size].astype(np.float32)
+    x=(i/size-.5)*.218
+    z=1.437+j/size*.350
+    a=np.abs(x)
+    def at(x0,z0,w,h):
+        return np.exp(-((a-x0)/w)**2-((z-z0)/h)**2)
+    def noise(res):
+        t=rng.normal(0.,1.,(res+1,res+1)).astype(np.float32)
+        u=i*res/size;v0=j*res/size
+        r=u.astype(np.int32);s=v0.astype(np.int32);u-=r;v0-=s
+        u=u*u*(3.-2.*u);v0=v0*v0*(3.-2.*v0)
+        return ((1.-v0)*((1.-u)*t[s,r]+u*t[s,r+1])+v0*((1.-u)*t[s+1,r]+u*t[s+1,r+1]))
+    fine=rng.normal(0.,1.,x.shape).astype(np.float32)
+    pores=.72*fine+.55*noise(204)
+    grain=noise(75)
+    tint=noise(23)
+    # Soft pigmentation around the eye sockets, malar cheeks, bridge and jaw.
+    base=np.zeros((*x.shape,3),np.float32)+np.array([207.,148.,119.],np.float32)
+    def glaze(red,green,blue,mask):
+        base[:]+=np.array([red,green,blue],np.float32)*mask[:,:,None]
+    glaze(3.2,3.4,3.2,at(.006,1.668,.040,.051))
+    glaze(4.8,-6.8,-4.6,at(.047,1.626,.022,.019))
+    glaze(-13.,-14.,-11.,at(.032,1.657,.020,.0098))
+    glaze(-7.,-9.,-5.,at(.029,1.648,.018,.0038))
+    glaze(-4.,-10.,-7.,at(.0125,1.609,.0058,.004))
+    glaze(6.,-3.,-2.,at(.003,1.617,.012,.010))
+    glaze(-6.,-5.,-2.,at(.011,1.597,.013,.005))
+    glaze(-12.,-10.,-5.,at(.023,1.588,.004,.0035))
+    glaze(-3.8,-2.6,.4,at(.035,1.574,.030,.016)+at(.014,1.562,.025,.012))
+    glaze(1.1,1.3,1.6,pores)
+    glaze(1.1,1.4,1.1,grain)
+    glaze(.82,1.21,.75,tint)
+    rough=.49+.034*pores+.025*grain+.013*tint-.051*at(.002,1.618,.016,.018)-.029*at(.043,1.631,.021,.016)
+    raw=np.stack((np.ones_like(x),rough,np.zeros_like(x)),axis=-1)
+    h=.032*pores+.018*grain
+    dx=np.roll(h,-1,1)-np.roll(h,1,1)
+    dy=np.roll(h,-1,0)-np.roll(h,1,0)
+    normal=np.stack((-dx,-dy,np.ones_like(dx)),axis=-1)
+    normal*=.5/np.sqrt((normal*normal).sum(axis=-1,keepdims=True))
+    return (np.clip(base/255.,0.,1.),raw,.5+normal)
+
+def _blink_keys(obj,part,prefix,start,frames):
+    """A closed-lid target in bind space. The clear lenses remain stationary."""
+    if not hasattr(part,'blink') or not part.blink:return
+    obj.shape_key_add(name='Basis',from_mix=False)
+    k=obj.shape_key_add(name='Blink',from_mix=False)
+    p=arr(part.v).astype(np.float32)
+    for i,x in part.blink.items():p[i]=x
+    k.data.foreach_set('co',p.ravel())
+    onset={'01':18,'02':27,'03':48,'04':26,'05':29,'06':14,'07':25,'08':19}.get(prefix[-2:],37)
+    if frames>onset+6:
+        for offset,value in ((0,.0),(1,.41),(2,.95),(3,1.),(4,.54),(5,.16),(7,.0)):
+            k.value=value
+            k.keyframe_insert(data_path='value',frame=start+onset+offset)
 
 _TEXTURE_CLASSES={'Indigo':'twill','Raw':'twill','Drill':'twill','Leather':'hide','Trainer':'twill','Tread':'rubber','Strap':'twill'}
 _TILE_SIZE_M={'twill':.36,'hide':.29,'rubber':.195,'polymer':.33,'shield':.295,'bead':.28}
@@ -955,16 +1119,18 @@ def _map_image(id,arr,raw):
     return image
 
 def _material_maps(m,k,base,roughness,metalness):
-    kind=_TEXTURE_CLASSES[k]
-    if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind)
-    diff,dust,rough,normal=_TILE_DATA[kind]
-    # The authored base swatches are sRGB, normal and roughness textures remain linear.
-    srgb=np.array(list(bytes.fromhex(base)),dtype=np.float32)/255.
-    grime=np.array([.595,.531,.43],np.float32)
-    color=np.clip(srgb[None,None,:]*(1+diff[:,:,None])*(1-dust[:,:,None])+grime[None,None,:]*dust[:,:,None],0.,1.)
-    packed=np.ones_like(normal)
-    packed[:,:,1]=np.clip(roughness+rough,.055,.95)
-    packed[:,:,2]=metalness
+    kind=_TEXTURE_CLASSES.get(k,'skin')
+    if k=='Portrait':color,packed,normal=_skin_field()
+    else:
+        if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind)
+        diff,dust,rough,normal=_TILE_DATA[kind]
+        # The authored base swatches are sRGB, normal and roughness textures remain linear.
+        srgb=np.array(list(bytes.fromhex(base)),dtype=np.float32)/255.
+        grime=np.array([.595,.531,.43],np.float32)
+        color=np.clip(srgb[None,None,:]*(1+diff[:,:,None])*(1-dust[:,:,None])+grime[None,None,:]*dust[:,:,None],0.,1.)
+        packed=np.ones_like(normal)
+        packed[:,:,1]=np.clip(roughness+rough,.055,.95)
+        packed[:,:,2]=metalness
     nodes=m.node_tree.nodes;links=m.node_tree.links
     p=nodes.get('Principled BSDF')
     def tex(id,data,y,raw):
@@ -1004,17 +1170,18 @@ def _material(k,detail=True):
     val('IOR',1.58 if k in ('Lens','Visor') else 1.47)
     fabric=k in ('Indigo','Raw','Drill','Seam','Knee','Canvas','Glove','Inlay','Filter')
     if fabric:val('Sheen Weight',.105);val('Sheen Roughness',.58)
-    if k in ('Skin','Ear','Nose','Lips'):
+    if k in ('Skin','Ear','Nose','Lips','Portrait'):
         val('Subsurface Weight',.15);val('Subsurface Scale',.006)
     if k in ('Hair','Under','Tuft','Glint'):
-        val('Anisotropic IOR Level',.40)
-        val('Sheen Weight',.095)
+        val('Anisotropic IOR Level',.30)
+        val('Specular IOR Level',.24)
+        val('Sheen Weight',.064)
         val('Sheen Roughness',.34)
     if k=='Clear':
         val('Alpha',.087)
         if hasattr(m,'surface_render_method'):m.surface_render_method='BLENDED'
         m.diffuse_color=(*rgb,.087)
-    if detail and k in _TEXTURE_CLASSES:
+    if detail and (k in _TEXTURE_CLASSES or k=='Portrait'):
         _material_maps(m,k,color,rough,metal)
     elif detail and fabric:
         tex=nodes.new('ShaderNodeTexCoord');tex.location=(-920,50)
@@ -1052,6 +1219,11 @@ def _attach(part,rig,collection,prefix,detail):
     coords=np.stack((np.where(lookup==0,pos[:,1],pos[:,0]),np.where(lookup==2,pos[:,1],pos[:,2])),axis=1)
     repeats=np.array([1./_TILE_SIZE_M.get(_TEXTURE_CLASSES.get(tag,''),1.) for tag in part.tags])
     coords*=np.repeat(repeats,widths)[:,None]
+    if part.name=='07_Portrait':
+        # Frontal facial tissue receives a metric albedo and pore field. The
+        # occipital surface samples a neutral strip away from the eye sockets.
+        coords[:,0]=np.where(pos[:,1]<.046,.973,.5+pos[:,0]/.218)
+        coords[:,1]=(pos[:,2]-1.437)/.350
     if hasattr(uv,'uv'):
         uv.uv.foreach_set('vector',coords.astype(np.float32).ravel())
     else:
@@ -1112,7 +1284,7 @@ def animate_worker(rig,start=1,frames=72,action_name='HK07_PierWalk'):
     return action
 
 def build_worker(origin=(0.,0.,0.),heading=0.,start=1,frames=72,animate=True,
-                 prefix='HKC',detail=True,collection=None):
+                 prefix='HKC',detail=True,collection=None,phone=False):
     """Return a skinned armature, without changing lens, lights, frame range or world.
 
     Set the scene to 24 fps. Positive heading is radians about +Z, so -pi/2
@@ -1142,7 +1314,9 @@ def build_worker(origin=(0.,0.,0.),heading=0.,start=1,frames=72,animate=True,
     bpy.ops.object.mode_set(mode='OBJECT')
     data.display_type='STICK'
     rig.location=origin;rig.rotation_euler=(0.,0.,heading)
-    for part in geometry():_attach(part,rig,collection,prefix,detail)
+    for part in geometry(phone):
+        obj=_attach(part,rig,collection,prefix,detail)
+        if detail:_blink_keys(obj,part,prefix,start,frames)
     rig['axis_forward']='+Y';rig['units']='m';rig['stride_m']=STRIDE
     rig['gait_period_frames']=PERIOD;rig['frame_rate']=FPS
     rig['advance_m']=float((frames-1)*STRIDE/PERIOD) if animate else 0.

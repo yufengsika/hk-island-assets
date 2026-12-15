@@ -125,7 +125,7 @@ def _hands(shot,frame,t,angle,s,hip,torso):
     # The right hand keeps a door-local grip. It slips around the trailing
     # edge rather than travelling through the door when changing sides.
     local=_track(t,((1,-.079,-1.09,.857),(5,.04,-.89,.803),(17,.04,-.89,.803),
-                     (19,-.042,-.909,.812),(21,-.176,-.883,.82),
+                     (19,-.042,-.925,.812),(21,-.176,-.883,.82),
                      (23,-.202,-.774,.813),(25,-.156,-.661,.785),
                      (29,.061,-.66,.744),(33,.192,-.657,.708),
                      (39,.307,-.662,.681),(44,.312,-.663,.702),
@@ -248,6 +248,39 @@ def _linear(ob):
     for curve in curves:
         for key in curve.keyframe_points:key.interpolation='LINEAR'
 
+def _bag_delta(vertices,angle=-.744):
+    """Slide the pouch from the small of the back to the outer hip.
+
+    Input and displacement are rest-space coordinates in metres. Upper strap
+    and shoulder webbing keep their existing skin weights and fixed positions.
+    """
+    v0=np.asarray(vertices,dtype=np.float64)
+    w=np.clip((1.186-v0[:,2])/.147,0.,1.)[:,None]
+    w=w*w*(3.-2.*w)
+    side=1. if float(np.mean(v0[v0[:,2]<.99,0]))>0 else -1.
+    return (v0@fz(-side*angle).T+v(side*.038,.008,.046)-v0)*w
+
+def _bag_load(shot,frame):
+    if shot==3:return 1.
+    return _step(phase(shot,frame),24.,35.)
+
+def _bag_slide(rig,shot):
+    bag=next((o for o in rig.children if 'Crossbody' in o.name and o.type=='MESH'),None)
+    if bag is None:return
+    a=np.empty(len(bag.data.vertices)*3,dtype=np.float32)
+    bag.data.vertices.foreach_get('co',a)
+    a=a.reshape((-1,3))
+    if bag.data.shape_keys is None:bag.shape_key_add(name='Worn_crossbody',from_mix=False)
+    key=bag.shape_key_add(name='Driver_pouch_side',from_mix=False)
+    key.data.foreach_set('co',np.ascontiguousarray(a+_bag_delta(a),dtype=np.float32).ravel())
+    if shot==3:
+        key.value=1.
+        return
+    for f in range(1,73):
+        key.value=_bag_load(shot,f)
+        key.keyframe_insert(data_path='value',frame=f)
+    _linear(bag.data.shape_keys)
+
 def _bake(rig,shot,solver=None):
     import bpy
     from mathutils import Matrix
@@ -275,6 +308,7 @@ def _bake(rig,shot,solver=None):
                 bone.location=loc;bone.keyframe_insert(data_path='location',frame=frame,group=name)
             else:bone.location=(0,0,0)
     _linear(rig)
+    _bag_slide(rig,shot)
     action['fps']=24;action['frames']=72;action['motion']='Kinematic solution, driver side'
     return action
 

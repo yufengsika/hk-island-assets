@@ -11,11 +11,11 @@ def actor_cam(s,k,rig):
         t=(i-1)/71.;u=smooth(0.,1.,t)
         if k==2:
             eye=V((-2.29+.49*u,-4.92-.29*u,1.34-.18*u))
-            focus=V((-.136+.20*u,-1.223+.54*u,.935-.082*u))
+            focus=V((-.136+.20*u,-1.223+.54*u,.887-.063*u))
             return eye,focus,42.-3.6*u
         if k==3:
             v,targ,f=drive.CAMERA
-            return V(v)+V((.063*u,.026*u,.018*u)),V(targ)+V((.0,.08-.18*u,.031*u)),f
+            return V((-.541+.025*u,.21+.012*u,1.302+.009*u)),V((.74,-.632-.08*u,1.084+.021*u)),22.
         x=riding.travel(4,i)
         return V((-1.84+.48*u,-6.64+.24*u,1.265+.105*u)),V((-.38+x*.38,-.06-.945*u,1.078-.045*u)),36.+7.*u
     cam=camera(s,path)
@@ -31,8 +31,8 @@ def auto(s,k):
     base= WET/'pickup.png' if k==2 else ART/('bus.png' if k==3 else 'pier.png')
     # The creative framing is registered to the car, not to a geographic camera.
     if k==3:
-        x=V((-.8,.047,1.31))
-        y=V((.75,-.164,1.284))
+        x=V((-.541,.21,1.302))
+        y=V((.74,-.553,1.285))
         plate(base,x,y,19.7,far=32.,shadow=.89)
         bus_cross()
         for ob in s.objects:
@@ -57,10 +57,12 @@ def auto(s,k):
         dots=Mesh('Needle_beads')
         rand=random.Random(732)
         for _ in range(737):
-            px=rand.uniform(-.86,.49);py=rand.uniform(-.58,.58)
+            px=rand.uniform(-.964,.384);py=rand.uniform(-.58,.58)
+            u=2*(px+.97)/1.373-1
+            z=1.466-.026*u**4+.041*(1.-(py/(.676-.026*u**4))**2)+.00042
             r=rand.uniform(.00086,.00294)
-            dots.ell((px,py,1.469-.01*(py/.58)**2),(r,r,r*.75),'Silver',5,4)
-        if False:dots.finish().parent=rig.parent
+            dots.ell((px,py,z),(r,r,r*.75),'Silver',5,4)
+        dots.finish().parent=rig.parent
     if k in (2,4):
         p=material('Clear').node_tree.nodes.get('Principled BSDF')
         p.inputs['Alpha'].default_value=.245
@@ -113,7 +115,7 @@ def bus_cross():
         for x in (-.95,.95):b.box((x,f*5.944,1.015),(.145,.059,.714),'RedLight')
     b.finish(.014,parent=root)
     for i in range(1,73):
-        t=(i-1)/24;root.location=(8.38,1.29+5.3*t+.53*t*t,0)
+        t=(i-1)/24;root.location=(8.38,-.53+5.3*t+.53*t*t,0)
         root.keyframe_insert(data_path='location',frame=i)
 
 def prepare(s,k):
@@ -121,4 +123,3 @@ def prepare(s,k):
     else:
         import waterfront
         waterfront.takes(s,k)
-
