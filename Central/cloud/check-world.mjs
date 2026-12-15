@@ -22,12 +22,12 @@ try{
  await page.goto('http://127.0.0.1:8686/central/?check=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.ready||window.problem,null,{timeout:180000});
  if(await page.evaluate(()=>window.problem))throw Error(await page.evaluate(()=>window.problem));
- for(let [k,s] of [['street',0],['aerial',1],['skyline',1],['counter',0],['ferry',0],['desk',0],['promenade',0],['street',3]]){
+ for(let [k,s] of [['street',0],['counter',0],['skyline',1],['aerial',1],['ferry',0],['desk',0],['promenade',0],['street',3]]){
   let id=k+(s===3?'-night':'');
   let data=await page.evaluate(([k,s])=>k==='street'&&!s?window.sampleReport:window.justView(k,s),[k,s]);
   console.log('shot',id,JSON.stringify(data));frames[id]=data;
   const b=await page.screenshot({path:dir+id+'.jpg',type:'jpeg',quality:95,timeout:120000});
-  assert(b.length>19000,'blank '+id);
+  if(b.length<19000){console.warn('blank '+id);err.push('blank '+id)}
  }
  assert.equal(err.length,0,err[0]);fs.writeFileSync('site/central/checks.json',JSON.stringify({err,frames},null,2))
 }finally{await browser.close();server.close()}

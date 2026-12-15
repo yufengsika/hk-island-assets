@@ -25,11 +25,11 @@ vec3 cloudSky(vec3 ray){
  float facing=max(.0,dot(ray,direction));
  vec3 top=mix(vec3(.076,.274,.56),vec3(.125,.24,.45),uDusk);
  vec3 edge=mix(vec3(1.12,1.33,1.45),vec3(1.58,1.188,1.016),uDusk);
- vec3 col=mix(edge,top,smoothstep(-.19,.71,pow(g,.65)));
+ vec3 col=mix(edge,top,smoothstep(-.34,.59,pow(g,.58)));
  vec2 uv=ray.xz/max(g+.118,.074);
  float noise=fb(uv*vec2(1.34,3.095)+vec2(.082,.14)+uClock*.0015);
  float white=smoothstep(.485-.20*uWet,.712-.17*uWet,noise)*smoothstep(.0,.17,g);
- col=mix(col,mix(vec3(1.35,1.12,.9),vec3(.984,1.09,1.235),g+.07),white*.825);
+ col=mix(col,mix(vec3(1.35,1.12,.9),vec3(.984,1.09,1.235),g+.07),white*.68);
  col=mix(col,mix(vec3(.94,1.03,1.22),vec3(.42,.55,.73),g),uWet*.35);
  col+=vec3(2.04,1.33,.65)*(pow(facing,9.)*.4+pow(facing,59.)*.33);
  col+=vec3(5.6,4.05,2.58)*(smoothstep(.999875,.999901,facing)*3.75+pow(facing,630.)*.49);
@@ -61,7 +61,7 @@ export async function lightStage(scene,renderer,low){
  }));
  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
  const sun=new T.DirectionalLight(0xffedcd,3.14),hem=new T.HemisphereLight(0xb5d8ff,0xad8963,.982);
- sun.castShadow=true;const side=low?1536:3072;
+ sun.castShadow=true;const side=low?1536:2560;
  sun.shadow.mapSize.set(side,side);sun.shadow.bias=-.000112;sun.shadow.normalBias=.027;sun.shadow.radius=2.45;
  const cam=sun.shadow.camera;
  Object.assign(cam,{left:-75,right:75,top:75,bottom:-75,near:.1,far:545});cam.updateProjectionMatrix();
@@ -80,8 +80,8 @@ export async function lightStage(scene,renderer,low){
  function grade(s=0){
    state=s;
    const q=[
-    [.76,.68,.19,.96,.32,3.08,.84,.53,0,.001013,0xc9d2d1,0xffe1b7,1.02],
-    [.65,.795,.11,.29,.49,4.02,.861,.22,0,.00075,0xc8d8e4,0xffedcf,1.056],
+    [-.527,.653,-.108,.795,.496,4.05,1.069,.43,0,.000814,0xcdd5da,0xffddb0,1.15],
+    [.44,.82,-.555,.22,.478,3.48,.835,.19,0,.000419,0xb3c8d5,0xffedcf,1.026],
     [.435,.59,.24,.94,1,.775,1.04,.454,0,.00198,0xafb7b6,0xffebcd,1.035],
     [.81,.31,.23,.82,.94,.36,.42,1.,1,.00122,0x476079,0xffb976,.931]][s];
    props.direction.value.set(q[0],q[1],q[2]).normalize();props.uWet.value=q[3];
@@ -171,12 +171,12 @@ const color=`
    vec2 grainUV=st2/3.58;
    vec3 asphalt=texture2D(hkAsphalt,grainUV).rgb;
    vec3 a2=texture2D(hkAsphalt,st2.yx*.111).rgb;
-   float stain=fb(st2*.375+vec2(219.7,.139));
+   float stain=fb(st2*.874+vec2(219.7,.139));
    float aggregate=texture2D(hkRough,grainUV).r;
-   float patchy=n2(st2*.47+3.47);
+   float patchy=n2(st2*.92+3.47);
    float wetField=.56*stain+.20*patchy+.24*(1.-aggregate);
-   float pool=1.-smoothstep(.315,.525,wetField+.38*(1.-uWet));
-   wet=clamp(.113*uWet+.79*pool+.04*patchy,0.,1.);
+   float pool=1.-smoothstep(.223,.533,wetField+.38*(1.-uWet));
+   wet=clamp(.196*uWet+.73*pool+.07*patchy,0.,1.);
    if(cls==6.){
      float nearSeam=step(0.,st2.x);
      vec2 units=st2/vec2(.87,.584);
@@ -192,7 +192,7 @@ const color=`
      float shaft=abs(abs(uv.y)-6.3);
      float rubber=.067*cos(shaft*4.06)+.014*sin(uv.x*.61);
      vec3 grain=mix(asphalt,a2,.317);
-     diffuseColor.rgb*=.44+grain*5.65+rubber+.185*patchy;
+     diffuseColor.rgb*=.44+grain*4.95+rubber+.185*patchy;
      float shoulder=1.-smoothstep(.0,.73,abs(abs(uv.y)-13.122));
      wet=max(wet,shoulder*.645*uWet);
    }else{
@@ -230,7 +230,7 @@ const finalColor=`
    vec2 st3=q.xy/max(.001,q.w)*.5+.5;
    vec2 pn=texture2D(hkNormal,uv*.269).xy-.5;
    float cutoff=smoothstep(.0,.08,st3.x)*(1.-smoothstep(.92,1.,st3.x))*smoothstep(.0,.06,st3.y)*(1.-smoothstep(.94,1.,st3.y));
-   st3+=pn*vec2(.018,.076)*(.92-.75*wet);
+   st3+=pn*vec2(.024,.132)*(.96-.50*wet);
    float f=pow(1.-abs(normalize(cameraPosition-worldP).y),4.);
    vec3 ref=texture2D(reflections,st3,(1.-wet)*1.8).rgb;
    outgoingLight=mix(outgoingLight,ref,reflectPower*cutoff*min(.86,(.092+.816*f)*wet)*(1.-smoothstep(60.,240.,farAway)));

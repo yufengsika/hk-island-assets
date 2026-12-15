@@ -17,7 +17,7 @@ const gltf=new GLTFLoader(),assets={},model={},rigs={},items={},zones={},mixers=
 let stage,mt,shot='',mobile=low,ready=0,report={},cameramode=0;
 const progress=(value,label)=>{$('phase').textContent=label;$('gauge').value=value};
 function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)}
-addEventListener('resize',resize);
+addEventListener('resize',resize);resize();
 function place(obj,pos,a=0,scale=1,parent=scene){
  obj.position.copy(pos);obj.rotation.y=a;
  if(scale!==1)obj.scale.multiplyScalar(scale);parent.add(obj);return obj
@@ -47,7 +47,7 @@ function spawn(id,pt,rot=0,parent=scene){
 function proto(key){return model.traffic.scene.getObjectByName(key)}
 function streetObject(key,pt,rot=0){
  let p=proto(key);if(!p){console.warn('PROTOTYPE',key);return}
- let g=new T.Group();g.add(p.clone(true));paint(g);return place(g,pt,rot)
+ let g=new T.Group();g.add(p.clone(true));paint(g);g.userData.radius=240;return place(g,pt,rot)
 }
 function initCast(){
  let hero=spawn('hero',ave(-31,11.98,3.985),A-Math.PI*.5);items.avatar=hero;
@@ -68,7 +68,7 @@ function initCast(){
 }
 function initAvenue(){
  let taxi=spawn('taxi',ave(-24.47,11.69,3.978),A);items.cab=taxi;
- const dress=zones.avenue;
+ taxi.userData.radius=270;const dress=zones.avenue;
  for(let [key,x,y,z,r] of dress.objects)streetObject(key,ave(x,y,z),A+r);
  items.bus=streetObject('TR_Bus12M',ave(47.51,-6.683,3.976),A+Math.PI);
  items.van=streetObject('TR_Van',ave(11.11,-23.45,3.974),A+Math.PI);
@@ -82,22 +82,23 @@ function initPier(){
 }
 function initRoom(){
  const room=spawn('office',ave(61.7,85.75,126),A);items.room=room;
- for(let u of [-4.5,.1,4.22])for(let v of [-2,-7,-11]){
-  let l=new T.PointLight(0xffdbb4,9.3,7.1,1.71);l.position.set(u,2.94,v);room.add(l)
+ for(let u of [-3.8,3.8])for(let v of [-3,-9]){
+  let l=new T.PointLight(0xffdbb4,20.4,7.1,1.71);l.position.set(u,2.94,v);room.add(l)
  }
 }
 function grade(v){
  stage.grade(v);for(let k of ['pier','office','vendor'])if(items[k])items[k].visible=true
 }
 const cameraList={
- 'skyline':[zone(620,871,369),zone(-58,4,143),39],
+ 'skyline':[zone(623,735,291),zone(-27,4,144),37],
  'towers':[zone(340,-667,202),zone(-73,12,190),45],
- 'aerial':[ave(-117,.18,48.8),ave(16,-3.96,10.26),48],
- 'street':[ave(-35.85,11.19,5.715),ave(13.47,2.52,10.98),52],
+ 'aerial':[ave(-59,2.18,41.8),ave(35,-3.96,10.26),47],
+ 'street':[ave(-36.185,10.59,5.541),ave(20.42,12.14,8.895),54],
  'promenade':[ave(-34.56,16.62,5.735),ave(-4.72,13.05,9.05),58],
  'ferry':[pier(61,50,8.1),pier(14,12,.96),36],
- 'counter':[pier(.05,-32.04,1.71),pier(.13,-11.34,1.655),57],
+ 'counter':[pier(3.451,-31.45,1.67),pier(1.19,-12.74,1.65),58],
  'machine':[pier(4.29,-24.11,1.43),pier(5.38,-21.86,1.108),53],
+ 'quay':[pier(4.71,-51.77,2.144),pier(3.2,-29.26,5.2),55],
  'desk':[ave(61.72,86.55,127.56),ave(63.33,94.25,127.14),60]
 };
 function figureCam(key,light=0){
@@ -110,13 +111,32 @@ function figureCam(key,light=0){
  render(true);window.sampleReport={view:key,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,loaded:report};
  return window.sampleReport
 }
+function limitView(){
+ const camera=cam.position;
+ const a=ave.local(camera),b=pier.local(camera);
+ const cabin=(a[2]>111&&a[2]<134&&Math.abs(a[0]-61.7)<11.35&&a[1]>81.5&&a[1]<99.1);
+ const marineRange=Math.hypot(b[0],b[1],b[2]);
+ const harbour=marineRange<450;
+ items.office.visible=cabin||camera.distanceToSquared(items.office.position)<4100;
+ items.vendor.visible=marineRange<90;items.pier.visible=harbour;
+ for(let p of scene.children)if(p.userData.radius)p.visible=p.position.distanceToSquared(camera)<p.userData.radius**2;
+ for(let o of folks)o.obj.visible=o.obj.position.distanceToSquared(camera)<95**2;
+ if(items.geo_flora)items.geo_flora.visible=camera.y<137&&!cabin;
+ if(items.geo_interior)items.geo_interior.visible=camera.y<175&&a[1]>-102&&a[1]<225;
+ items.geo_avenue.visible=!cabin&&camera.y<187&&Math.abs(a[0])<360&&a[1]<265;
+ if(items.geo_roads)items.geo_roads.visible=camera.y<500;
+ items.geo_skyline.visible=!(Math.abs(b[0])<12&&b[1]<30&&b[1]>-39&&cam.position.y<15&&Math.abs(b[0])<5);
+ if(shot==='skyline'||shot==='towers')items.pier.visible=true;
+}
+
 function render(force=false){
+ limitView();
  cam.updateMatrixWorld(true);
  const near=pier.local(cam.position);
  const l=ave.local(cam.position),ar=Math.abs(l[0])<145&&Math.abs(l[1])<41&&cam.position.y<20&&l[1]<21.1;
  const afloat=Math.abs(near[0])<225&&near[1]>-41&&cam.position.y<50&&!(Math.abs(near[0])<13.6&&near[1]<37);
  const plane=afloat?1.4:ar?3.95:0;
- if(force&&renderer.shadowMap.needsUpdate){renderer.render(scene,cam)}
+ if(plane&&renderer.shadowMap.needsUpdate){const sc=renderer.getScissorTest();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,cam);renderer.setScissorTest(sc);renderer.setScissor(0,0,innerWidth,innerHeight)}
  mt.reflect(cam,plane,force);
  renderer.render(scene,cam)
 }
@@ -130,7 +150,7 @@ async function boot(){
  stage=await mats;mt=materials(stage,renderer,scene,low);
  progress(.17,'維港地形　／　建築輪廓');
  let count=0;
- const packages=['central','island','facades','avenue','skyline'];
+ const packages=['central','island','facades','avenue','skyline','flora','roads'];
  await Promise.all(packages.map(async k=>{
   const o=await loadTown(scene,k,mt,rigs);items['geo_'+k]=o;report[k]=o.children.length;
   count++;progress(.17+count/packages.length*.54,'建造街區　／　'+count+' · '+packages.length);
