@@ -1,5 +1,6 @@
 """Small Blender mesh authoring helpers. Metres, Z up. All CPU work runs in an isolated runner."""
 import bpy, bmesh, json, os, sys, math, random, mathutils, time, pathlib
+import numpy as np
 from math import pi, cos, sin, sqrt, atan2, radians, tau, floor, ceil, exp
 from mathutils import Vector as V, Matrix as Mat, Euler
 from pathlib import Path
