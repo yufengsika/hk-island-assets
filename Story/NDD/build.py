@@ -51,6 +51,20 @@ FLAGS = [
  ("publish","enum","none","now/delay/no","是否发稿"),
  ("crab_truth","bool","false","","蟹叔真相"),
  ("mom_state","enum","none","notified/halved/zero","母亲账户状态"),
+ ("list_seen","bool","false","","林照已发现异常划转与名单雏形"),
+ ("list_proof","int","0","0..3","证据件数：执行版/旧版/证物"),
+ ("vault_docs","bool","false","","拿到蟹叔留下的原始凭证"),
+ ("countdown_day","int","30","0..30","距结算日天数；第七章改为小时"),
+ ("exec_time","enum","16:00","16:00/15:00","名单执行时刻（第六章末被提前）"),
+ ("liang_pressure","int","0","0..5","梁世昌施压累计"),
+ ("legal_letter","bool","false","","简曼收到律师函"),
+ ("safe_offer","bool","false","","林照收到安全位置"),
+ ("fake_news","bool","false","","假消息已放出"),
+ ("route_closed","bool","false","","7号码头航线被提前关闭"),
+ ("ferry_early","bool","false","","最后一班渡轮提前"),
+ ("act_freeze","bool","false","","林照完成冻结执行"),
+ ("act_deliver","bool","false","","阿坤完成送原件过海"),
+ ("act_publish","bool","false","","简曼完成收市发稿"),
 ]
 
 # ---------------- 节点 ----------------
@@ -144,6 +158,48 @@ n("E-C","L5","7","三人","结局C·公开","M7-05 & honesty>=4 & article_ver==f
 n("E-A","L5","7","三人","结局A·留下","M7-05 & trust>=2 & honesty>=2","M7-05","","","","")
 n("E-B","L5","7","三人","结局B·离开","M7-05","M7-05","兜底","","","")
 
+
+# ---------------- 主线驱动补丁（见 ../11_主线驱动.md）----------------
+IDX={"id":0,"layer":1,"chapter":2,"pov":3,"name":4,"trigger":5,"requires":6,"actions":7,"sets":8,"unlocks":9,"fail_skip":10}
+N=[list(x) for x in N]
+def P(i,**kw):
+    r=[x for x in N if x[0]==i][0]
+    for k,v in kw.items():
+        j=IDX[k]
+        r[j]=v(r[j]) if callable(v) else v
+add=lambda t:(lambda o:(o+";"+t) if o else t)
+cat=lambda t:(lambda o:o+t)
+P("M1-04",actions=cat("；发现一批账户被提前划转，收款备注出现自己的名字，他没授权过"),sets=add("list_seen=true"),unlocks=add("O-01"))
+P("M2-05",actions=cat("；两半拼起来是二十年前的一份名单，格式与今日划转一致"),sets=add("list_proof+1(旧版)"))
+P("M3-04",unlocks=add("M3-06"))
+P("M4-01",requires="M3-05;M3-06")
+P("M4-04",requires="M4-01;O-03",actions=cat("；梁世昌给林照留一个安全位置"))
+P("M5-03",sets="ferry_early")
+P("M6-01",sets="crab_truth=true;vault_docs=true;list_proof+1(证物)",actions=cat("；箱内有蟹叔二十年前被迫签字的手写声明"))
+P("M6-04",actions=cat("；三人交出各自手里那一份，证据链第一次完整"),unlocks=add("O-06"))
+P("M7-01",requires="M6-04;O-06",actions="收市钟响发稿（需list_proof>=2；越早发越无证据，越晚钱已走）",sets="act_publish")
+P("M7-02",requires="M6-04;O-06",actions="用Eve授权冻结执行（需list_proof>=2），并与梁世昌最后一次对话",sets="act_freeze;lin_end")
+P("M7-03",requires="M6-04;O-06",actions="驾船把原件送过海，须在渡轮停航前（需vault_docs）",sets="act_deliver;kun_end")
+P("W-03",actions="连廊拥挤；最后一班提前(ferry_early=true)；直升机灯光")
+n("M3-06","L1","3","林照/简曼","确认执行日","DONE(M3-04) & ENTER(Z_FM_BRG)","M3-04","林照查系统：执行日=十二月最后一个交易日16:00","countdown_day=set;list_proof+1(执行版)","M4-01","倒计时从此开始")
+N=[x if isinstance(x,list) else list(x) for x in N]
+for r in [
+ ("O-01","L6","1","梁世昌","试探","DONE(M1-04) & TIME>=17:00","M1-04","召见林照：『有些事，该你知道了』，观察反应","liang_pressure+1","","")
+ ,("O-02","L6","3","梁世昌","挖角与律师函","CHAP3_OPEN","M2-05","陈子轩试探林照知道多少；旧报社法务给简曼发函","legal_letter=true;liang_pressure+1","M3-01","")
+ ,("O-03","L6","4","梁世昌","有序赎回与安全位置","DONE(M4-01) & TIME>=15:30","M4-01","董事会前把『优先赎回』包装成『有序赎回』","safe_offer=true;liang_pressure+1","M4-04","")
+ ,("O-04","L6","5","梁世昌","假消息","CHAP5_OPEN","M4-05","散布『本月底可全额兑付』，让散户留着不走","fake_news=true","M5-01","若fake_news且玩家不戳穿：panic-10但散户损失加重")
+ ,("O-05","L6","6","梁世昌","潮会上门","CHAP6_OPEN","M5-05","潮会逼蟹叔交箱；7号码头航线提前关闭","route_closed=true;liang_pressure+1","M6-01","")
+ ,("O-06","L6","6","梁世昌","执行提前","DONE(M6-04)","M6-04","得知证据链成形，执行提前一小时","exec_time=15:00","M7-01;M7-02;M7-03","")
+ ,("O-07","L6","7","梁世昌","盯场","CHAP7_OPEN & TIME>=14:00","O-06","亲自在二期盯着执行；最后一次劝说","","","")
+ ,("W-05","L0","*","—","结算倒计时","DAY_CHANGE","","右上角显示距结算N天；第七章换为N小时，exec_time=15:00后重算","countdown_day","","")
+]: N.append(list(r))
+# 结局：拦截成败
+for r in N:
+    if r[0]=="E-C": r[5]="M7-05 & act_publish & !act_freeze"; r[7]="真相公开，钱已走一部分"
+    if r[0]=="E-A": r[5]="M7-05 & trust>=2 & honesty>=2 & (act_freeze|act_deliver)"
+N.append(list(("E-S","L5","7","三人","结局S·拦截","M7-05 & act_freeze & act_deliver & act_publish","M7-05","三条线同时成功，名单未执行","","","")))
+N.append(list(("E-P","L5","7","三人","结局P·部分拦截","M7-05 & (act_freeze+act_deliver+act_publish)==2","M7-05","两条成功，一部分钱已走","","","")))
+
 # ---------------- 输出 CSV ----------------
 cols=["id","layer","chapter","pov","name","trigger","requires","actions","sets","unlocks","fail_skip"]
 with open("chains.csv","w",newline="",encoding="utf-8-sig") as f:
@@ -162,20 +218,20 @@ for x in N:
     for fld in (x[6],x[9]):
         for r in re.split(r"[;,]",fld):
             r=r.strip()
-            m=re.match(r"^(M\d-\d+b?|S-[A-Z]+-\d|A-\d+|W-\d+|X-\d+|E-[A-D])$",r)
+            m=re.match(r"^(M\d-\d+b?|S-[A-Z]+-\d|A-\d+|W-\d+|X-\d+|O-\d+|E-[A-DPS])$",r)
             if m and r not in ids: bad.append((x[0],r))
 print("nodes",len(N),"dangling",bad)
 
 # ---------------- 输出 Markdown ----------------
-L={"L0":"世界层 World","L1":"主线层 Main","L2":"角色线层 Character","L3":"支线/活动层 Side","L4":"系统/随机层 System","L5":"结局层 Endings"}
+L={"L0":"世界层 World","L1":"主线层 Main","L6":"对手层 Antagonist","L2":"角色线层 Character","L3":"支线/活动层 Side","L4":"系统/随机层 System","L5":"结局层 Endings"}
 o=[]
 o.append("# 逆潮 · NDD（Narrative Design Document）\n")
 o.append("> 版本 v0.1。多层、触发驱动、链式结构。数据源：`chains.csv`、`flags.csv`、`zones.csv`（本文件由 `build.py` 生成，改数据请改脚本再生成）。\n> 场景受 `../00_资产约束.md` 限制：只有室外，楼内为过场。\n")
 o.append("## 1 分层\n")
 o.append("| 层 | 作用 | 前缀 |\n|---|---|---|")
 for k,v in L.items():
-    pre={"L0":"W-","L1":"M章-序","L2":"S-","L3":"A-","L4":"X-","L5":"E-"}[k]
-    o.append(f"| {k} {v} | "+{"L0":"时间、潮汐、恐慌指数等世界规则","L1":"七章必经任务","L2":"人物长线：母亲、蟹叔、阿燕、周启明、Eve、陈子轩","L3":"可选活动，不阻塞主线","L4":"随机街头事件，带冷却","L5":"终章结算"}[k]+f" | {pre} |")
+    pre={"L0":"W-","L1":"M章-序","L6":"O-","L2":"S-","L3":"A-","L4":"X-","L5":"E-"}[k]
+    o.append(f"| {k} {v} | "+{"L0":"时间、潮汐、恐慌指数、结算倒计时","L1":"七章必经任务","L6":"梁世昌主动出手：试探、挖角、假消息、提前执行","L2":"人物长线：母亲、蟹叔、阿燕、周启明、Eve、陈子轩","L3":"可选活动，不阻塞主线","L4":"随机街头事件，带冷却","L5":"终章结算"}[k]+f" | {pre} |")
 o.append("\n## 2 触发器语法\n")
 o.append("""| 写法 | 含义 |
 |---|---|
@@ -197,7 +253,7 @@ o.append("| key | 类型 | 默认 | 取值 | 说明 |\n|---|---|---|---|---|")
 for f_ in FLAGS: o.append("| "+" | ".join(f_)+" |")
 o.append("\n## 5 链条（节点表）\n")
 o.append("字段：`触发` 满足即开始；`前置` 必须已完成；`写入` 完成后改变的变量；`解锁` 完成后开放的后续节点。\n")
-for lay in ["L1","L2","L3","L0","L4","L5"]:
+for lay in ["L1","L6","L2","L3","L0","L4","L5"]:
     o.append(f"\n### {lay} {L[lay]}\n")
     if lay=="L1":
         cur=None
@@ -216,10 +272,13 @@ chains=[
  ("恐慌链","M4-01(+3) → M4-04 → M5-01/02/04 → W-02/W-03 → 第七章人流与最后一班渡轮"),
  ("信任链","M3-05(+1) → M4-05(+1) → M5-05(±1) → M6-04(±) → E-D/E-A 判定"),
  ("隐藏链","M3-05(tide_line=true) ∧ trust=3 → E-D"),
+ ("名单链（核心）","M1-04(list_seen) → M2-05(list_proof+1 旧版) → M3-06(list_proof+1 执行版，倒计时开始) → M6-01(vault_docs，list_proof+1 证物) → M6-04(证据链完整) → M7-01/02/03(三线同步) → E-S/E-P/E-C"),
+ ("对手链","O-01 试探 → O-02 挖角/律师函 → O-03 安全位置 → O-04 假消息 → O-05 潮会/封航 → O-06 执行提前 → O-07 盯场"),
+ ("倒计时链","M3-06(countdown_day开始) → W-05(每日递减) → O-06(exec_time=15:00) → 第七章按小时倒数"),
 ]
 for t,c in chains: o.append(f"- **{t}**：{c}")
 o.append("\n## 7 结局判定（按顺序检查，先中先出）\n")
-o.append("1. E-D：`trust>=3 & tide_line`\n2. E-C：`honesty>=4 & article_ver==full & publish==now`\n3. E-A：`trust>=2 & honesty>=2`\n4. E-B：兜底\n")
+o.append("1. E-S：三条线同时成功（act_freeze & act_deliver & act_publish）\n2. E-D：`trust>=3 & tide_line`（隐藏）\n3. E-P：三条线成功两条\n4. E-C：只有 act_publish，未冻结\n5. E-A：`trust>=2 & honesty>=2 & (act_freeze|act_deliver)`\n6. E-B：兜底\n")
 o.append("## 8 已知待办\n")
-o.append("- 变量范围和阈值为初值，需试玩后调。\n- `A-` 和 `X-` 层只有骨架，台词和奖励待补。\n- `M5-03` 的 `last_ferry_early?` 与 `W-03` 需统一为同一变量。\n- 人物与动作资产不在本仓库，节点的演出需求以 `../00_资产约束.md` 为准。\n")
+o.append("- 变量范围和阈值为初值，需试玩后调。\n- `A-` 和 `X-` 层只有骨架，台词和奖励待补。\n- 名单、倒计时、对手层已按 `../11_主线驱动.md` 接入；场景文件 03–09 仍是旧写法，待逐章改写。\n- 人物与动作资产不在本仓库，节点的演出需求以 `../00_资产约束.md` 为准。\n")
 open("NDD.md","w",encoding="utf-8").write("\n".join(o))

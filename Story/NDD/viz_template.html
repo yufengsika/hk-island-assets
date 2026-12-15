@@ -59,8 +59,9 @@ th{background:#eef1f3;position:sticky;top:0}
   <div class="toolbar">
     <input type="search" id="q" placeholder="搜索节点 / 变量，如 honesty、董事会">
     <span class="chip on" data-f="L1">主线 L1</span>
+    <span class="chip on" data-f="L6">对手 L6</span>
     <span class="chip on" data-f="L2">角色线 L2</span>
-    <span class="legend"><span><i style="background:var(--lin)"></i>林照</span><span><i style="background:var(--kun)"></i>阿坤</span><span><i style="background:var(--man)"></i>简曼</span><span><i style="background:var(--all)"></i>多人/三人</span><span><i style="background:var(--chr)"></i>角色线</span></span>
+    <span class="legend"><span><i style="background:var(--lin)"></i>林照</span><span><i style="background:var(--kun)"></i>阿坤</span><span><i style="background:var(--man)"></i>简曼</span><span><i style="background:var(--all)"></i>多人/三人</span><span><i style="background:#b23a3a"></i>梁世昌（对手）</span><span><i style="background:var(--chr)"></i>角色线</span></span>
   </div>
   <div class="main">
     <div id="stage"><div id="canvas"><svg id="svg"></svg></div></div>
@@ -80,12 +81,12 @@ th{background:#eef1f3;position:sticky;top:0}
 const D=__DATA__;
 const N=D.nodes, byId=Object.fromEntries(N.map(n=>[n.id,n]));
 const CH=["","2号码头 · 开盘","3号码头 · 家人","4号码头 · 旧人","5号码头 · 风向","6号码头 · 风声","7号码头 · 另一端","8号码头 · 逆潮"];
-const LANES=["林照","阿坤","简曼","三人","角色线"];
-const COL={林照:"var(--lin)",阿坤:"var(--kun)",简曼:"var(--man)",三人:"var(--all)",角色线:"var(--chr)"};
+const LANES=["林照","阿坤","简曼","三人","对手","角色线"];
+const COL={林照:"var(--lin)",阿坤:"var(--kun)",简曼:"var(--man)",三人:"var(--all)",对手:"#b23a3a",角色线:"var(--chr)"};
 const NW=150,NH=52,CW=190,GAPY=10,X0=96,TOP=52;
 const split=s=>(s||"").split(/[;,]/).map(x=>x.trim()).filter(Boolean);
-const laneOf=n=>n.layer==="L2"?"角色线":(["林照","阿坤","简曼"].includes(n.pov)?n.pov:"三人");
-const show={L1:true,L2:true};
+const laneOf=n=>n.layer==="L2"?"角色线":n.layer==="L6"?"对手":(["林照","阿坤","简曼"].includes(n.pov)?n.pov:"三人");
+const show={L1:true,L6:true,L2:true};
 
 // 边：requires ∪ unlocks（只连已有节点）
 const edgeSet=new Set(), edges=[];
@@ -96,7 +97,7 @@ const down={},up={};edges.forEach(([a,b])=>{(down[a]??=[]).push(b);(up[b]??=[]).
 let sel=null,layout={};
 function build(){
   const cv=document.getElementById("canvas");cv.querySelectorAll(".node,.colhead,.lanelabel,.lanebg").forEach(e=>e.remove());
-  const vis=N.filter(n=>(n.layer==="L1"&&show.L1)||(n.layer==="L2"&&show.L2));
+  const vis=N.filter(n=>(n.layer==="L1"&&show.L1)||(n.layer==="L6"&&show.L6)||(n.layer==="L2"&&show.L2));
   const cell={};vis.forEach(n=>{const c=parseInt(n.chapter);if(!c)return;const k=laneOf(n)+"|"+c;(cell[k]??=[]).push(n)});
   const lanes=LANES.filter(l=>vis.some(n=>laneOf(n)===l));
   let y=TOP;const laneY={};
@@ -107,7 +108,7 @@ function build(){
   const svg=document.getElementById("svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
   for(let c=1;c<=7;c++){const d=document.createElement("div");d.className="colhead";d.style.left=(X0+(c-1)*CW)+"px";d.style.width=NW+"px";d.innerHTML="第"+"一二三四五六七"[c-1]+"章<small>"+CH[c]+"</small>";cv.appendChild(d)}
   lanes.forEach(l=>{const b=document.createElement("div");b.className="lanebg";b.style.top=laneY[l][0]+"px";cv.appendChild(b);const t=document.createElement("div");t.className="lanelabel";t.style.top=(laneY[l][0]+14)+"px";t.style.color=COL[l];t.textContent=l;cv.appendChild(t)});
-  vis.forEach(n=>{const p=layout[n.id];if(!p)return;const d=document.createElement("div");d.className="node"+(n.layer==="L2"?" small":"");d.dataset.id=n.id;d.style.left=p.x+"px";d.style.top=p.y+"px";d.style.borderLeftColor=COL[laneOf(n)];d.innerHTML="<b>"+n.id+" · "+n.pov+"</b><span>"+n.name+"</span>";d.onclick=()=>pick(n.id);cv.appendChild(d)});
+  vis.forEach(n=>{const p=layout[n.id];if(!p)return;const d=document.createElement("div");d.className="node"+((n.layer==="L2"||n.layer==="L6")?" small":"");d.dataset.id=n.id;d.style.left=p.x+"px";d.style.top=p.y+"px";d.style.borderLeftColor=COL[laneOf(n)];d.innerHTML="<b>"+n.id+" · "+n.pov+"</b><span>"+n.name+"</span>";d.onclick=()=>pick(n.id);cv.appendChild(d)});
   drawEdges();apply();
 }
 function drawEdges(){
@@ -154,10 +155,10 @@ tbl("t-flags",[["key","key"],["type","类型"],["default","默认"],["range","�
 tbl("t-zones",[["zone","区域"],["name","名称"],["asset_ref","资产来源"],["type","类型"]],D.zones);
 // 结局
 const E=N.filter(n=>n.layer==="L5");
-document.getElementById("v-end").innerHTML='<div class="box"><b>判定顺序：先满足的先出</b></div>'+["E-D","E-C","E-A","E-B"].map(i=>byId[i]).map(n=>`<div class="box"><b>${n.name}</b><br><code>${n.trigger}</code><br>${n.actions||""}</div>`).join("");
+document.getElementById("v-end").innerHTML='<div class="box"><b>判定顺序：先满足的先出</b></div>'+["E-S","E-D","E-P","E-C","E-A","E-B"].map(i=>byId[i]).map(n=>`<div class="box"><b>${n.name}</b><br><code>${n.trigger}</code><br>${n.actions||""}</div>`).join("");
 // 全部节点
 let lf="ALL";
-const LN={ALL:"全部",L0:"L0 世界",L1:"L1 主线",L2:"L2 角色线",L3:"L3 支线",L4:"L4 系统",L5:"L5 结局"};
+const LN={ALL:"全部",L0:"L0 世界",L1:"L1 主线",L6:"L6 对手",L2:"L2 角色线",L3:"L3 支线",L4:"L4 系统",L5:"L5 结局"};
 const lc=document.getElementById("layerchips");
 Object.keys(LN).forEach(k=>{const c=document.createElement("span");c.className="chip"+(k==="ALL"?" on":"");c.textContent=LN[k];c.onclick=()=>{lf=k;[...lc.children].forEach(x=>x.classList.toggle("on",x===c));fillAll()};lc.appendChild(c)});
 function fillAll(){tbl("t-all",[["id","ID"],["chapter","章"],["pov","视角"],["name","名称"],["trigger","触发"],["requires","前置"],["actions","行为"],["sets","写入"],["unlocks","解锁"],["fail_skip","失败/跳过"]],N.filter(n=>lf==="ALL"||n.layer===lf))}

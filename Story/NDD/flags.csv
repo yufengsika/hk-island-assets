@@ -25,3 +25,17 @@ article_ver,enum,none,full/anon/cut,稿件版本
 publish,enum,none,now/delay/no,是否发稿
 crab_truth,bool,false,,蟹叔真相
 mom_state,enum,none,notified/halved/zero,母亲账户状态
+list_seen,bool,false,,林照已发现异常划转与名单雏形
+list_proof,int,0,0..3,证据件数：执行版/旧版/证物
+vault_docs,bool,false,,拿到蟹叔留下的原始凭证
+countdown_day,int,30,0..30,距结算日天数；第七章改为小时
+exec_time,enum,16:00,16:00/15:00,名单执行时刻（第六章末被提前）
+liang_pressure,int,0,0..5,梁世昌施压累计
+legal_letter,bool,false,,简曼收到律师函
+safe_offer,bool,false,,林照收到安全位置
+fake_news,bool,false,,假消息已放出
+route_closed,bool,false,,7号码头航线被提前关闭
+ferry_early,bool,false,,最后一班渡轮提前
+act_freeze,bool,false,,林照完成冻结执行
+act_deliver,bool,false,,阿坤完成送原件过海
+act_publish,bool,false,,简曼完成收市发稿
