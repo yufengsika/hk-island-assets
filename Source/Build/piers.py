@@ -61,7 +61,7 @@ def landmark(f,b,xf,yf):
     for x in [-6.85,-3.63,3.63,6.85]:
         top=9.48 if abs(x)<4 else 8.8
         trim.box((x,y-.092,(top+3.54)*.5),(.33,.31,top-3.54),'Verdigris')
-        trim.box((x,y-.092,top-.08),(.54,.49,.17),'PortGreen')
+        trim.box((x,y-.092,top-.08),(.54,.49,.16),'PortGreen')
         trim.box((x,y-.092,4.08),(.54,.44,.19),'PortGreen')
     for x in [-5.22,5.22]:
         arched(ribs,x,y-.027,4.35,.79,1.88,'DarkJade',4)
@@ -70,7 +70,9 @@ def landmark(f,b,xf,yf):
             trim.box((x+k*1.18,y-.104,7.92),(.37,.11,.11),'Sandstone')
     arched(ribs,0,y-.029,4.035,2.93,.58,'DarkJade',10)
     for h,w,d,col in [(3.64,14.51,.22,'PortGreen'),(3.88,14.7,.15,'Verdigris'),(8.24,14.64,.12,'Verdigris'),(8.39,14.74,.1,'PortGreen'),(9.14,7.6,.19,'Verdigris'),(9.29,7.82,.11,'DarkJade')]:
-        trim.box((0,y-.07,h),(w,.49,d),col)
+        if h in (8.24,8.39):
+            for side in (-1,1):trim.box((side*5.395,y-.07,h),((w-7.05)*.5,.49,d),col)
+        else:trim.box((0,y-.07,h),(w,.49,d),col)
     for x in (-5.27,5.27):railing(trim,(x-1.37,y+.24),(x+1.37,y+.24),8.44,.39,'PortGreen',1)
     # Independent tower envelope and four dial faces
     yy=y+2.19
@@ -94,7 +96,7 @@ def landmark(f,b,xf,yf):
     typ=cjk()
     if typ:
         for i,ch in enumerate('中環碼頭'):
-            text3('HK_%s'%i,ch,((i-1.5)*.96,y-.07,8.764),.679,'Vermilion',font=typ,depth=.029)
+            text3('HK_%s'%i,ch,((i-1.5)*.96,y-.07,8.764),.795,'Vermilion',font=typ,depth=.029)
     # Enclosed sunshade with slender painted struts
     a=Mesh('P7_Canopy_Fascia');g=Mesh('P7_Awning_Ribs')
     a.box((0,y-.606,3.732),(14.5,1.832,.082),'Canopy',(radians(19),0,0))
@@ -120,7 +122,7 @@ def build_pier(k):
     for j in range(12):
         y=ymin+8.1+(ymax-ymin-8.9)*j/11
         for x in [-w+.7,-5.38,5.38,w-.7]:
-            posts.cyl(x,y,top*.5,.205,top,'Pearl',20)
+            posts.cyl(x,y,top*.5+.026,.205,top-.052,'Pearl',20)
             for z in [0,f]:
                 posts.cyl(x,y,z+.23,.25,.46,'Granite',20)
                 posts.cyl(x,y,z+.46,.248,.054,'Verdigris',20)
@@ -138,7 +140,7 @@ def build_pier(k):
         for x in [-3.81,3.81]:
             if side==1:posts.box((x,ymin+.62,f*.49),(.36,.42,f),'Calcite')
     for x in [-6.68,-3.17,3.17,6.68]:
-        posts.box((x,ymin+1.03,1.57),(.54,.53,3.03),'Calcite')
+        posts.box((x,ymin+1.03,1.59),(.54,.53,3.03),'Calcite')
         posts.box((x,ymin+1.03,.49),(.66,.64,.87),'Granite')
         posts.box((x,ymin+1.03,3.04),(.81,.75,.34),'Verdigris')
     for y in [ymin+5.33,ymin+6.21]:
@@ -154,7 +156,9 @@ def build_pier(k):
         hood.box((side*5.6,1,top+.256),(1.4,52,.31),'Verdigris' if q else 'Steel')
         hood.box((side*5.6,1,top+.443),(1.64,52.3,.095),'Pearl')
         for j in range(44):s.box((side*5.6,-24+j*1.16,top+.268),(1.47,.117,.334),'Aluminium')
-    if q:landmark(f,top,0,ymin)
+    if q:
+        landmark(f,top,0,ymin)
+        p7detail(ymin,ymax,w,top,f)
     else:
         desk.box((0,ymin+5,top-.66),(w*1.69,5.8,1.38),'Pearl')
         desk.box((0,ymin+2,top-.75),(w*1.68,.35,.95),'PortGreen' if i<6 else 'Navy')
@@ -198,5 +202,81 @@ def produce(keys=('P7',)):
         export('Piers',id,d['cn'],'Footprint, centroid and vertical envelope from government data. Decks, gates and upper structures are authored interpretations.',source=source,extras=info(k,d,ang))
         if k=='P7':
             render(id,(14.9,-68,7.3),(0,-34.62,5.91),39,1140,1.69,samples=7)
-            render(id+'_Reverse',(-34,-87,33),(0,-8,3.7),45,1060,1.65,samples=5)
+            render(id+'_Reverse',(-50,-82,37),(0,-6,3.7),38,1060,1.65,samples=5)
+            render(id+'_Arcade',(10,-35.1,1.51),(8.22,-21,1.48),25,1000,1.7,back=False,samples=8)
 
+def p7detail(ymin,ymax,w,top,f):
+    # Wrap the cut street corners and build the covered upper galleries
+    irons=Mesh('P7_Eaves_Brackets');wall=Mesh('P7_Returns');roof=Mesh('P7_Vents_And_Gutters');gear=Mesh('P7_HVAC');seat=Mesh('P7_Benches');shop=Mesh('P7_Concession');signs=Mesh('P7_Promenade_7')
+    for sign in [-1,1]:
+        a=(sign*7.23,ymin+.17);b=(sign*(w-.055),ymin+7.74)
+        for level in [f,top]:
+            wall.rail((*a,level),(*b,level),.31,.27,'Verdigris')
+        for level in [3.315,top-.26]:
+            wall.rail((*a,level),(*b,level),.38,.123,'PortGreen')
+        for v in range(1,6):
+            x,y=(a[0]+(b[0]-a[0])*v/5,a[1]+(b[1]-a[1])*v/5)
+            wall.cyl(x,y,top*.5+.025,.143,top-.15,'Pearl',16)
+            for z in [.18,3.03,4.04,top-.35]:
+                wall.cyl(x,y,z,.17,.26,'Canopy',16)
+            xx,yy=x+(a[0]-b[0])/5,y+(a[1]-b[1])/5
+            wall.rail((x,y,f+.414),(xx,yy,f+.414),.17,.89,'Calcite')
+            wall.rail((x,y,f+.904),(xx,yy,f+.904),.24,.13,'PortGreen')
+            wall.rail((x,y,top-.61),(xx,yy,top-.61),.13,.61,'Canopy')
+            for n in range(1,6):
+                px=x+(xx-x)*n/6;py=y+(yy-y)*n/6;irons.cyl(px,py,top-.601,.018,.55,'Verdigris',6)
+            irons.tube((x,y,2.42),(x+sign*.685,y-.64,3.07),.042,'DarkJade',8)
+        for y in [-31,-21,-11,-1,9,19,29,37]:
+            roof.tube((sign*(w-.57),y,.4),(sign*(w-.57),y,top+.18),.064,'Steel',12)
+            for z in [.64,3.15,f+.94,top-.52]:
+                roof.cyl(sign*(w-.57),y,z,.083,.095,'PortGreen',10)
+        for j in range(5):
+            x=sign*9.18;y=-23+j*12
+            gear.box((x,y,top+.488),(1.84,2.69,.68),'Concrete')
+            for n in range(8):
+                gear.box((x,y-1.27+n*.36,top+.68),(2.14,.22,.28),'Steel',(radians(27),0,0))
+            for n in (-.56,.56):
+                gear.cyl(x,y+n,top+1.03,.458,.26,'Aluminium',20)
+                gear.cyl(x,y+n,top+1.166,.376,.028,'Graphite',24)
+                for r in (.09,.19,.32,.39):gear.ring((x,y+n,top+1.187),(0,0,1),r,.012,'Steel',20,6)
+                for angle in (0,pi*.5):gear.box((x,y+n,top+1.19),(.8,.021,.011),'Silver',(0,0,angle))
+        for y in (-27,-22,-17,-12,-7,-2,3,8,13,18,23,28,33):
+            x=sign*(w-1.78)
+            for zz in (.097,f):
+                for j in range(6):
+                    seat.box((x+sign*j*.084,y,zz+.429),(.078,2.75,.035),'Oak' if j%3 else 'Teak')
+                for j in range(5):
+                    seat.box((x+sign*(.467+j*.016),y,zz+.518+j*.1),(.043,2.75,.088),'Teak')
+                for t in (-1.15,1.15):
+                    seat.box((x+sign*.22,y+t,zz+.212),(.34,.071,.42),'DarkJade')
+                    seat.box((x+sign*.451,y+t,zz+.675),(.05,.06,.62),'PortGreen')
+        for z in (0,f):
+            y=-27 if z==0 else -26.75
+            shop.box((sign*6.73,y,z+1.43),(4,4.67,2.84),'Tile')
+            shop.box((sign*6.73,y-2.37,z+1.63),(3.64,.139,1.14),'Glass')
+            shop.box((sign*6.73,y-2.57,z+1.01),(3.93,.64,.11),'Silver')
+            for n in range(16):
+                shop.box((sign*(4.91+n*.245),y-2.377,z+.49),(.231,.065,.934),'TileLight' if n%4==2 else 'Tile')
+        for t in [.2,.6,.94]:
+            roof.tube((sign*3.3,ymin+4.3,top+t),(sign*3.3,ymin+7.24,top+t),.043,'Aluminium',8)
+        railing(roof,(sign*3.5,ymin+4.5),(sign*3.5,ymin+9.85),top+.105,.84,'PortGreen')
+    # awning ribs, joined signs and warm downlights
+    for i in range(23):
+        x=-6.98+i*.635
+        irons.rail((x,ymin-1.446,3.51),(x,ymin+.032,4.01),.035,.076,'DarkJade')
+    for x in [-6.2,-4.47,-1.87,0,1.87,4.47,6.2]:
+        irons.tube((x,ymin-.36,3.385),(x,ymin-.36,3.548),.155,'PortGreen',12)
+        irons.cyl(x,ymin-.36,3.371,.119,.021,'LED',16)
+    for x in (-5.11,5.11):
+        signs.box((x,ymin+.849,2.799),(2.537,.18,.513),'DarkJade')
+        for dx in (-.95,.95):signs.box((x+dx,ymin+.849,3.17),(.041,.039,.3),'Steel')
+        text3('Direction','PIER    7' if x<0 else 'FERRY    7',(x,ymin+.738,2.797),.328,'Pearl')
+    # narrow fluted bands on street returns and facade drip edges
+    for x in (-6.59,-3.94,3.94,6.59):
+        for j in range(5):wall.box((x+.031*j,ymin-.103,6.121),(.017,.032,3.69),'Sandstone')
+    for x in (-6.64,-3.25,3.25,6.64):
+        for j in range(8):
+            wall.box((x,ymin+.749,.114+j*.096),(.654,.027,.087),'Granite' if j%3 else 'Aluminium')
+    irons.finish(.003);wall.finish(.007);roof.finish();gear.finish();seat.finish();shop.finish(.006);signs.finish(.012)
+    physical_texture('Calcite','plastered_wall_02',2.68)
+    physical_texture('Terrazzo','concrete_floor_01',3.26)

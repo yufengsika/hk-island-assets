@@ -242,3 +242,22 @@ def finish():
     (OUT/'assets.json').write_text(json.dumps(LOG,indent=2,ensure_ascii=False))
     (OUT/'materials.json').write_text(json.dumps({k:{'srgb':'#'+d[0],'roughness':d[1],'metallic':d[2]} for k,d in pal.items()},indent=2))
     print('Model count',len(LOG))
+def physical_texture(key,asset,scale=2.4,kinds=('diff','nor_gl')):
+    import subprocess
+    mat=material(key);nodes=mat.node_tree.nodes;links=mat.node_tree.links;p=nodes.get('Principled BSDF')
+    uv=nodes.new('ShaderNodeTexCoord');mapping=nodes.new('ShaderNodeMapping');links.new(uv.outputs['UV'],mapping.inputs['Vector'])
+    mapping.inputs['Scale'].default_value=(1/scale,1/scale,1/scale)
+    for kind in kinds:
+        path=OUT/'Textures'/f'{asset}_{kind}_1k.jpg';path.parent.mkdir(exist_ok=True)
+        if not path.exists():
+            url='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+asset+'/'+path.name
+            if subprocess.run(['curl','-LsSf','--max-time','28','--retry','1',url,'-o',str(path)]).returncode:
+                print('Texture unavailable',asset,kind);continue
+        tex=nodes.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(path.resolve()),check_existing=True)
+        links.new(mapping.outputs[0],tex.inputs['Vector'])
+        if kind=='diff':links.new(tex.outputs[0],p.inputs['Base Color'])
+        if kind=='nor_gl':
+            tex.image.colorspace_settings.name='Non-Color'
+            nor=nodes.new('ShaderNodeNormalMap');nor.inputs['Strength'].default_value=.48
+            links.new(tex.outputs['Color'],nor.inputs['Color']);links.new(nor.outputs[0],p.inputs['Normal'])
+
