@@ -277,6 +277,14 @@ def build_all():
         assert not set(b['id'] for b in rows).intersection(b['id'] for b in added)
         rows.extend(added)
         print('MEASURED additions',len(added),flush=True)
+    from geometry_atlas import Register,Foundation
+    north=QA/'north_bank_v1.0.json'
+    if north.exists():
+        nrows=json.loads(north.read_text())
+        assert not set(b['id'] for b in nrows).intersection(b['id'] for b in rows)
+        rows.extend(nrows)
+    atlas=Register(rows)
+    foundation=Foundation(rows)
     for b in rows:
         if b['key']=='P7':
             stats['Marine model supplied separately']+=1;continue
@@ -287,6 +295,8 @@ def build_all():
         if g.geom_type not in ('Polygon','MultiPolygon'):
             g=S.union_all(list(parts(g)))
             if g.is_empty:continue
+        in_atlas=False
+        dest=world if b['core'] else far
         if gid=='3467216382':
             stats['Upper gallery and public arcade in roads']+=1
         elif b['key']=='J1':
@@ -295,12 +305,17 @@ def build_all():
             survey_mesh(world,b,meta);stats['Survey geometry']+=1
             if b['key'] in ('F1','F2','E1','E2','E3') or gid in ('3423516385','3418416414'):
                 fins(details,b)
+        elif atlas.match(dest,details,b,g,cx,cy,meta,mat(b)):
+            in_atlas=True
+            stats['GLTF0 survey']+=1
+            foundation.support(dest,b,g,cx,cy,atlas.used[gid][5],meta)
         else:
-            stock(world if b['core'] else far,b,g,cx,cy,details,meta)
+            stock(dest,b,g,cx,cy,details,meta)
+            foundation.support(dest,b,g,cx,cy,b['b'],meta)
             stats['Core infill' if b['core'] else 'Context infill']+=1
         start=details.nf
         detail_piers(details,b,meta)
-        detail_city(details,b,g,cx,cy,meta)
+        if not in_atlas:detail_city(details,b,g,cx,cy,meta)
         detail_ifc(details,b,meta)
         delta=details.nf-start
         if delta:
@@ -312,6 +327,8 @@ def build_all():
                 if p.area>1:
                     plan.append([b['key'] or gid,round(b['b'],2),round(b['h'],2),np.round(S.get_coordinates(p.exterior)[:-1,:2],2).tolist()])
         if b['key'] or gid in lookup():hist.append([b['key'] or gid,b['b'],b['h'],b['name']])
+    atlas.report()
+    foundation.finish()
     print('Breakdown',stats,flush=True)
     print('FACADE',dict(detailtot),flush=True)
     (QA/'architectural_detail_v1.0.json').write_text(json.dumps(detailed,ensure_ascii=False))

@@ -262,6 +262,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49595085066
+          pattern: district-survey-*
+          merge-multiple: true
+          path: Central/atlas
       - name: Install GIS geometry libraries
         run: |
           sudo apt-get update -qq
