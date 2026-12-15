@@ -24,6 +24,10 @@ export const spots={
  vendor:['飲品機','PIER KIOSK',pier(5.51,-23.481,.088),H,'自動售賣機'],
  gate:['入閘口','LOWER DECK',pier(.02,-15.529,.088),H,'拍卡入閘'],
  stairs:['上層入口','UPPER DECK',pier(1.113,-37.587,.088),H,'由樓梯往上層'],
+ henderson:['美利道','THE HENDERSON',zone(175.843,-460.749,5.2),-2.203,'遮打花園向東'],
+ bankofchina:['中銀大廈','BANK OF CHINA TOWER',zone(242.91,-574.061,5.1),2.862,'金鐘道向南'],
+ hsbc:['滙豐總行','QUEEN’S ROAD CENTRAL',zone(92.883,-499.619,4.2),2.122,'德輔道中向西'],
+ cheungkong:['長江集團中心二期','CHEUNG KONG CENTER II',zone(247.393,-476.082,5.2),-1.27,'遮打道向東'],
  bus:['巴士站','HONG KONG STATION',ave(47.55,-8.98,3.982),A+Math.PI/2,'巴士上落客'],
 };
 export const lnames=['雨後斜陽','晴天','微雨','藍調'];
@@ -86,6 +90,7 @@ function canvas2(node){
      c.restore()
    }
    if(larger){
+     for(const key of ['henderson','bankofchina','hsbc','cheungkong'])tag(spots[key][2],spots[key][0],11,true);
      tag(ave(61.7,69),'國際金融中心',13,true);tag(ave(-79,-83),'香港站',13,false);tag(pier(-29,14),'七號碼頭',14,true);
      tag(zone(-127,239),'維 多 利 亞 港',15,false);tag(zone(136,-55),'中環',17,false);tag(s.items.cab.position,'的士',12,true);
    }else{tag(s.items.cab.position,'',8,true);tag(pier(3.208,-21.86),'',8,true);tag(ave(61.7,23.4),'',8,true)}
@@ -137,7 +142,7 @@ export function buildHud(s){
  function map(){
    if(s.modal==='map'){close();return}
    s.zoom=1;s.atlas=zone(24,73);s.miniZoom=1;
-   let list=['street','curb','lobby','lift','office','desk','pier','counter','vendor','gate','stairs','bus'];
+   let list=['street','curb','lobby','lift','office','desk','pier','counter','vendor','gate','stairs','bus','henderson','bankofchina','hsbc','cheungkong'];
    modal('map','<div class="atlas"><canvas id="chart"></canvas><div class="mapButtons"><button data-action="zoom">＋</button><button data-action="wide">−</button><button data-action="home">'+images.place+'</button></div><span>© OpenStreetMap contributors　/　ODbL</span></div><div class="routes">'+title('中環','HONG KONG ISLAND　 ／　 01')+'<div class="pins">'+list.map((k,i)=>choice('<i>'+String(i+1).padStart(2,'0')+'</i> '+spots[k][0],k,spots[k][4])).join('')+'</div><small>選擇地點快速前往　 /　 滾輪縮放</small></div>',act=>{
       if(['zoom','wide','home'].includes(act)){if(act==='home'){s.atlas.copy(p);s.zoom=2.11}else s.zoom=clamp(s.zoom*(act==='zoom'?1.42:1/1.42),.62,12);return}
       if(spots[act])s.jump(act);

@@ -1,3 +1,4 @@
+import {grade,graded} from './ground.js';
 import * as T from 'three';
 import {ave,pier,zone,vec,frame,RAD,A,H} from './mesh.js';
 export const clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp;
@@ -34,12 +35,13 @@ function grid(data,size=27){
  return (x,y)=>data1.get(tag(Math.floor(x/size),Math.floor(y/size)))||[]
 }
 export function network(zones){
- const vehicle=[],blocks=[];
+ const vehicle=[],blocks=[],paths=[];
  for(let [type,w,level,name,pts] of zones.roads){
-   if(level>.95||/^(steps|footway|pedestrian|path|cycleway)$/.test(type))continue;
+   if(level>.95)continue;
+   const foot=/^(steps|footway|pedestrian|path|cycleway)$/.test(type);
    for(let i=1;i<pts.length;i++){
       let a=pts[i-1],b=pts[i],d=w/2+2.76;
-      vehicle.push([Math.min(a[0],b[0])-d,Math.min(a[1],b[1])-d,Math.max(a[0],b[0])+d,Math.max(a[1],b[1])+d,a,b,w/2,name])
+      (foot?paths:vehicle).push([Math.min(a[0],b[0])-d,Math.min(a[1],b[1])-d,Math.max(a[0],b[0])+d,Math.max(a[1],b[1])+d,a,b,w/2,name])
    }
  }
  const pol=zones.footprints.concat((zones.avenue.newWalls||[]).map((p,i)=>['Eastern quay '+i,4.08,15,p]));
@@ -48,7 +50,7 @@ export function network(zones){
     const sx=pts.map(v=>v[0]),sy=pts.map(v=>v[1]);
     blocks.push([Math.min(...sx),Math.min(...sy),Math.max(...sx),Math.max(...sy),pts,name])
  }
- const streets=grid(vehicle),base=grid(blocks);
+ const streets=grid(vehicle),base=grid(blocks),paving=grid(paths);
  const urban=grid((zones.avenue.obstacles||[]).map(([a,b,w,h,r,k])=>{
     const d=Math.hypot(w,h)+.42;
     return [a-d,b-d,a+d,b+d,a,b,w,h,Math.cos(r),Math.sin(r),k];
@@ -63,6 +65,7 @@ export function network(zones){
    return Math.abs(dx*r[8]+dy*r[9])<r[6]+pad&&Math.abs(dy*r[8]-dx*r[9])<r[7]+pad
  }),
  raised:(x,y)=>surface(x,y).some(r=>box(x,y,r,0)&&faces(x,y,r[4][0])&&!r[4].slice(1).some(loop=>faces(x,y,loop))),
+ path:(x,y)=>paving(x,y).some(r=>seg(x,y,r[4],r[5])<r[6]+1.19),
  road:(x,y,padding)=>streets(x,y).some(r=>seg(x,y,r[4],r[5])<r[6]+padding),
  wall:(x,y)=>base(x,y).some(r=>box(x,y,r,0)&&faces(x,y,r[4])),
  label:(x,y)=>streets(x,y).find(r=>r[7]&&seg(x,y,r[4],r[5])<r[6]+5.3)?.[7]||'CENTRAL'}
@@ -155,7 +158,7 @@ export function domain(state){
        let level=(y>13.234||y< -28.39)?4.123:3.983;return allow(p,level);
     }
     if(x>110&&x<138&&Math.abs(y)<18.76)return allow(p,3.987);
-    if(e< -465||e>424||n< -230||n>411)return false;
+    if(e< -711||e>676||n< -661||n>411)return false;
     if(nav.blocked(e,n))return false;
     if(publicPiers&&e>280&&n>-64&&n<152){
       const u=(e-300.416)*along-(n-125.519)*across;
@@ -180,8 +183,9 @@ export function domain(state){
     if(nav.raised(e,n))return allow(p,4.117);
     if(hkIsland&&!faces(e,n,hkIsland))return false;
     if(e>218&&e<=360&&n> -76&&n<163&&!nav.road(e,n,.1))return allow(p,3.941);
+    if((n< -223||e< -463||e>421)&&(nav.path(e,n)||nav.road(e,n,3.21)))return allow(p,grade(e,n));
     if(!nav.road(e,n,3.164)&&!(n>113&&n<172&&e>103&&e<225))return false;
-    return allow(p,3.973)
+    return allow(p,graded(e,n)?grade(e,n):3.973)
  }
  const carLocal=vec();
  function intersectsCar(p,o,l,w){

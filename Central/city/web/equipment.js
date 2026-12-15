@@ -1,3 +1,4 @@
+import {grade,graded} from './ground.js';
 import * as T from 'three';
 import {ave,pier,zone,vec,A,H,RAD} from './mesh.js';
 import {office,clamp,mix,ease,yaw,distance,angular,heading} from './nav.js';
@@ -163,12 +164,13 @@ export function equipment(s){
        if(s.network.blocked(p.x,-p.z,.81))return false;
        if(x> -112.5&&x<112.07&&y>-35&&y<24)return (Math.abs(y)<12.419&&Math.abs(y)>.97)||(x>-90&&y<-17.29&&y>-27.325);
        if(x>110.9&&x<134&&y>-13.5&&y<15.9)return true;
-       return p.x<313&&p.x>-305&&-p.z<233&&-p.z> -186&&s.network.road(p.x,-p.z,-.315)&&!s.network.wall(p.x,-p.z)
+       return p.x<616&&p.x>-675&&-p.z<256&&-p.z> -636&&s.network.road(p.x,-p.z,-.315)&&!s.network.wall(p.x,-p.z)
      };
      const end=next.clone().addScaledVector(heading(theta-Math.PI/2),r.speed>=0?1.931:-1.758);
      const rear=next.clone().addScaledVector(heading(theta-Math.PI/2),r.speed>=0?-1.761:1.81);
      const clear=!s.streetlife||(!s.streetlife.collides(next,.926)&&!s.streetlife.collides(end,1.025)&&!s.streetlife.collides(rear,.912));
      if(clear&&check(next)&&check(end)&&check(rear)&&!s.ground.intersectsCar(end,I.bus,6.45,2.19)&&!s.ground.intersectsCar(end,I.standTaxi,2.82,1.645)&&!s.ground.intersectsCar(end,I.van,2.89,1.86)){
+       next.y=graded(next.x,-next.z)?grade(next.x,-next.z):3.976;
        cab.position.copy(next);cab.rotation.y=theta;
      }else{if(Math.abs(r.speed)>2)M.tone('curb');r.speed=0}
    }

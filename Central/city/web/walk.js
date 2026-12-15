@@ -1,3 +1,4 @@
+import {grade} from './ground.js';
 import * as T from 'three';
 import {zone,ave,pier,vec,A,H,RAD} from './mesh.js';
 import {office,domain,transfer,heading,clamp,angular,ease,mix,distance,yaw} from './nav.js';
@@ -109,6 +110,9 @@ export function play(ctx){
     if(k==='gate'&&s.ticket.deck===2&&s.ticket.count>0){s.deck=2;P.position.y=7.65}
     E.teleportLift(['desk','office'].includes(k)?1:0);
     if(k==='street')s.pitch=.058;
+    if(['henderson','bankofchina','hsbc','cheungkong'].includes(k)){
+      P.position.y=grade(pos.x,-pos.z);s.pitch=k==='henderson'?.437:.58;
+    }
     s.lastSpot=k;s.lastDrag=-20;lastPos=null;s.lastSafe=P.position.clone();
     if(!silent)toast(cn+'　／　'+spots[k][4],1.82);
     s.detect?.();s.camera?.(0,true)
@@ -329,7 +333,7 @@ export function play(ctx){
             let factor=i/13;ref.copy(feel).addScaledVector(forward,-factor*d).addScaledVector(right,side*factor);
             let [u,v,h]=ave.local(ref),[a,b]=pier.local(ref);
             let bad=false;
-            if(s.place==='street')bad=v>=21.715&&u<111&&u> -137||v< -33.721&&u<113&&u> -127;
+            if(s.place==='street')bad=v>=21.715&&v<78&&u<111&&u> -137||v< -33.721&&v> -92&&u<113&&u> -127||s.network.wall(ref.x,-ref.z)&&ref.y<18;
             else if(s.place==='lobby')bad=Math.abs(u-61.7)>(v<48?10.62:4.738)||v>=83.24;
             else if(s.place==='office')bad=!s.ground.valid(ref.clone());
             else if(s.place==='pier'&&b< -10)bad=(b< -27.7&&b>-37.1&&Math.abs(a)<2.49)||(b>-29.604&&b< -24.463&&Math.abs(a)>4.525&&Math.abs(a)<8.8)||(Math.abs(b+21.86)<.568&&a>2.62&&a<6.03);

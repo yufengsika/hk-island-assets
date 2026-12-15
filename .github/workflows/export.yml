@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways, preserve]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways, preserve, downtown]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -878,3 +878,71 @@ jobs:
           PY
           gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file notes.md --draft=false --latest=false
           gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url,assets --jq '[.url,(.assets[]|[.name,.size,.digest])]'
+
+  downtown:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'downtown'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49553136468
+          name: gallery-web
+          path: Central/site
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.geo }}
+          name: city-geometry
+          path: Central/stage
+      - name: Package the same geometry for WebGL
+        run: |
+          mkdir -p site/central site/geo site/play
+          cp city/web/redirect.html site/play/index.html
+          test ! -e site/lite-game.js && test ! -e site/play/lite-game.js
+          find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' -o -name 'coast.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
+          ls -lh site/geo
+          python -m pip install -q Pillow fonttools brotli
+          python cloud/materials.py
+          python cloud/weather.py
+          cp city/web/index.html site/central/
+          cp city/web/city.css site/
+          sed -i 's@id="world" class="world" href="../" hidden@id="world" class="world" href="./central/"@' site/index.html
+          cp gallery/credits.html site/credits.html
+          ls -l site/models/*.json
+          python cloud/resources.py traffic
+          python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
+          node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
+      - name: Enter the actual desktop scene and walk the four new approaches
+        run: node cloud/check-downtown.mjs
+      - name: Confirm the surveyed landmarks are in the served geometry
+        run: |
+          python - <<'PY'
+          import gzip, struct, json
+          data=[]
+          for n in ['central','facades','skyline']:
+              with gzip.open('site/geo/'+n+'.bin.gz','rb') as f:
+                  length=struct.unpack('<I',f.read(4))[0]
+                  data.extend(json.loads(f.read(length).rstrip(bytes(1)))['objs'])
+          for code in ['3474915699','3479515799','3447515691','3468315577']:
+              buildings=[v for v in data if str(v.get('csuid','')).startswith(code)]
+              print('LANDMARK',code,len(buildings),sum(x['nf'] for x in buildings),max(v['max'][2] for v in buildings))
+              assert sum(x['nf'] for x in buildings)>23000
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-web
+          path: Central/site
+          retention-days: 24
+          if-no-files-found: error
