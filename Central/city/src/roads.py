@@ -84,7 +84,13 @@ def line_mesh(m,pts,w,lift,tag,guard=False,covered=False,lanes=1,close=False):
             while last<total+d:
                 x,y=xy[j]+u*(last-total);z=roadZ[j]+(roadZ[j+1]-roadZ[j])*(last-total)/d
                 floor=base(round(x,2),round(y,2))-.1
-                if z-drop-floor>1.2:
+                ax=(x-pier0[0])*cos(pierR)+(y-pier0[1])*sin(pierR)
+                ay=-(x-pier0[0])*sin(pierR)+(y-pier0[1])*cos(pierR)
+                aa,bb=ml(x,y)
+                approach=abs(ax)<10.26 and -72<ay<-37.6
+                boulevard=121.23<aa<127.24 and -3<bb<132
+                atrium=50.36<aa<73.6 and 17<bb<87
+                if z-drop-floor>1.2 and not (approach or boulevard or atrium):
                     r=.427 if covered else .805
                     m.pipe((x,y,floor),(x,y,z-drop-.48),r,'Stone',9,r*1.067)
                     m.pipe((x,y,z-drop-.48),(x,y,z-drop),r*1.067,'Stone',9,r*1.83)
@@ -178,6 +184,7 @@ def build():
             if len(m.v)>75000:m.chunksubmit()
         m.done()
     waterfront(world);junction(world)
+    (OUT/'coast.json').write_text(json.dumps(read('coast'),separators=(',',':')))
     (OUT/'roads.json').write_text(json.dumps(geo,ensure_ascii=False,separators=(',',':')))
     print('Spatial paths',len(geo),len(jobs),flush=True)
     world.write()

@@ -260,9 +260,11 @@ def shop(world,points,north):
         y=v+d*((z-8.48)*.29 if north else .336)
         yn=y+d*(1.2615 if north else 0.)
         w=abs(v+12*d-y)
-        m.box(((begin+end)/2,y+d*w/2,z+.106),(end-begin,w,.297),'Roof')
+        spans=[(begin,50.682),(72.71,end)] if north and deck<2 else [(begin,end)]
+        for head,tail in spans:m.box(((head+tail)/2,y+d*w/2,z+.106),(tail-head,w,.297),'Roof')
         for i in range(count):
             a=begin+i*gap;x=a+.5*gap
+            if north and deck<2 and 47.8<x<75.66:continue
             if i%2==0:
                 m.box((a,y+4*d,z+2.16),(.42,.52,4.35),'Stone')
             if i%5!=1:
