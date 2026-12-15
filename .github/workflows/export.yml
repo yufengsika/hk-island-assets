@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways, preserve]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -815,3 +815,52 @@ jobs:
           name: walking
           path: Central/site/central/boarding-qa.json
           retention-days: 15
+
+  preserve:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'preserve'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49598220954
+          name: central-master
+          path: model
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49597108947
+          name: city-geometry
+          path: geometry
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49599032673
+          pattern: plate-*
+          merge-multiple: true
+          path: pictures
+      - name: Verify originals and package prior work
+        run: |
+          python3 Central/cloud/keep_v1.2.py
+          (cd archive && sha256sum -c SHA256SUMS_v1.2.txt)
+      - name: Publish the verified files once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'yufengsika/hk-island-assets'
+          tag=central-master-v1.2
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49597108947" --jq 'select(.conclusion=="success" and .head_branch=="central-3d")|.head_sha')" = '33115b37201859acedfd5105e31d80442a491775'
+          for ID in 49598220954 49599032673; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq 'select(.conclusion=="success" and .head_branch=="central-3d")|.head_sha')" = '92d5f780a25a8a1059459028b41aaa1b76c14a25'
+          done
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Version exists"; exit 1; fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target '92d5f780a25a8a1059459028b41aaa1b76c14a25' --latest=false --title '逆潮  /  中環・可編輯母場景及工作樣張 v1.2' --notes-file notes.md archive/*
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '[.url,(.assets[]|[.name,.size,.digest])]'
