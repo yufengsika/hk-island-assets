@@ -421,7 +421,7 @@ jobs:
       - name: Visit Pages over HTTPS in two new browser contexts
         run: node cloud/cold-start.mjs
       - if: always()
-        run: python cloud/proof.py deskboot mobileboot
+        run: python cloud/proof.py landing deskboot mobileboot
   proofs:
     if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'proofs'
     runs-on: ubuntu-24.04
