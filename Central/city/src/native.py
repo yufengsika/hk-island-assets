@@ -34,7 +34,17 @@ sc.render.resolution_x=3840;sc.render.resolution_y=2160;sc.render.resolution_per
 sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.28
 try:sc.view_settings.look='AgX - Medium High Contrast'
 except:pass
-sc.render.image_settings.file_format='OPEN_EXR_MULTILAYER';sc.render.image_settings.color_depth='16';sc.render.image_settings.exr_codec='ZIP'
+fmt=sc.render.image_settings
+def configure_exr(fmt):
+    if hasattr(fmt,'media_type'):
+        note("Media",list(fmt.bl_rna.properties['media_type'].enum_items.keys()))
+        try:fmt.media_type='MULTILAYER'
+        except Exception as e:note('media fallback',e)
+    try:fmt.file_format='OPEN_EXR_MULTILAYER'
+    except TypeError:fmt.file_format='OPEN_EXR'
+    note('Output',getattr(fmt,'media_type','legacy'),fmt.file_format)
+configure_exr(fmt)
+sc.render.image_settings.color_depth='16';sc.render.image_settings.exr_codec='ZIP'
 sc.render.filepath='//frames/Afterwave_'
 vl=sc.view_layers[0]
 for tag in ('z','normal','diffuse_direct','diffuse_indirect','diffuse_color','glossy_direct','glossy_indirect','glossy_color','transmission_direct','emit','object_index','cryptomatte_object'):
