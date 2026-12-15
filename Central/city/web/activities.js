@@ -50,7 +50,7 @@ export function buildingActivities(s,hero){
     let code=title(lift.label,'LIFT   /   '+stop.level);
     for(const [i,dest] of lift.stops.entries()){
        let note=dest===stop?'所在樓層':dest.level==='G'?'街道及大堂':
-           lift.id==='FM'?(dest.level==='L1'?'香港站及中環碼頭':dest.level==='L4'?'平台花園':'商場及中庭'):
+           /^FM(?:_|$)/.test(lift.id)?(dest.level==='L1'?'香港站及中環碼頭':dest.level==='L4'?'平台花園':'商場及中庭'):
            ['1','1F','L1','P'].includes(dest.level)?'行人天橋':'寫字樓';
        code+=choice(dest.level,'go'+i,note,stop===dest)
     }
@@ -115,7 +115,7 @@ export function buildingActivities(s,hero){
    open('options',code,close);
  }
  function stall(d){
-   const list=sales[d.sku]||sales[0];
+   const list=d.offer||sales[d.sku]||sales[0];
    let code=title(d.label,'IFC  /  '+d.store)+status();
    for(let i of [0,2])code+=choice(list[i],'item'+i,'HK$ '+list[i+1],s.wallet<list[i+1]);
    code+=choice('查看購物袋','bag','BAG')+choice('離開','exit');

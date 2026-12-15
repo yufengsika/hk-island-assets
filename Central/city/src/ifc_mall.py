@@ -40,7 +40,11 @@ def cut_mall(k,v,f,mi,excise):
                  ((-31.6,79.81,9.85),(25.18,87.94,23.46)),
                  ((29.71,29.48,9.85),(74.56,42.86,22.74)),
                  ((73.65,24.23,9.85),(96.804,42.87,22.83)),
-                 ((95.74,35.229,9.85),(110.81,41.788,14.22))]
+                 ((95.74,35.229,9.85),(110.81,41.788,14.22)),
+                 # Keep the terrace parapet, cutting just the two wall
+                 # returns through the public passage on the roof.
+                 ((-14.32,72.511,23.239),(-11.09,75.393,26.247)),
+                 ((-11.87,74.041,23.239),(-6.416,78.206,26.247))]
     elif k=='3432516207':
         windows=[((-100.95,-72.11,9.85),(100.98,-34.677,22.719)),
                  ((-120.119,-46.973,9.85),(-85.121,-30.913,22.247)),
@@ -81,10 +85,10 @@ def _north(i):
 
 def _south(i):
     # The western wall follows the existing One IFC junction (B1 / B2).
-    p=[(-102.999,-67.46),(-96.23,-67.46),(-96.23,-72.043),(-80.,-72.115),
+    p=[(-103.007,-67.46),(-96.23,-67.46),(-96.23,-72.043),(-80.,-72.115),
        (66.87,-72.85),(100.31,-72.85),(110.595,-62.79),(110.595,-36.1),
        (-120.02,-36.1),(-120.02,-41.055),(-100.732,-41.055),
-       (-100.732,-62.992),(-102.999,-63.06)]
+       (-100.732,-62.992),(-103.007,-63.06)]
     g=Polygon(p)
     if i==1:
         for x in MTR_X:
@@ -100,8 +104,8 @@ def _rise_pair(i):
     # Position and stacking of public escalator wells from the owner plans.
     # Each tuple is the lower and upper stop, clear width and unique suffix.
     return {
-        1:[((-92.783,31.423),(-92.783,42.597),1.473,'W'),
-           ((-90.773,42.597),(-90.773,31.423),1.473,'X'),
+        1:[((-92.783,31.817),(-92.783,42.597),1.473,'W'),
+           ((-90.773,42.597),(-90.773,31.817),1.473,'X'),
            ((-15.622,59.008),(-13.74,70.049),1.507,'A'),
            ((-11.721,70.049),(-13.603,59.008),1.507,'B'),
            ((81.113,29.341),(81.113,40.244),1.482,'E'),
@@ -116,8 +120,8 @@ def _rise_pair(i):
            ((83.188,40.244),(83.188,29.341),1.482,'F'),
            ((-90.1,-48.843),(-90.1,-38.166),1.562,'S'),
            ((-87.973,-38.166),(-87.973,-48.843),1.562,'T')],
-        3:[((-121.485,42.245),(-132.584,45.386),1.616,'W'),
-           ((-132.101,47.376),(-121.002,44.235),1.616,'X'),
+        3:[((-121.485,39.529),(-132.584,42.670),1.616,'W'),
+           ((-132.101,44.660),(-121.002,41.519),1.616,'X'),
            ((8.50,69.73),(12.91,79.58),1.625,'A'),
            ((14.823,78.726),(10.413,68.876),1.625,'B')]}[i]
 
@@ -532,6 +536,9 @@ _EAST=[(26.06,32.734),(47.38,32.706),(50.689,32.644),(73.108,32.625),
 _WEST=[(-104.6,-41.055),(-104.6,-39.26),(-103.64,-27.72),(-102.44,-2.17),
        (-101.338,20.842),(-100.857,30.084),(-100.016,38.76)]
 _YARDS=[(90.,35.692),(92.432,38.30),(96.32,38.30)]
+# OSM 728925102. This wall-to-wall portion of the route is inside
+# the mall envelope. The external deck starts at the western threshold.
+_HOTEL_WALK=[(-126.,46.58878892),(-134.992,41.611),(-160.984,41.308),(-171.42,46.1253)]
 _NORTH=[(-100.016,38.76),(-108.881,38.909),(-110.822,54.991),
         (-116.662,67.311),(-123.385,76.81),(-123.385,79.842),(-123.383,83.547)]
 _RETURN=[(-103.,-65.26),(-94.,-65.26),(-80.476,-69.197),(-76.639,-69.217),
@@ -562,13 +569,13 @@ def _trails(i):
     if i==1:
         t+=[_RETURN,_YARDS,_NORTH,
             [(-93.04,-51.11),(-93.04,-65.35)],
-            [(-96.72,-41.055),(-96.72,-40.25),(-92.763,-40.25),(-92.763,-51.11),(-82.9,-51.473)],
+            [(-95.417,-41.055),(-95.417,-40.25),(-92.763,-40.25),(-92.763,-51.11),(-82.9,-51.473)],
             [(-104.6,-39.26),(-108.97,-40.011),(-112.391,-40.011)],
             [(94.037,-46.98),(94.088,-51.227),(94.037,-54.17)],
             [(-104.6,-41.055),(-104.6,-39.26),(-96.72,-39.26)],
             [(-110.822,54.991),(-126.,46.589)]]
         for x in (-43.81,29.64):
-            t.append([(x,-41.055),(x,-40.25),(x+4.168,-40.25),(x+4.168,-53.55)])
+            t.append([(x+1.303,-41.055),(x+1.303,-40.25),(x+4.168,-40.25),(x+4.168,-53.55)])
         for x in (-76.75,-42.30,-5.55,28.,64.51):
             t.append([(x,-73.032),(x,-69.277),(x,-60.001),(x,-53.59)])
     if i==2:
@@ -611,6 +618,8 @@ def _lanes(i):
             used.append(LineString((a,b)).buffer(w*.5+1.494,quad_segs=3))
     if i==1:
         for x in MTR_X:used.append(box(x-3.182,-50.011,x+3.182,-39.087))
+        used.append(LineString(_HOTEL_WALK).buffer(2.064,join_style=1))
+        used.append(LineString(((-149.878,39.4),(-149.878,41.454))).buffer(2.044))
         used.extend([box(-116.693,-40.912,-108.22,-36.114),box(-2.77,53.05,5.145,57.873)])
     if i==2:used.append(box(-145.09,51.765,-121.44,62.873))
     for i0,x,y in _stops(i):
@@ -659,6 +668,7 @@ def _perimeter(w,fl,i,outline,h):
     doors=[]
     if i==1:
         for a,b,c,d in [(-107.07,-41.33,-102.181,-40.789),(-103.41,-67.47,-102.72,-63.035),
+                        (-172.12,43.692,-170.858,48.559),
                         (-125.343,82.71,-121.417,84.12),(95.61,36.402,97.01,40.201),
                         (-104.14,-70.78,-102.886,-59.835),(110.29,-56.71,111.,-51.623)]:
             doors.append(box(a,b,c,d))
@@ -708,6 +718,11 @@ _SKU=(0,1,2,3,4,5,0,3,5,4,2)
 _MARK=(('茶舍','TEA'),('靜露','ESSENCE'),('弦革','CORD'),('衣舍','ATELIER'),
        ('渡口書房','FOLIO'),('朗目','OPTIC'),('海港食品','HARBOUR MARKET'),
        ('百貨','GALLERIA'),('數碼','STUDIO'),('戲院','CINEMA'),('時計','HOURS'))
+# Explicit stock for the four anchor types not included in the site's
+# six default kiosks. All prices, goods and merchants are fictional.
+_OFFERS={6:['港式檸茶',12,'杏仁餅',28],7:['旅行收納袋',69,'摺疊雨傘',79],
+         8:['手機保護套',69,'充電線',49],9:['平日電影券',88,'焦糖爆谷',28],
+         10:['細纖維抹錶布',16,'皮革錶帶',98]}
 def _lease_data(i,slab,lanes):
     # A lease in the visitor map is a plan symbol. Clip against the structural
     # envelope first. Protect the verified station, gallery and lift routes.
@@ -846,7 +861,7 @@ def _shop(w,fl,i,font,code,kind,g,face):
     for hole in g.interiors:
         for a,b in zip(list(hole.coords),list(hole.coords)[1:]):side(a,b,'IN_limestone')
     m.panel(g,.014,'IN_sand' if kind in (2,3,7) else 'IFR_bone')
-    m.panel(g,h,'IN_cream')
+    if i!=4:m.panel(g,h,'IN_cream')
     if i==4:
         m.extrude(g,h,h+.185,'IN_sill','IN_frame')
         metal_edge(m,g,h+.174,.109,.108,'IN_champagne')
@@ -863,7 +878,9 @@ def _shop(w,fl,i,font,code,kind,g,face):
         bx(0.,deep-.456,.173,1.222,.033,.025,fin)
         bx(0.,deep*.5,h-.132,.065,deep-.222,.053,'IFR_lumen')
         service=xy(0,deep-1.081)
-        fl.action(*service,zh+' · '+code,'shop',sku=sku,store=ident,merchant=zh)
+        offer={'offer':_OFFERS[kind]} if kind in _OFFERS else {}
+        fl.action(*service,zh+' · '+code,'shop',sku=sku,store=ident,merchant=zh,
+                  category=_PROGRAM[kind],**offer)
         fl.o['shops']=fl.o.get('shops',0)+1
         # Fit merchandise only where both side bays are deep enough. No
         # projection of the street facade and no invisible actors per item.
@@ -900,7 +917,7 @@ def _shop(w,fl,i,font,code,kind,g,face):
         # The entrance edge is clear by construction. Its approach walk is
         # kept in the same ordering as the actual NPC/player interaction.
         fl.path(xy(0,-.77),xy(0,.229),service)
-        fl.o.setdefault('retailBays',[]).append(dict(id=ident,sku=sku,name=zh,
+        fl.o.setdefault('retailBays',[]).append(dict(id=ident,sku=sku,name=zh,category=_PROGRAM[kind],
                    floor=fl.id,level=LEVELS[i],door=ident if auto else None,
                    threshold=fl.point(x,y),at=fl.point(*service)))
     else:fl.block(g)
@@ -1165,6 +1182,14 @@ def furnish_mall(w,o):
     _bridges(w,o,floors)
     _station(w,o,floors[1])
     for fl in floors.values():fl.finish()
+    # The controller can choose an in-store position without hard-coding a
+    # global offset. Each approach is in the zone frame and ends at a till.
+    from collections import Counter
+    for row in o['leaseSchedule']:
+        stock=[v for v in o.get('retailBays',[]) if v['level']==row['level']]
+        row['byUse']=dict(Counter(v['category'] for v in stock))
+        row['sliding']=sum(bool(v.get('door')) for v in stock)
+        print('IFC RETAIL',row['level'],row['byUse'],row['sliding'],'automatic',flush=True)
     route(o,*_transfer())
     o['toPier']=o['paths'][-1]
     print('IFC MALL',o.get('leaseSchedule'),len(o['floors']),len(o['slopes']),len(o['paths']),w.nf,flush=True)

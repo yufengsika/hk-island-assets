@@ -237,7 +237,7 @@ export function domain(state){
    const oldHeight=p.y;
    if(!fromStreet(p,x,y,z))return false;
    // A gap between two elevated polygons must never drop a walker to street level.
-   if(Math.abs(p.y-oldHeight)>.405&&(oldHeight>4.7||p.y>4.7)){
+   if(Math.abs(p.y-oldHeight)>.405&&(oldHeight>4.7||p.y>4.7||oldHeight<3.2)){
       p.y=oldHeight;return false
    }
    if(p.y<5.21)state.deck=1;

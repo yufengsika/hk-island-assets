@@ -108,9 +108,10 @@ def furniture(world,points):
         if min(abs(x-36),abs(x-62),abs(x-82))<5:continue
         y=15.03
         w=1.66 if i%3 else 2.1
-        # The western footbridge crosses diagonally at x=-101.65 here.
-        # Move the entire planting bed, soil, shrub mesh and collider as one.
-        x=-108.651 if abs(x+102.4)<.01 else float(x)
+        # The occupied crossing plates span -120.02..-85.29 and
+        # 76.04..97.80. Move the mature trees, roots, planters and
+        # pedestrian colliders together, never through an upper floor.
+        x={0:-129.525,2:-123.997,3:-81.246,18:102.287}.get(i,float(x))
         m.box((x,y,4.463),(w,1.49,.684),'BaseStone')
         m.box((x,y,4.806),(w+.11,1.57,.087),'Stone')
         m.box((x,y,4.862),(w-.16,1.33,.068),'Earth')
@@ -120,16 +121,17 @@ def furniture(world,points):
         points['bushes'].append([x,y,w-.053,1.39,4.78,.55])
     for x in range(-129,106,9):
         if abs(x-36)<5:continue
-        # Re-space two successive palm stations in the long central planter.
-        # This preserves crown count while clearing the bridge and its pier.
-        u={-102:-97.682,-93:-91.422}.get(x,x)
-        tree(u,-15.37,7.+(x%5)*.25,2.08,'palm',4.38)
+        # Low indoor palms stay below the bridge soffit in the
+        # central bed. Keep the two pier columns clear.
+        u={-102:-97.682,-93:-91.422,78:81.935,96:91.102}.get(x,x)
+        shade=(-122.82<u< -82.48 or 73.42<u<100.42)
+        tree(u,-15.37,3.794 if shade else 7.+(x%5)*.25,1.326 if shade else 2.08,'palm',4.38)
     for x in range(-136,110,4):
         if abs(x+2-36)>5:points['bushes'].append([x+2,-15.17,4.04,2.99,4.47,.68])
     for i in range(100):
         x=-134.+2.43*i
         if min(abs(x-36),abs(x-62),abs(x+94))<3.6:continue
-        if abs((x+127.)%12.3-6.15)>4.65 or abs(x+108.651)<1.19:continue
+        if abs((x+127.)%12.3-6.15)>4.65 or min(abs(x-u) for u in (-129.525,-123.997,-81.246,102.287))<1.19:continue
         v=14.09
         m.pipe((x,v,K),(x,v,K+.929),.084,'Steel',16)
         m.pipe((x,v,K+.929),(x,v,K+.972),.089,'Glint',16,.078)
@@ -333,18 +335,54 @@ def shop(world,points,north):
         for z in (30.41,30.76,31.09,31.42,31.75,32.08,32.41,32.74):m.box((-20.15,27.52,z),(262.12,.21,.077),'Alloy')
     m.done()
 def station_roof(world):
+    # A surveyed glazed volume already crosses the track hall at the
+    # eastern end. A continuous sinusoidal sheet here would slice the
+    # occupied third storey and the glass at the two bridge landings.
     m=along(world,'Station · seamed swept zinc roof',S)
-    def z(u,s):
-        return 21.495+10.948*sin(s*pi*.803)**1.22+.75*sin(u*.048)
-    def pt(u,s):return u,-33.064-s*29.1,z(u,s)
-    for u,t in zip(np.arange(-120.,110.,3.2),np.arange(73)):
-        b=min(110.7,u+3.2)
-        for j in range(17):
-            s=j/17;r=(j+1)/17
-            m.quad(pt(u,s),pt(u,r),pt(b,r),pt(b,s),'Zinc' if t%3 else 'MetalLine')
-            if j<10 or t%3==0:m.bar(pt(u,s),pt(u,r),.093,.14,'Armour')
-        m.bar(pt(u,0),pt(b,0),.356,.358,'Iron')
-        m.quad((u,-33.159,21.03),(b,-33.159,21.03),pt(b,0),pt(u,0),'Steel')
+    def z(x,r):
+        return 21.495+10.948*sin(r*pi*.803)**1.22+.75*sin(x*.048)
+    def edge(kind):
+        # Start at the actual facing wall of each bridge, in the same
+        # units as the surrounding station hall. The figure below the sill
+        # is the returned aluminium drip edge, not another floor.
+        return ((0.,21.03),((36.10-33.064)/29.1,22.695),((36.05-33.064)/29.1,25.482))[kind]
+    def pt(x,r,kind):
+        limit=(0.,22.801,25.556)[kind]
+        return (x,-33.064-r*29.1,max(z(x,r),limit))
+    band=sorted(set([-120.+3.2*t for t in range(73)]+[-85.29,76.04,97.8,110.70]))
+    def profile(x):
+        return 1 if x<-85.29 else (2 if 76.04<x<97.8 else 0)
+    def plate(r0):
+        return [r0]+[j/17. for j in range(1,18) if j/17.>r0+1.e-5]
+    for u,b in zip(band,band[1:]):
+        kind=profile((u+b)*.5)
+        eave,lip=edge(kind)
+        cuts=plate(eave)
+        t=round((u+120.)/3.2)
+        for j,(r,q) in enumerate(zip(cuts,cuts[1:])):
+            p1,p2,p3,p4=pt(u,r,kind),pt(u,q,kind),pt(b,q,kind),pt(b,r,kind)
+            m.quad(p1,p2,p3,p4,'Zinc' if t%3 else 'MetalLine')
+            if j<10 or not t%3:m.bar(p1,p2,.093,.14,'Armour')
+        p=pt(u,eave,kind);q=pt(b,eave,kind)
+        m.bar(p,q,.351,.282,'Iron')
+        m.quad((u,p[1]-.071,min(p[2]-.096,lip)),(b,q[1]-.071,min(q[2]-.096,lip)),q,p,'Steel')
+        if kind:
+            m.bar(add(p,(0,-.09,.114)),add(q,(0,-.09,.114)),.122,.037,'Glint')
+    # Close only the sloping cheeks of each returned eave, above the
+    # bridge side walls. This leaves the entire lower circulation clear.
+    for x,kind in ((-85.29,1),(76.04,2),(97.80,2)):
+        eave,lip=edge(kind)
+        cuts=plate(eave)
+        for a,b in zip(cuts,cuts[1:]):
+            p,q=pt(x,a,0),pt(x,b,0);r,s=pt(x,b,kind),pt(x,a,kind)
+            if s[2]-p[2]<.001 and r[2]-q[2]<.001:continue
+            if r[2]-q[2]<.001:
+                m.add([p,q,s],[(0,1,2)],'Clad')
+            else:m.quad(p,q,r,s,'Clad')
+            m.bar(r,s,.109,.107,'MetalLine')
+        p=pt(x,0.,0);q=pt(x,eave,0);s=pt(x,eave,kind)
+        if s[2]-p[2]>.061:
+            m.quad(p,q,(x,q[1],max(q[2]+.003,s[2])),(x,p[1],s[2]),'Clad')
     m.done()
 def bridge(world):
     m=along(world,'Mall · enclosed cross-street volume',B)

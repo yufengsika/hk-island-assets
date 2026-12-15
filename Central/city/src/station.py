@@ -196,7 +196,10 @@ def stairs(w,fl,base):
         m.done()
         r=opening(x,s);cover=box(*r.bounds).buffer(.014,join_style=2)
         # No actor can pass under the first 5 m where the soffit is too low.
-        shade=box(min(x,end)-.07,y1-1.019,max(x,end)+.07,y0+1.019)
+        # Keep the enclosure under the truss. The .148 m avatar radius
+        # stops on its true first riser, not in the run-up to the comb.
+        a=x-s*.062;mouth=end-s*.177
+        shade=box(min(a,mouth),y1-1.019,max(a,mouth),y0+1.019)
         base.block(shade)
         m=shell(w,base,'Equipment enclosure '+str(i+1))
         for y in [y0+1.002,y1-1.002]:

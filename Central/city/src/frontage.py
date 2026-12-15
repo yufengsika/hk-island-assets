@@ -536,7 +536,7 @@ def _zinc(world,group):
         for k in range(start,min(72,start+9)):
             a=-120.+3.2*k;b=min(110.7,a+3.2)
             if b>HIGH:continue
-            if min(b,98.54)-max(a,75.31)>.1:continue
+            if min(b,98.54)-max(a,75.31)>.1 or a< -85.29:continue
             p=point(a,0);q=point(b,0)
             # Large continuous elliptical rolled nose with a crisp underside.
             arc=[(-.134,-.244),(.113,-.227),(.293,-.267),(.378,-.383),
@@ -630,9 +630,11 @@ def _hall(m,i,a,b):
                 m.box((p+.080,-35.465,z-.428),(.047,.041,.871),'MC_Fold')
     for z in [11.876,20.197]:
         _beam(m,a+.151,b-.085,-33.999,z,.163,.104,'MC_Shade')
+    # The three display-head supports are inside the curtain pocket.
+    # A beam at y=-36.65 would intrude into the occupied shop interiors.
     for z in [11.714,15.84,20.034]:
-        _beam(m,a+.166,b-.156,-36.65,z,.44,.171,'MC_Ceiling')
-        _beam(m,a+.214,b-.214,-36.513,z-.105,.076,.033,'MC_Tube')
+        _beam(m,a+.166,b-.156,-35.773,z,.44,.171,'MC_Ceiling')
+        _beam(m,a+.214,b-.214,-35.636,z-.105,.076,.033,'MC_Tube')
     # Broad dark reveal framing the ends of the screen.
     if i in (3,12,13,28):
         x=b-.183 if i in (3,13) else a+.249
