@@ -9,7 +9,7 @@ from math import sin,cos,pi,tau,radians,sqrt
 from mathutils import Vector,Matrix,Euler
 start=time.monotonic()
 def note(*a):print('MASTER',int(time.monotonic()-start),*a,flush=True)
-Ver=os.environ.get('SCENE_VERSION','1.2')
+Ver=os.environ.get('SCENE_VERSION','1.3')
 ROOT=Path.cwd();DATA=ROOT/'stage/city/build';TEX=ROOT/'site/tex'
 OUT=ROOT/'master';OUT.mkdir(exist_ok=True)
 FILE=OUT/('Central_Master_v'+Ver+'.blend')
@@ -220,6 +220,7 @@ def uvmap(me,v,f,idx,tags,palette,o):
         else:data[mask,:,:]/=3.0 if cls in ('asphalt','roadpaint') else 2.3 if k in ('Basalt','BaseStone','PaleKerb') or cls=='granite' else 3.25
     uv=me.uv_layers.new(name='Metres')
     uv.data.foreach_set('uv',data.ravel())
+extra_geometry=list(dict.fromkeys(r['pack'] for r in json.loads((DATA/'interior.json').read_text()).get('rooms',{}).values() if r.get('pack')))
 def geometry(key):
     blob=gzip.decompress((DATA/(key+'.bin.gz')).read_bytes())
     size=int.from_bytes(blob[:4],'little');doc=json.loads(blob[4:size+4].rstrip(b'\0'));palette=doc['mats']
@@ -255,7 +256,7 @@ def geometry(key):
             mod.width=.0022 if key=='interior' else .004
             mod.limit_method='ANGLE';mod.angle_limit=.59;mod.segments=2
             mod.show_viewport=False;mod.show_render=True
-        o.pass_index=1+['island','central','skyline','facades','avenue','roads','flora','interior'].index(key)
+        o.pass_index=1+(['island','central','skyline','facades','avenue','roads','flora','interior']+extra_geometry).index(key)
     note('layer',key,doc['count'])
 def loadgroup(path,keys=None):
     assert (ROOT/path).is_file(),path
@@ -504,7 +505,7 @@ def motion(hero,cab,boat):
 extras={"buslane":[[-142.454,-91.097,5.702],[-159.277,-114.877,6.16],29],"substructure":[[-129.4,-99.439,5.83],[-139.668,-107.129,6.03],25],"islandbay":[[-139.224,-120.135,5.832],[-128.629,-114.107,6.026],24],"concourse":[[-129.675,-74.86,5.79],[-141.595,-93.565,6.11],30],"garden2":[[-258.773,295.534,38.49],[-274.747,342.954,14.09],38],"promenade2":[[-278.221,330.125,14.675],[-273.378,347.992,15.46],24],"garden3":[[-165.13,293.713,27.79],[-180.37,315.397,13.79],40],"goods5":[[-38.283,216.728,6.24],[-27.202,224.049,5.381],31],"wheelgate":[[232.29,34.57,6.1],[261.46,21.36,8.73],24],"wheelbooth":[[238.9,42.65,5.78],[248.64,37.09,5.91],35],"anchor":[[326.74,55.94,11.93],[300.63,43.09,7.97],35],"eastshore":[[368.3,25.67,25.18],[261.46,21.36,28.65],28]}
 def assemble():
     note('Blender',bpy.app.version_string,bpy.app.build_platform)
-    for k in ('island','central','skyline','facades','roads','avenue','flora','interior'):geometry(k)
+    for k in ['island','central','skyline','facades','roads','avenue','flora','interior']+extra_geometry:geometry(k)
     hero,cab,boat=cast_and_station()
     lighting();shots=addtrack();motion(hero,cab,boat)
     for label,pose in extras.items():

@@ -825,7 +825,7 @@ jobs:
   walkways:
     if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'walkways'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 26
     defaults:
       run:
         working-directory: Central
@@ -876,6 +876,24 @@ jobs:
           node_modules/.bin/esbuild cloud/check-interiors.js --bundle --platform=node --outfile=indoor-check.cjs
           node indoor-check.cjs
           node walkways.cjs
+      - name: Sweep the assembled scene at shoulder, head and foot height
+        if: always()
+        run: |
+          python3 -m venv /tmp/hkclear
+          /tmp/hkclear/bin/pip -q install numpy==2.2.6
+          /tmp/hkclear/bin/python -u city/src/clearance.py --build stage/city/build --output site/central/clearance-check.json --samples 8
+          /tmp/hkclear/bin/python - <<'PY'
+          import json
+          d=json.load(open('site/central/clearance-check.json'))
+          seen=set()
+          for h in d['findings']:
+              if h['status']!='blocked':continue
+              key=(h['path'],h['leg'],h['name'])
+              if key in seen:continue
+              seen.add(key)
+              print('HIT',json.dumps([h[q] for q in ('path','leg','pack','name','tag','avenue','above_feet_m')],ensure_ascii=False,separators=(',',':')))
+              if len(seen)>=290:break
+          PY
       - if: always()
         uses: actions/upload-artifact@v4
         with:

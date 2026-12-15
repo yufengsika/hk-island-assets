@@ -12,6 +12,7 @@ interpretations for this world. There are no shortcuts between levels.
 from collections import defaultdict, Counter
 from math import atan2, ceil, hypot, sqrt
 import json
+import heapq
 import re
 
 import numpy as np
@@ -270,8 +271,8 @@ def _skin(m,p,w,L,depth,key,edges='FB fascia',ends=True):
         m.quad(p(x0,y,-depth),p(x1,y,-depth),p(x1,y),p(x0,y),edges)
         if ends:
             x=0 if d<0 else L
-            m.quad(p(x,d*h,-depth),p(x,-d*h,-depth),
-                   p(x,-d*h),p(x,d*h),edges)
+            m.quad(p(x,-d*h,-depth),p(x,d*h,-depth),
+                   p(x,d*h),p(x,-d*h),edges)
 
 
 def _balustrade(m,p,L,w,start,end,close=True,stairs=False,stone=False):
@@ -477,8 +478,41 @@ def _exchange(book,rows):
     _balustrade(m,q,L,3.876,.592,2.416,True)
     book.grade(a,b,3.396,name,'1F','Exchange')
     book.path([pt(112.18,-21.321),a,b])
-    book.log['surveyConflict'].append([1090683504,'Lower stair ends inside the solid E3 lobby. Use actual EXP hall portico and station stair.'])
-    book.log['surveyConflict'].append([728778434,'The western axial trace crosses occupied E3. Follow its open north edge to the EXP west lobby portal.'])
+    # 728778434's west end is 4.86 mm from the interior of 107302759.
+    # A short open hub at the mapped west entrance serves both the six-rise
+    # stair into E3 and a separate outer walk, clear of the office reception.
+    tie=(*rows[728778434]['p'][0],9.88)
+    low=pt(-78.524,-4.224,9.88)
+    D,h=_frame(tie,low)
+    _skin(m,h,3.016,D,.384,'FB granite')
+    _balustrade(m,h,D,3.016,2.014,1.235,True,False,True)
+    book.grade(tie,low,2.509,name,'1F','Exchange')
+    book.path([tie,low])
+    landing=rect(-79.857,-5.736,-77.197,-2.713)
+    m.extrude(landing,9.524,9.885,'FB fascia','FB granite')
+    book.flat(landing,9.88,name,'1F','Exchange')
+    for x0,x1 in [(-79.857,-81.893),(-77.197,-75.156)]:
+        tread=_flights(book,m,pt(x0,-4.224,9.88),pt(x1,-4.224),2.621,
+                       name,False,True,.062,.062)
+        book.path([low,*tread])
+    west=S.union_all([rect(-84.584,-5.531,-81.879,25.531),
+                      rect(-84.584,23.54,-79.57,27.665),
+                      rect(-75.161,-5.534,-70.255,-2.486),
+                      rect(-73.469,-2.68,-70.197,-2.184)]).difference(face)
+    m.extrude(west,P-.181,P,'FB fascia','FB granite')
+    m.extrude(west,P+3.242,P+3.347,'FB quartz')
+    book.flat(west,P,name,'1F','Exchange')
+    run([(-81.893,-4.224),(-83.229,-4.224),(-83.229,25.53),(-77.48,25.53)])
+    run([(-75.156,-4.224),(-71.823,-4.224),(-71.823,-2.192),(-71.823,2.82),(-66.,2.82),(-66.,10.972)])
+    for y in (-2.14,1.49,5.12,8.75,12.38,16.01,19.64,23.27):
+        m.bar(pt(-83.236,y,P+3.215),pt(-83.236,y+1.33,P+3.215),.149,.059,'FB lamp')
+    for x in (-73.444,-70.194):
+        m.bar(pt(x,-2.269),pt(x,-2.269,P+3.271),.133,.092,'FB brass')
+    m.bar(pt(-73.47,-2.269,P+3.235),pt(-70.159,-2.269,P+3.235),.179,.1,'FB nickel')
+    book.log['exchangeReconciliation']=[
+        [728778434,'Reuse the station frontage. West return runs just outside the E3 lobby.'],
+        [1090683504,'West gallery step tie adjusted to the cut E3 south jamb.'],
+        [107302759,'Insert the projected 728778434 endpoint; XY miss under 0.005 m.']]
 
 
 class _Sites:
@@ -501,8 +535,6 @@ class _Sites:
                     continue
                 half=.86
             else:
-                if t.get('bridge') and _num(t.get('layer'))>=1:
-                    continue
                 lanes=_num(t.get('lanes'),1 if kind in (
                     'service','trunk_link','motorway_link','residential','unclassified') else 2)
                 half=.42+.5*min(20.5,_num(t.get('width'),lanes*3.24+.451))
@@ -613,6 +645,14 @@ def _rows(rows,book):
             if _dist(pts[j],last)>.08:
                 raise ValueError('Changed pier crossing '+str(key))
             pts=pts[:j]+[tuple(last)]
+        if key==107302759:
+            tie=tuple(rows[728778434]['p'][0])
+            if LineString(pts).distance(Point(*tie))>.03:
+                raise ValueError('Exchange west junction moved relative to 107302759')
+            if tie not in pts:
+                seg=min(range(1,len(pts)),key=lambda j:LineString(pts[j-1:j+1]).distance(Point(*tie)))
+                pts.insert(seg,tie)
+            portals.add(tie)
         if key==728925102:
             # Clip only the portion inside the IFC concourse. The outgoing
             # bridge and the public corridor share a single wall reveal.
@@ -639,6 +679,61 @@ def _rows(rows,book):
     return elevated,steps,ground,grade_ties,portals
 
 
+def _restore_t_junctions(elevated,steps,rows,book):
+    """Recover endpoint vertices discarded by straight-line simplification.
+    In this extract, centrelines keep coordinates to a millimetre but a
+    nearly collinear OSM vertex may be missing from the longer line. Require
+    an actual *end* of a second way within eight millimetres of that segment.
+    Never fuse an ordinary mid-span intersection, even on identical layers.
+    """
+    keys=list(elevated)
+    lines=[LineString(elevated[k]) for k in keys]
+    index=S.STRtree(lines)
+    add=defaultdict(set)
+    for src in (elevated,steps):
+        for k,pts in src.items():
+            for xy in (pts[0],pts[-1]):
+                pt=Point(*xy)
+                for j in sorted(index.query(pt,predicate='dwithin',distance=.008)):
+                    key=keys[j]
+                    if key==k or xy in elevated[key]:
+                        continue
+                    a=rows[k]['tag'].get('level')
+                    b=rows[key]['tag'].get('level')
+                    if src is elevated and a and b and _num(a)!=_num(b):
+                        continue
+                    gap=lines[j].distance(pt)
+                    add[key].add(xy)
+                    book.log['restoredT'].append([k,key,_q(xy),round(gap,5)])
+    for k,extra in add.items():
+        pts=elevated[k]
+        line=LineString(pts)
+        for xy in sorted(extra,key=lambda a:line.project(Point(*a))):
+            if any(_dist(xy,q)<.018 for q in pts):
+                continue
+            j=min(range(1,len(pts)),key=lambda i:LineString(pts[i-1:i+1]).distance(Point(*xy)))
+            pts.insert(j,xy)
+
+
+def _crossing_heights(elevated,anchors,surface,book):
+    # Cotton Tree Drive and the Harcourt flyover travel on the first raised
+    # deck under 107361341. The other two layer-2 paths cross 242113691.
+    # Respect vertical separation even though the OSM routing graph ties
+    # these spans to layer-1 paths farther along the same pedestrian network.
+    for k,limit in ((107361341,97.),(242113700,1.e4),(242113701,1.e4)):
+        if k not in elevated:
+            continue
+        path=elevated[k]
+        line=LineString(path)
+        active=[p for p in path if line.project(Point(*p))<=limit]
+        if len(active)<2:
+            continue
+        high=max(surface[p] for p in active)+11.226
+        for p in active:
+            anchors[p]=round(high,4)
+        book.log['highCrossings'].append([k,round(high,4),_q(active[0]),_q(active[-1])])
+
+
 def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     """Estimate section controls once per *node*, including mid-way forks."""
     xy=sorted({p for group in (elevated,steps,ground) for line in group.values() for p in line})
@@ -658,12 +753,25 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     heights={}
     anchors={}
     grounded=set()
-    for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425):
+    for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425,107302759):
         for p in elevated.get(key,()):
             anchors[p]=9.88
     for key in (907228280,907228281,174870826,907227670,913004386,913004387):
         for p in elevated.get(key,()):
             anchors[p]=15.16
+    before=set(anchors)
+    _crossing_heights(elevated,anchors,surface,book)
+    # Carry elevated clearance profiles into short neighbouring landings
+    # instead of placing a full-storey drop on a single inlet segment.
+    queue=[(-z,p) for p,z in anchors.items() if p not in before]
+    heapq.heapify(queue)
+    while queue:
+        neg,p=heapq.heappop(queue)
+        for q in sorted(adjacency[p]):
+            value=round(-neg-.128*_dist(p,q),4)
+            if q not in before and value>max(surface[q]+5.942,anchors.get(q,0))+.001:
+                anchors[q]=value
+                heapq.heappush(queue,(-value,q))
     # Preserve shared geography. A higher layer passing over roads needn't
     # be a full storey above the next overpass in the same walkway.
     remaining=set(adjacency)
@@ -987,6 +1095,7 @@ def furnish_bridges(w,out):
     _exchange(book,rows)
     sites=_Sites(rows,book)
     elevated,steps,ground,ties,portals=_rows(rows,book)
+    _restore_t_junctions(elevated,steps,rows,book)
     heights,flights,grounded=_profiles(book,rows,sites,elevated,steps,ground,ties,portals)
     _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals)
     _ground_covers(book,sites,ground,rows)
