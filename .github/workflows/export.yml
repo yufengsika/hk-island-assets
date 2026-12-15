@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, compact, portrait, quick]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, compact, portrait, quick, desktop]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -580,4 +580,48 @@ jobs:
           name: gallery-web
           path: Central/site
           retention-days: 23
+          if-no-files-found: error
+  desktop:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'desktop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49573077181
+          name: gallery-web
+          path: Central/site
+      - name: Rebuild both clients for keyboard and mouse
+        run: |
+          mkdir -p stage/check
+          cp city/web/*.js stage/check/
+          cp city/portable/*.js stage/check/
+          cp city/web/index.html site/central/
+          cp city/web/city.css site/
+          cp city/portable/index.html site/play/index.html
+          python -m pip install --quiet Pillow fonttools brotli
+          python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html city/portable/*.js city/portable/index.html
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1 fflate@0.8.2
+          node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
+          node_modules/.bin/esbuild stage/check/main.js --bundle --format=esm --minify --outfile=site/lite-game.js
+          mkdir -p stage/old && mv site/previews/lite-*.jpg stage/old/
+      - name: Check keyboard and mouse in normal and narrow windows
+        run: node cloud/check-keys.mjs
+      - if: always()
+        run: python cloud/proof.py central-keyboard central-small play-keyboard play-small
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-web
+          path: Central/site
+          retention-days: 25
           if-no-files-found: error

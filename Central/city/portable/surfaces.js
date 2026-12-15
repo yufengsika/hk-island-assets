@@ -43,14 +43,11 @@ export async function lightStage(scene,renderer,low){
   uClock:{value:0},uNight:{value:0},uRay:{value:vec()},uSize:{value:new T.Vector2(1,1)}
  };
  const pm=new T.PMREMGenerator(renderer);
- const data=new Uint8Array(128*64*4);
- for(let j=0;j<64;j++)for(let i=0;i<128;i++){
-   const a=(j*128+i)*4,t=j/64,cloud=Math.min(1,Math.exp(-5*Math.abs(t-.49)));
-   let bright=t<.46?(.125+.017*Math.sin(i*.35)):(.617+.13*Math.sin(i*.053));
-   data[a]=Math.min(255,233*bright+78*cloud);data[a+1]=Math.min(255,254*bright+91*cloud);data[a+2]=Math.min(255,284*bright+75*cloud);data[a+3]=255
- }
- const source=new T.DataTexture(data,128,64,T.RGBAFormat);source.mapping=T.EquirectangularReflectionMapping;source.needsUpdate=true;
- scene.environment=pm.fromEquirectangular(source).texture;source.dispose();
+ let source=null;
+ try{
+  source=await new RGBELoader().loadAsync('models/day.hdr');
+  scene.environment=pm.fromEquirectangular(source).texture;source.dispose()
+ }catch(e){console.warn('Studio fallback');const rm=new RoomEnvironment();scene.environment=pm.fromScene(rm,.043).texture;rm.dispose()}
  pm.dispose();
  const sky=new T.Mesh(new T.SphereGeometry(6700,32,17),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:props,
@@ -64,7 +61,7 @@ export async function lightStage(scene,renderer,low){
  }));
  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
  const sun=new T.DirectionalLight(0xffedcd,3.14),hem=new T.HemisphereLight(0xb5d8ff,0xad8963,.982);
- sun.castShadow=true;const side=low?1024:2560;
+ sun.castShadow=true;const side=low?1536:2560;
  sun.shadow.mapSize.set(side,side);sun.shadow.bias=-.000112;sun.shadow.normalBias=.027;sun.shadow.radius=2.45;
  const cam=sun.shadow.camera;
  Object.assign(cam,{left:-75,right:75,top:75,bottom:-75,near:.1,far:545});cam.updateProjectionMatrix();
@@ -96,7 +93,7 @@ export async function lightStage(scene,renderer,low){
  grade(0);
  const tx=new T.TextureLoader();
  const surface=async (id,lin)=>{
-   let q;try{q=await Promise.race([tx.loadAsync('lite/'+id+'.jpg'),new Promise((_,reject)=>setTimeout(reject,9000))])}catch{q=new T.DataTexture(new Uint8Array([119,119,123,255]),1,1,T.RGBAFormat);q.needsUpdate=true}q.wrapS=q.wrapT=T.RepeatWrapping;q.anisotropy=low?2:6;if(!lin)q.colorSpace=T.SRGBColorSpace;
+   const q=await tx.loadAsync('lite/'+id+'.jpg');q.wrapS=q.wrapT=T.RepeatWrapping;q.anisotropy=low?2:6;if(!lin)q.colorSpace=T.SRGBColorSpace;
    props[id]={value:q}
  }
  await Promise.all([surface('hkPaver'),surface('hkAsphalt'),surface('hkNormal',true),surface('hkRough',true)]);
@@ -174,7 +171,7 @@ const color=`
    vec2 grainUV=st2/3.58;
    vec3 asphalt=texture2D(hkAsphalt,grainUV).rgb;
    vec3 a2=texture2D(hkAsphalt,st2.yx*.111).rgb;
-   float stain=texture2D(hkRough,st2*.111).r;
+   float stain=fb(st2*.874+vec2(219.7,.139));
    float aggregate=texture2D(hkRough,grainUV).r;
    float patchy=n2(st2*.92+3.47);
    float wetField=.56*stain+.20*patchy+.24*(1.-aggregate);
@@ -217,7 +214,7 @@ const wetNormals=`
 const finalColor=`
  if(cls>0.&&cls<5.5&&vert<.43){
    vec3 re=reflect(normalize(wp-cameraPosition),wn);
-   vec3 sk=mix(vec3(.481,.543,.634),vec3(.125,.232,.384),max(0.,re.y));
+   vec3 sk=cloudSky(re)*vec3(.434,.526,.62);
    float f=1.-abs(dot(normalize(cameraPosition-wp),wn));
    float skyweight=pane*(.038+.138*f)*smoothstep(-.06,.37,re.y);
    outgoingLight+=sk*skyweight;
@@ -228,18 +225,24 @@ const finalColor=`
    outgoingLight+=vec3(.016,.031,.033)*(1.-uNight);
  }
  #ifdef CITY_STREET
- if(wet>.017&&vert>.84){
-   float fres=pow(1.-abs(normalize(cameraPosition-wp).y),4.);
-   outgoingLight+=vec3(.116,.144,.19)*wet*(.45+.86*fres)*(1.-uNight*.72);
+ if(wet>.017&&vert>.84&&reflectPower>.001){
+   vec4 q=reflectionMatrix*vec4(worldP,1.);
+   vec2 st3=q.xy/max(.001,q.w)*.5+.5;
+   vec2 pn=texture2D(hkNormal,uv*.269).xy-.5;
+   float cutoff=smoothstep(.0,.08,st3.x)*(1.-smoothstep(.92,1.,st3.x))*smoothstep(.0,.06,st3.y)*(1.-smoothstep(.94,1.,st3.y));
+   st3+=pn*vec2(.024,.132)*(.96-.50*wet);
+   float f=pow(1.-abs(normalize(cameraPosition-worldP).y),4.);
+   vec3 ref=texture2D(reflections,st3,(1.-wet)*1.8).rgb;
+   outgoingLight=mix(outgoingLight,ref,reflectPower*cutoff*min(.86,(.092+.816*f)*wet)*(1.-smoothstep(60.,240.,farAway)));
  }
  #endif
 `;
 export function materials(stage,renderer,scene,low=false){
- const rt=new T.WebGLRenderTarget(low?480:960,low?270:540,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+ const rt=new T.WebGLRenderTarget(low?640:960,low?360:540,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
  const extra={reflectionMatrix:{value:new T.Matrix4()},reflections:{value:rt.texture},reflectPower:{value:0}},props={...stage.props,...extra};
  const out={};
  for(let kind of ['street','wall','glass']){
-  const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:kind==='glass',depthWrite:kind!=='glass'});
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,transparent:kind==='glass',depthWrite:kind!=='glass',envMapIntensity:kind==='glass'?1.24:.74});
   m.forceSinglePass=true;m.name='Central '+kind;m.customProgramCacheKey=()=>kind;
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,props);

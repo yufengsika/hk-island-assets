@@ -8,7 +8,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {ave,pier,zone,vec,RAD,A,H,readJSON,getTown,loadTown} from './mesh.js';
 import {lightStage,materials} from './surfaces.js';
 const $=id=>document.getElementById(id);
-const q=new URLSearchParams(location.search),test=q.has('check'),low=(matchMedia('(max-width:830px)').matches||q.has('eco'))&&!test;
+const q=new URLSearchParams(location.search),test=q.has('check'),low=q.has('eco')&&!test;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.055,5800),view=$('viewport');
 const renderer=new T.WebGLRenderer({canvas:view,alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:test});
 renderer.setPixelRatio(test?1:Math.min(devicePixelRatio,low?1.22:1.65));renderer.setSize(innerWidth,innerHeight,false);
@@ -166,20 +166,21 @@ function render(force=false){
  renderer.render(scene,cam)
 }
 async function boot(){
- progress(.04,'香港島　／　1 : 1');
- Object.assign(assets,await readJSON('models/index.json'));
+ progress(.012,'連接資源　／　中環');
  const mats=lightStage(scene,renderer,low);
- await Promise.all(['avenue','interior','footprints','roads','coast'].map(async k=>zones[k]=await getTown(k)));
- await Promise.all(['marine','office','taxi','vending'].map(async k=>zones[k]=await readJSON('models/'+k+'_points.json')));
- const sources=['pier','taxi','hero','crowd','traffic','vendor','office'];
- const g=Promise.all(sources.map(k=>load(k)));
- stage=await mats;mt=materials(stage,renderer,scene,low);
- progress(.17,'維港地形　／　建築輪廓');
+ let pre=0;
+ const step=()=>{pre++;progress(.015+pre*.026,'載入模型與街道　'+pre+' / 18')};
+ const streets=['avenue','interior','footprints','roads','coast'].map(async k=>{zones[k]=await getTown(k);step()});
+ const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json');step()});
+ const sources=['hero','taxi','traffic','crowd','pier','vendor','office'];
+ const g=readJSON('models/index.json').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
+ await Promise.all([g,...streets,...pts,mats.then(v=>{stage=v;step()})]);mt=materials(stage,renderer,scene,low);
+ progress(.487,'維港地形　／　建築輪廓');
  let count=0;
  const packages=['central','island','facades','avenue','skyline','flora','roads','interior'];
  await Promise.all(packages.map(async k=>{
   const o=await loadTown(scene,k,mt,rigs);items['geo_'+k]=o;report[k]=o.children.length;
-  count++;progress(.17+count/packages.length*.54,'建造街區　／　'+count+' · '+packages.length);
+  count++;progress(.487+count/packages.length*.264,'建造街區　／　'+count+' · '+packages.length);
  }));
  await g;progress(.77,'車輛與行人');initAvenue();initPier();initCast();initRoom();
  mergeHarbour(items);occlusion({scene,items,folks,zones});

@@ -105,8 +105,6 @@ export function buildHud(s){
  <div id="keys"></div>
  <button id="interact" data-key="E"><span id="press"></span><i></i></button>
  <div id="caption"><span></span></div><div id="telemetry"></div>
- <button id="advance" data-key="N">前往下一站　›</button>
- <div id="touch"><div id="pad"><i></i></div><button id="run" data-key="SHIFT">跑</button><button id="act" data-key="E">互動</button><button id="back" data-key="Q">退出</button></div>
  </section>
  <section id="overlay" hidden><div id="panel"></div></section>
  <aside id="flash" hidden></aside><div id="cut"></div>
@@ -151,7 +149,7 @@ export function buildHud(s){
  }
  function help(){
    modal('help',title('操作','AFTERWAVE　 /　 ON FOOT')+'<dl>'+[
-     ['W A S D','行走或駕駛'],['拖動  /  滑鼠','左右轉身，抬頭或低頭'],['SHIFT','快步行走'],['E  /  F','上車、坐下或使用面前物件'],['Q  /  ESC','起身、離開或關閉面板'],['N','按當前目標前往下一站'],['M  /  P','地圖或手機'],['V','第一身、跟隨視角'],['L','切換光照和天氣'],['H','隱藏界面，重按恢復'],['1 – 9','快速前往地圖上的地點'],['R','回到最近的安全位置']].map(([k,t])=>'<dt>'+k+'</dt><dd>'+t+'</dd>').join('')+'</dl><p>手機可用左下搖桿行走，在畫面右側拖動轉向。街上與大堂可自由探索。票價、班次、對白及內部設計均為劇情設定。</p><footer><a href="credits.html" target="_blank">資料及署名 ↗</a><a href="./">獨立模型 ↗</a></footer>',()=>{})
+     ['W A S D','行走或駕駛'],['拖動  /  滑鼠','左右轉身，抬頭或低頭'],['SHIFT','快步行走'],['E  /  F','上車、坐下或使用面前物件'],['Q  /  ESC','起身、離開或關閉面板'],['N','按當前目標前往下一站'],['M  /  P','地圖或手機'],['V','第一身、跟隨視角'],['L','切換光照和天氣'],['H','隱藏界面，重按恢復'],['1 – 9','快速前往地圖上的地點'],['R','回到最近的安全位置']].map(([k,t])=>'<dt>'+k+'</dt><dd>'+t+'</dd>').join('')+'</dl><p>按住滑鼠拖動視角，放開後使用畫面上的按鈕。街上與大堂可自由探索。票價、班次、對白及內部設計均為劇情設定。</p><footer><a href="credits.html" target="_blank">資料及署名 ↗</a><a href="./">獨立模型 ↗</a></footer>',()=>{})
  }
  function location(a,b){
    if(a===prevLoc)return;
@@ -176,7 +174,6 @@ export function buildHud(s){
       go.style.left=clamp(50+50*at.x,14,86)+'%';go.style.top=clamp(50-50*at.y,24,77)+'%';
       go.classList.toggle('away',at.z>1||Math.abs(at.x)>.98)
    }
-   $('act').textContent=s.busy?'…':(t?.text||'互動').slice(0,4);
    let mode=s.ride.active?'taxi':s.seat?'chair':s.place==='boat'?'boat':'walk';
    let driver=s.ride.drive;
    if(mode+driver!==key){
@@ -188,7 +185,6 @@ export function buildHud(s){
    let speech=s.speechTime>s.clock?s.subtitle:'';
    if(speech!==subt){subt=speech;$('caption').firstChild.innerHTML=speech}
    $('caption').hidden=!speech;
-   $('advance').hidden=s.busy||s.ride.active||!!s.seat;
    $('telemetry').textContent=s.ride.active?Math.round(Math.abs(s.ride.speed)*3.6)+' KM/H · '+(s.ride.drive?'手動駕駛':'乘客'):'';
  }
  root.addEventListener('click',e=>{

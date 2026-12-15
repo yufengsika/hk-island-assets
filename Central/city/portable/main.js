@@ -11,11 +11,11 @@ import {lightStage,materials} from './surfaces.js';
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search),test=q.has('check'),low=true;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.055,5800),view=$('viewport');
-const renderer=new T.WebGLRenderer({canvas:view,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
+const renderer=new T.WebGLRenderer({canvas:view,alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:test});
 const gl=renderer.getContext(),device=gl.getExtension('WEBGL_debug_renderer_info'),cpu=device&&/SwiftShader|llvmpipe|software/i.test(gl.getParameter(device.UNMASKED_RENDERER_WEBGL));
-const pixelBudget=cpu?480*270:1100*632;
+const pixelBudget=cpu?960*540:1480*856;
 let density=1;
-function resolution(){renderer.setPixelRatio(Math.min(1.12,devicePixelRatio,Math.sqrt(pixelBudget*density/(innerWidth*innerHeight))))}
+function resolution(){renderer.setPixelRatio(Math.min(1.42,devicePixelRatio,Math.sqrt(pixelBudget*density/(innerWidth*innerHeight))))}
 resolution();renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
@@ -146,19 +146,19 @@ function limitView(){
    for(let m of root.children)if(m.geometry?.boundingSphere){const s=m.geometry.boundingSphere;let x=s.center.x+m.position.x-camera.x,z=s.center.z+m.position.z-camera.z;
     m.visible=x*x+z*z<(far+s.radius)**2}
  }
- range(items.geo_central,hidden?0:high?1370:345);
- range(items.geo_island,hidden?0:high?3900:760);
- range(items.geo_facades,hidden?0:above?864:321);
- range(items.geo_roads,hidden||cabin?0:above?740:138);
- range(items.geo_avenue,hidden?42:above?368:104);
- range(items.geo_flora,above?163:59);
+ range(items.geo_central,hidden?0:1330);
+ range(items.geo_island,hidden?0:high?3900:1615);
+ range(items.geo_facades,hidden?0:868);
+ range(items.geo_roads,hidden||cabin?0:above?740:301);
+ range(items.geo_avenue,hidden?42:above?368:211);
+ range(items.geo_flora,above?163:96);
  
  for(let o of folks)o.obj.visible=o.obj.position.distanceToSquared(camera)<95**2;
  if(items.geo_flora)items.geo_flora.visible=camera.y<137&&!cabin;
  if(items.geo_interior)items.geo_interior.visible=camera.y<175&&a[1]>-102&&a[1]<225;
  items.geo_avenue.visible=!cabin&&camera.y<187&&Math.abs(a[0])<360&&a[1]<265;
  if(cabin)items.geo_roads.visible=false;
- items.geo_skyline.visible=(above||marineRange<95)&&!(Math.abs(b[0])<12&&b[1]<30&&b[1]>-39&&cam.position.y<15&&Math.abs(b[0])<5);
+ items.geo_skyline.visible=!(Math.abs(b[0])<12&&b[1]<30&&b[1]>-39&&cam.position.y<15&&Math.abs(b[0])<5);
  if((shot==='skyline'||shot==='towers')&&cam.position.y>160)items.pier.visible=true;
  if(cabin)items.pier.visible=false;
  for(const [i,o] of (items.pool||[]).entries()){
@@ -181,17 +181,14 @@ function render(force=false){
  limitView();
  cam.updateMatrixWorld(true);
  const near=pier.local(cam.position);
- if(low){
-    renderer.render(scene,cam);
-    window.budget={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:view.width*view.height,frames:renderer.info.render.frame};
-    return
- }
+
  const l=ave.local(cam.position),ar=Math.abs(l[0])<145&&Math.abs(l[1])<41&&cam.position.y<20&&l[1]<21.1;
  const afloat=Math.abs(near[0])<225&&near[1]>-41&&cam.position.y<50&&!(Math.abs(near[0])<13.6&&near[1]<37);
  const plane=afloat?1.4:ar?3.95:0;
  if(plane&&renderer.shadowMap.needsUpdate){const sc=renderer.getScissorTest();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,cam);renderer.setScissorTest(sc);renderer.setScissor(0,0,innerWidth,innerHeight)}
  mt.reflect(cam,plane,force);
- renderer.render(scene,cam)
+ renderer.render(scene,cam);
+ window.budget={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:view.width*view.height,frames:renderer.info.render.frame};
 }
 async function boot(){
  progress(.02,'啟動 3D　·　讀取街區');

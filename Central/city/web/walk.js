@@ -161,7 +161,6 @@ export function play(ctx){
     if(k==='P'||k==='G'){phone();return}
     if(k==='T'){if(s.seat&&!s.seat.travel)workTable();return}
     if(k==='TAB'){if(s.seat&&!s.seat.travel)workTable();else phone();return}
-    if(k==='SHIFT'&&button){s.fast=!s.fast;return}
     if(k==='WASD'){U.help();return}
     if(k.match(/^[1-9]$/)){jump(Object.keys(spots)[Number(k)-1]);return}
     if(k==='E'||k==='F'||k==='ENTER'){
@@ -265,11 +264,10 @@ export function play(ctx){
     })
  }
  s.detect=detect;
- const joy={x:0,y:0};
- s.axes=()=>[clamp((s.keys.has('D')?1:0)-(s.keys.has('A')?1:0)+joy.x,-1,1),clamp((s.keys.has('W')?1:0)-(s.keys.has('S')?1:0)+joy.y,-1,1)];
+ s.axes=()=>[clamp((s.keys.has('D')?1:0)-(s.keys.has('A')?1:0),-1,1),clamp((s.keys.has('W')?1:0)-(s.keys.has('S')?1:0),-1,1)];
  function walk(dt){
    if(R.active||s.seat||s.modal||s.busy){s.walkWeight=0;return}
-   let [a,b]=s.axes(),fast=s.keys.has('SHIFT')||s.fast;
+   let [a,b]=s.axes(),fast=s.keys.has('SHIFT');
    let v=heading(s.look).multiplyScalar(b).addScaledVector(vec(Math.cos(s.look),0,-Math.sin(s.look)),a);
    if(v.lengthSq()>.002){
       const run=fast?(s.boost>s.clock?4.48:3.977):1.421;
@@ -365,7 +363,6 @@ export function play(ctx){
     E.parts(dt);hero.tick(dt);S.update(dt);detect();
     if(draw){camera(dt);U.update(dt);ctx.render()}
  }
- const pad=document.getElementById('pad'),finger=pad.firstElementChild;
  let drag=null;
  const keyName=e=>e.code.startsWith('Key')?e.code.slice(3):e.key.toUpperCase();
  addEventListener('keydown',e=>{
@@ -376,15 +373,10 @@ export function play(ctx){
    S.wake();if(!s.modal)s.keys.add(key);s.action(key)
  });
  addEventListener('keyup',e=>s.keys.delete(keyName(e)));
- function cancel(){s.keys.clear();drag=null;joy.x=joy.y=0;finger.style.transform=''}
+ function cancel(){s.keys.clear();drag=null}
  addEventListener('blur',cancel);document.addEventListener('visibilitychange',cancel);
- pad.onpointerdown=e=>{S.wake();pad.setPointerCapture(e.pointerId);pad.onpointermove(e)};
- pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;
-    let b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
-    let l=Math.max(1,Math.hypot(x,y)/35);joy.x=clamp(x/32,-1,1);joy.y=clamp(-y/32,-1,1);finger.style.transform='translate('+x/l+'px,'+y/l+'px)'
- };
- pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=()=>{joy.x=joy.y=0;finger.style.transform=''};
- view.addEventListener('pointerdown',e=>{if(s.modal)return;S.wake();view.focus();view.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY]});
+
+ view.addEventListener('pointerdown',e=>{if(s.modal||e.pointerType==='touch')return;S.wake();view.focus();view.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY]});
  view.oncontextmenu=e=>e.preventDefault();
  view.addEventListener('pointermove',e=>{
      if(!drag||e.pointerId!==drag[0]||s.modal)return;

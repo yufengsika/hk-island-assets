@@ -37,7 +37,7 @@ export async function loadTown(root,k,material,props={}){
   q+=len*12;const ix=new Index(src,q,ct*3);q+=align(ct*3*Index.BYTES_PER_ELEMENT);
   const ti=new Uint16Array(src,q,ct),[x,y,z]=item.o;
   const ext=Math.max(item.max[0]-item.min[0],item.max[1]-item.min[1]);
-  let cell=(k==='skyline'?415:k==='central'?108:58),id=(item.rig||item.tile||Math.floor(x/cell)+'/'+Math.floor(y/cell)+'/'+(ext>255?'global':'i'));
+  let cell=(k==='skyline'?415:k==='central'?108:58),id=(item.rig||(k==='island'?'coarse_'+Math.floor((item.min[0]+item.max[0])/1740)+'/'+Math.floor((item.min[1]+item.max[1])/1740):item.tile)||Math.floor(x/cell)+'/'+Math.floor(y/cell)+'/'+(ext>255?'global':'i'));
   let alpha=tags.map(t=>t.b);let tab=tags.map(t=>{
    let name=t.b+'|'+id;
    if(!bins.has(name))bins.set(name,{list:[],n:0,kind:t.b,rig:item.rig,pivot:item.pivot});
