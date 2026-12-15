@@ -339,6 +339,16 @@ def bridge(world):
                     if j%3==0:
                         m.box((u+(.718 if u==x0 else -.718),v,z+2.013),(.986,.04,3.871),'GlassEdge')
                 m.box((u,v,z+2.14),(.218,.074,4.54),'Glint')
+    # Thin projecting galleries divide the spill of the shops from the upper office floors.
+    for side in [x0-.235,x1+.235]:
+        for j in range(28):
+            v=-31.5+j*1.911
+            for level,h in enumerate([11.23,16.099,20.966]):
+                m.box((side,v,h-.198),(.526,1.896,.137),'Glint')
+                m.box((side,v,h-.303),(.443,1.895,.027),'Armour')
+                if (j%4!=3 and level==0) or (j%7<4 and level==1):
+                    m.box((side-.235,v,h-.244),(.031,1.786,.021),'Fluor')
+                m.box((side+.74,v,h+3.657),(.076,1.68,.052),'Lightbox' if (j+level)%5 else 'Steel')
     for j in range(14):
         u=x0+.84+j*1.53
         m.box((u,-5.3,9.957),(1.493,61.14,.13),'Armour')

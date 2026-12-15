@@ -105,6 +105,9 @@ def survey_mesh(world,b,meta):
         v,f,si=excise(v,f,si,(50.,15.,-5.),(73.,89.,15.2))
     if k=='3432516207':
         v,f,si=excise(v,f,si,(-122.,-43.,-5.),(113.,-8.,23.6))
+        # The surveyed station spans the road, with a separate crossing already modelled bay-by-bay.
+        # Cut the crossing in the shared axis system, leaving the station's roof outside this span.
+        v,f,si=excise(v,f,si,(-122.,-34.8,-5.),(113.,24.5,37.8))
     if k=='F2':
         v,f,si=excise(v,f,si,(50.,7.,-4.),(73.2,89.,15.4))
         v,f,si=excise(v,f,si,(52.64,81.,126.),(70.77,105.,129.52))
@@ -121,8 +124,8 @@ def survey_mesh(world,b,meta):
         inds[skin & (z>(393 if k=='F2' else 200))]=16
         # Vertical returns, fins and rooftop machinery pick up different light.
         if k=='F2':
-            inds[skin&(np.isin(si,[5,9,13,14,19,20]))]=0
-            inds[skin&(np.isin(si,[3,11,21]))]=7
+            inds[skin&(np.isin(si,[5,9,13,14,19,20]))&(np.abs(nrm[:,1])<.15)]=0
+            inds[skin&(np.isin(si,[3,11,21]))]=17
     elif k.startswith('E'):
         inds[:]=15
         inds[z<21]=4
