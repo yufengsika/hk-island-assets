@@ -365,8 +365,12 @@ def dress(world,geo):
     from harbourwheel import structure
     enrich(world,marks,plots,spine)
     structure(world,marks)
+    import public_piers
+    public_piers.build(world,marks)
     from wayfinding import signwork
     signwork(world,marks)
+    from interchange import furnish
+    furnish(world,marks,geo,plots,spine,lanes)
     marks['civil']['minTreeCentre']=round(min(spine.distance(Point(x,y)) for x,y,*_ in marks['canopy']),3)
     print('QUAYS',marks['civil'],len(marks['paths']),'pavements',len(marks['obstacles']),'solids',flush=True)
     a.write_text(json.dumps(marks,ensure_ascii=False,separators=(',',':')))

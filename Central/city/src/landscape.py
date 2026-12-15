@@ -1,4 +1,5 @@
 from meshkit import *
+import public_piers
 from scipy.ndimage import gaussian_filter,map_coordinates
 from scipy.spatial import Delaunay
 from functools import lru_cache
@@ -62,7 +63,7 @@ def terrain(world):
                     for u in np.linspace(0,d,max(2,int(d/2.64)+1))[:-1]:
                         sw=d/max(1,int(d/2.64));f=(u+sw/2)/d
                         rim.box((a[0]+dx*f+nx*.053,a[1]+dy*f+ny*.053,.5*(a0+b0)),(max(.02,sw-.022),.148,b0-a0),'Cliff' if u%3<2 else 'BaseStone',atan2(dy,dx))
-                if isEntry:continue
+                if isEntry or public_piers.replaces_rail(mx,my):continue
                 for hh in [.34,.68,1.056]:
                     rim.pipe((*a,z+hh),(*b,z+hh),.029 if hh>1 else .018,'Marine',7,cap=False)
                 for u in np.linspace(0,1,max(2,int(d/1.6)+1))[:-1]:

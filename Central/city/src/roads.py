@@ -1,6 +1,7 @@
 """Central surface transport. OSM carriageway and bridge alignments, inferred clearances."""
 from meshkit import *
 from landscape import grd
+import public_piers
 from collections import defaultdict
 from shapely.geometry import LineString,box
 from shapely import affinity as AF
@@ -148,6 +149,7 @@ def build():
     active=AF.rotate(AF.translate(box(-135.9,-32.7,110.,21.4),-85,-10),math.degrees(angle),origin=(-85,-10))
     dock=AF.rotate(AF.translate(box(-15.4,-39.8,15.4,40),*pier0[:2]),math.degrees(pierR),origin=pier0[:2])
     for r in read('routes'):
+        if r['id'] in public_piers.WALK_IDS:continue
         spec=road_info(r['tag'])
         if not spec:continue
         k,small,height,w,count=spec
@@ -155,6 +157,7 @@ def build():
         if not guide.intersects(primary) and (small or k in ('service','unclassified')):continue
         if guide.length<.42:continue
         if guide.intersects(active) and r['core']:coords=coords.difference(active)
+        if r['id']==364280155:coords=coords.difference(active.buffer(3.12))
         if guide.intersects(dock):coords=coords.difference(dock)
         name=r['tag'].get('name:en','')
         close=guide.intersects(zone)
@@ -176,7 +179,7 @@ def build():
             if small:index+=' paths'
             if not r['core']:index='Regional'
             tile=(index,round(p[0][0]/221),round(p[0][1]/221))
-            if height and small and r["id"] in (1356808099,1481059294,1481059299,447244198):continue
+            if height and small and r["id"] in (1356808099,1481059294,1481059299,447244198,32511520,816482296,816482297):continue
             jobs[tile].append((p,w,lift,'WalkGrey' if small else 'Road',height,small and height,count,close and not small or height and close))
     for (index,x,y),ls in sorted(jobs.items()):
         m=world.mesh(index+' %d %d'%(x,y),'11 中環 / Streets',groupKey=index)

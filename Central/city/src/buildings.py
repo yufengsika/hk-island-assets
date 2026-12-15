@@ -265,6 +265,7 @@ def fins(world,b):
 def build_all():
     from quayside_piers import detail_piers
     from central_elevations import detail_city
+    from harbour_returns import detail_ifc
     detailtot=collections.Counter()
     detailed=[]
     world=Pack('central');far=Pack('skyline');details=Pack('facades')
@@ -300,6 +301,7 @@ def build_all():
         start=details.nf
         detail_piers(details,b,meta)
         detail_city(details,b,g,cx,cy,meta)
+        detail_ifc(details,b,meta)
         delta=details.nf-start
         if delta:
             detailtot['parts']+=1;detailtot['faces']+=delta
