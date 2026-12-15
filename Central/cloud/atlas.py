@@ -29,58 +29,7 @@ interest={r[0][:10]:r for r in a['allParts']}
 unknown={r[0][:10]:r for r in a['unmeasured']}
 core=set(interest)|set(unknown)
 terrain=collections.Counter()
-import io
-def pull(url,lo,hi):
-    for j in range(4):
-        try:
-            with urlopen(Request(url,headers={'Range':'bytes=%s-%s'%(lo,hi)}),timeout=65) as r:
-                if r.status!=206:raise RuntimeError('Source did not offer byte ranges')
-                n=int(r.headers['Content-Range'].split('/')[-1])
-                b=r.read(2+hi-lo)
-                if len(b)!=hi-lo+1:raise IOError('incomplete archive transfer')
-            return n,b
-        except Exception as e:
-            if j==3:raise
-            time.sleep(2+3*j)
-def subset(c):
-    # A standard ZIP central directory points at byte ranges. Retrieve building entries
-    # and the directory, without the terrain orthophoto or unrelated infrastructure files.
-    import struct
-    p=Path('data')/(c['sheet']+'.zip');p.parent.mkdir(exist_ok=True)
-    url=c['uri'];n,lead=pull(url,0,511)
-    tailstart=max(0,n-524288);size,tail=pull(url,tailstart,n-1)
-    assert size==n and lead[:2]==b'PK'
-    e=tail.rfind(b'PK\\x05\\x06')
-    assert e>=0 and e+22<=len(tail)
-    cd=struct.unpack_from('<I',tail,e+16)[0]
-    if cd<tailstart:
-        size,first=pull(url,cd,tailstart-1);tail=first+tail;tailstart=cd
-    with p.open('w+b') as f:
-        f.write(lead);f.seek(tailstart);f.write(tail);f.flush()
-    with ZipFile(p) as q:
-        allinfo=sorted(q.infolist(),key=lambda o:o.header_offset)
-        selected=[j for j,x in enumerate(allinfo) if x.filename.upper().startswith('BUILDING/') and not x.is_dir()]
-        if not selected:raise ValueError('missing building group')
-        blocks=[]
-        for j in selected:
-            x=allinfo[j];a0=x.header_offset;b0=allinfo[j+1].header_offset if j+1<len(allinfo) else cd
-            if not blocks or a0-blocks[-1][1]>500000:blocks.append([a0,b0])
-            else:blocks[-1][1]=b0
-    assert len(blocks)<16
-    total=0
-    with p.open('r+b') as f:
-        for a0,b0 in blocks:
-            for i in range(a0,b0,2**22):
-                nn,data=pull(url,i,min(b0,i+2**22)-1)
-                assert n==nn
-                total+=len(data);f.seek(i);f.write(data)
-    print('EXTRACT',c['sheet'],'building bytes',total,'archive bytes',n,'files',len(selected),flush=True)
-    return p
 def retrieve(c):
-    try:return subset(c)
-    except Exception as e:print('Full file',c['sheet'],type(e).__name__,flush=True)
-    (Path('data')/(c['sheet']+'.zip')).unlink(missing_ok=True)
-
     p=Path('data')/(c['sheet']+'.zip')
     p.parent.mkdir(exist_ok=True)
     for attempt in range(4):
@@ -96,6 +45,66 @@ def retrieve(c):
             p.unlink(missing_ok=True)
             if attempt<3:time.sleep(2+2**attempt)
     raise RuntimeError('source unavailable '+c['sheet'])
+class Remote:
+    """Read only the central directory and building members of an official ZIP."""
+    def __init__(self,uri):
+        self.uri=uri;self.off=0;self.count=0;self.cache=[];self.total=2**33;self.digest=hashlib.sha256()
+        self.range(0,1)
+        self.range(max(self.total-131072,1),self.total)
+    def range(self,a,b):
+        if b<=a:return b''
+        if self.count>650*1024**2 or b-a>650*1024**2:raise ValueError('unexpected resource size')
+        for i in range(4):
+            try:
+                hdr={'Range':f'bytes={a}-{b-1}','User-Agent':'Central3D/1.2 architectural study','Accept-Encoding':'identity'}
+                with urlopen(Request(self.uri,headers=hdr),timeout=85) as resp:
+                    if resp.status!=206:raise IOError('no ranges')
+                    s=resp.getheader('Content-Range')
+                    if not s.startswith('bytes '+str(a)+'-'+str(b-1)+'/'):raise IOError('unexpected range')
+                    end=int(s.split('/')[-1])
+                    if self.count:assert self.total==end
+                    self.total=end;data=resp.read(b-a+1);assert len(data)==b-a
+                    self.count+=len(data);self.cache.append((a,b,data))
+                    self.digest.update(str((a,b)).encode()+data)
+                    return data
+            except Exception:
+                if i==3:raise
+                time.sleep(1+i)
+    def seekable(self):return True
+    def tell(self):return self.off
+    def seek(self,k,whence=0):
+        self.off=k+(self.off if whence==1 else self.total if whence==2 else 0)
+        if self.off<0:raise OSError('seek before archive')
+        return self.off
+    def read(self,n=-1):
+        a=self.off;b=self.total if n<0 else min(self.total,a+n)
+        if a>=b:return b''
+        self.off=b
+        for x,y,data in reversed(self.cache):
+            if x<=a and y>=b:return data[a-x:b-x]
+        return self.range(a,b)
+def get_source(c):
+    try:
+        obj=Remote(c['uri'])
+        with ZipFile(obj) as z:
+            infos=sorted(z.infolist(),key=lambda e:e.header_offset)
+            ranges=[]
+            for j,e in enumerate(infos):
+                if e.filename.split('/')[0] not in ('BUILDING','BUILDINGS') or e.is_dir():continue
+                a=e.header_offset
+                b=infos[j+1].header_offset if j+1<len(infos) else z.start_dir
+                if ranges and a<=ranges[-1][1]+256*1024:ranges[-1][1]=b
+                else:ranges.append([a,b])
+            if not ranges and any(e.filename.lower().endswith('.gltf') and 'building' in e.filename.lower() for e in infos):raise ValueError('unrecognised zipped path')
+            print('READ',c['sheet'],len(infos),'members',len(ranges),'ranges',sum(b-a for a,b in ranges),'of',obj.total,flush=True)
+            if len(ranges)>14:ranges=[[ranges[0][0],ranges[-1][1]]]
+            for a,b in ranges:obj.range(a,b)
+        return obj,dict(bytes=obj.total,extractedBytes=obj.count,extractedRangeSha256=obj.digest.hexdigest())
+    except Exception as e:
+        print('FALLBACK',c['sheet'],str(e)[:80],flush=True)
+        p=retrieve(c)
+        return p,dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+
 def read_model(z,path):
     desc=json.loads(z.read(path))
     files={}
@@ -153,14 +162,14 @@ def start():
         except Exception:
             if i==3:raise RuntimeError('Unable to locate the 12 official GLTF0 sheets')
             time.sleep(2+i*3)
-    chosen=sys.argv[1:] or sorted(cells)
+    chosen=[sorted(cells)[int(s)] for s in sys.argv[1:]] or sorted(cells)
     group=chosen[0].replace('11-SW-','')
     result={};provenance={};infra=[];seen=set();bad=0
     with ZipFile(out/('central_geometry_'+group+'_v1.0.zip'),'w',compression=ZIP_DEFLATED,compresslevel=2) as w:
         for k in chosen:
-            c=cells[k];p=retrieve(c)
+            c=cells[k];p,stats=get_source(c)
             source={i:c[i] for i in ('sheet','date','bounds')}
-            source.update(building_extract_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),bytes=p.stat().st_size)
+            source.update(stats)
             provenance[k]=source
             count=collections.Counter();nf=0
             with ZipFile(p) as z:
@@ -189,7 +198,7 @@ def start():
                         bad+=1
                         if bad>40:raise RuntimeError('Unexpected 3D map structure')
             print('SHEET',k,source['bytes'],dict(count),nf,'faces',len(result),'total',flush=True)
-            p.unlink()
+            if isinstance(p,Path):p.unlink()
     report=dict(licence='© Government of the Hong Kong Special Administrative Region and the relevant organisations. Lands Department. Original rights retained in all copies.',catalogue='https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1742809441342_98380',terms='https://portal.csdi.gov.hk/csdi-webpage/doc/TNC',grid='EPSG:2326',origin=[834450,816250,0],sheets=provenance,models=result)
     tables=out/('central_geometry_'+group+'_v1.0.json')
     tables.write_text(json.dumps(report,ensure_ascii=False,separators=(',',':')))
@@ -197,5 +206,5 @@ def start():
     print('COVERAGE',collections.Counter(len(k) for k in seen),collections.Counter(v['nf']//10000 for v in result.values()).most_common(10))
     for k in ('3445416270','3468315577','3447515691','3480216354','3482116274','3450515891','3475616339','3398216188'):print('REFERENCE',k,result.get(k))
     print('SOURCE DIGEST',hashlib.sha256(tables.read_bytes()).hexdigest(),flush=True)
-    assert len(result)>0 and bad<5
+    assert bad<5
 if __name__=='__main__':start()

@@ -164,7 +164,10 @@ export function domain(state){
       if(u>=0&&u<=shoreLength&&v> -16.22){
          if(nav.wall(e,n))return false;
          if(v>-.525&&!ramp)return false;
-         if(nav.raised(e,n))return allow(p,4.012+(ramp?.117:0)*clamp((v+3.48)/3.2,0,1));
+         // The stone sill physically spans the 264 mm gap between the two
+         // source polygons. Restrict it to the width of each ramp only.
+         if(ramp&&v>=-3.48&&v<=.21)return allow(p,4.007+.117*clamp((v+3.48)/3.2,0,1));
+         if(nav.raised(e,n))return allow(p,v>-.28 ? 4.124 : 4.007);
          if(v>-.5)return false;
          if(hkIsland&&faces(e,n,hkIsland))return allow(p,3.945);
       }

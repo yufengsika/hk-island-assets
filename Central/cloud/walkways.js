@@ -35,6 +35,7 @@ for(let j=0;j<=2100;j++){
    if(net.blocked(e,n,.861)&&hazards.length<8)hazards.push([j,e,n]);
 }
 console.log('CENTRELINE',JSON.stringify(hazards));
+assert.equal(hazards.length,0,'roadside collision crossing the playable lane');
 let points=[];
 for(const [x,y,t] of [[177.22,127.63,0],[51.28,99.22,1],[107,131,2],[297,92,3],[317,92.5,4],[121.678,132.083,5]]){
  const p=zone(x,y,4.12);points.push([t,street.valid(p),p.y])
