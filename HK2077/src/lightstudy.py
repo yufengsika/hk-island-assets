@@ -1,8 +1,9 @@
 """Repeatable alternative exposures of the same master. Positions never depend on the shot."""
 from pathlib import Path
+import bpy
 from mathutils import Vector
 from math import radians
-import bpy,sys,time,subprocess
+import sys,time,subprocess
 from views import render,load,base,scratch
 
 def rig(sc,key):
