@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, gallery, publish, city, play, assembly]
+        options: [model, library, release, gallery, publish, city, play, assembly]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -18,7 +18,7 @@ on:
         type: string
       rooms:
         description: 'Additional model run'
-        default: '0'
+        default: '49548857645'
         type: string
       source:
         description: 'Reviewed gallery, world or published source run'
@@ -76,3 +76,76 @@ jobs:
           path: Central/delivery/
           retention-days: 8
           if-no-files-found: error
+  library:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'library'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.cache }}
+          pattern: central-*
+          merge-multiple: true
+          path: Central
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.rooms }}
+          name: central-office
+          path: Central
+      - name: Isolate the ferry and the bus, inspect dependencies and inventory the assets
+        working-directory: Central
+        run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          python gallery/independent.py
+          node marine/validate_glb.cjs gallery/*.glb
+          python cloud/package.py
+          ls -lh releases
+          cd releases
+          sha256sum * >SHA256_v1.1.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-models
+          path: Central/site/models
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-models
+          path: Central/releases
+          retention-days: 30
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: source-models
+          path: release
+      - name: Publish approved models to a new immutable version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.source }}
+        run: |
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq 'select(.head_branch=="central-3d" and .conclusion=="success" and .event=="workflow_dispatch")|.head_sha')
+          test -n "$SHA"
+          cd release
+          sha256sum -c SHA256_v1.1.txt
+          test "$(find . -type f -name '*.blend' | wc -l)" = 7
+          gh release create central-models-v1.1 -R "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title '逆潮  /  中環・獨立模型 v1.1' --notes 'Editable source scenes for Blender 5.2.1, GLB assets for web viewers and interaction anchors in metres. Start with Ferry, Taxi or Bus. Harbour includes Pier 7, both decks and the water rig. Traffic includes the bus and street props. Ching is an original procedural character. Please read the source and license notes in Interfaces_and_credits. This is an asset collection for the Central prototype, with separate asset revision numbers.' *
