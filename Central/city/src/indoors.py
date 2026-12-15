@@ -17,6 +17,8 @@ def main():
     home=json.loads(file.read_text())
     rooms=home['rooms']={'ccb':sites_navigation()}
     add(rooms,'exchange_inside',furnish_exchange_rooms)
+    from jardine_rooms import furnish_jardine
+    add(rooms,'jardine_inside',furnish_jardine)
     from two_office import suite
     add(rooms,'two_office',suite)
     from one_ifc import furnish_one
@@ -25,6 +27,8 @@ def main():
     from pier_links import furnish_links
     add(rooms,'ifc_mall',furnish_mall)
     add(rooms,'pier_links',furnish_links)
+    from ifc_mall import mall_to_pier
+    home['mallToPier']=mall_to_pier(rooms)
     from footbridges import furnish_bridges
     add(rooms,'footbridges',furnish_bridges)
     lane=OUT/'avenue.json';avenue=json.loads(lane.read_text())

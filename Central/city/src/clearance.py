@@ -152,6 +152,13 @@ class Audit:
                 # Inspect the actual navigation anchor. No test reaches through a
                 # decorative closed lift facade into an unmodelled cabin.
                 self.route(name,'lift',str(i)+'.'+str(j),[p],label)
+                for panel in stop.get('panels',[]):
+                    self.register(panel.get('rig'),panel.get('delta'),name+'/'+label)
+                if stop.get('insideAt'):
+                    passage=[p]
+                    if stop.get('threshold'):passage.append(stop['threshold'])
+                    passage.append(stop['insideAt'])
+                    self.route(name,'car',str(i)+'.'+str(j),passage,label)
         for i,work in enumerate(room.get('workstations',[])):
             if work.get('at') is not None:
                 self.route(name,'workstation',i,[work['at']],work.get('id',''))

@@ -36,8 +36,9 @@ def course(p):
     norm=avg[:,::-1]*[-1,1]/np.maximum(.53,(avg*l).sum(axis=1)[:,None])
     return xy,seg,unit,norm
 def line_mesh(m,pts,w,lift,tag,guard=False,covered=False,lanes=1,close=False):
-    if min(v[0] for v in pts)<-248 and min(v[1] for v in pts)<100 and len(pts)>1 and lift<1.0:
-        pts=list(LineString(np.asarray(pts)[:,:2]).segmentize(4.2).coords)
+    low=min(v[1] for v in pts)
+    if (low< -235 or min(v[0] for v in pts)<-248 and low<100) and len(pts)>1 and lift<1.0:
+        pts=list(LineString(np.asarray(pts)[:,:2]).segmentize(1.5 if low< -235 and low> -805 and -880<pts[0][0]<880 else 4.2).coords)
     rr=course(pts)
     if not rr:return
     xy,seg,unit,normal=rr;n=len(xy)
@@ -177,7 +178,8 @@ def build():
             c=c.simplify(.042 if close else .36)
             if c.length>51 and not close:c=c.segmentize(26)
             p=list(c.coords)
-            if r['core']:
+            upper=r['id'] in (27593614,817797279,148461539)
+            if r['core'] or upper:
                 geo.append([k,round(w,2),round(lift,3),name,[[round(x,2),round(y,2)] for x,y in p],r['id']])
             index='Elevated' if height else 'Ground'
             if small:index+=' paths'
@@ -186,6 +188,7 @@ def build():
             # Preserve the transport index above. Traversable upper meshes and
             # their access ramps are built once in the pedestrian pack.
             if small and replaces_walk(r):continue
+            if upper:continue
             jobs[tile].append((p,w,lift,'WalkGrey' if small else 'Road',height,small and height,count,close and not small or height and close))
     for (index,x,y),ls in sorted(jobs.items()):
         m=world.mesh(index+' %d %d'%(x,y),'11 中環 / Streets',groupKey=index)

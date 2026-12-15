@@ -32,7 +32,20 @@ def grd(xy):
             w=np.exp(-((a-X0)**2+(b-Y0)**2)/55.)
             dh+=w*delta;wt+=w
         h[mask]+=dh/np.maximum(1.,wt)
-    return queens_road.plaza_grade(pp,h*z+(1-z)*3.925)
+    surface=queens_road.plaza_grade(pp,h*z+(1-z)*3.925)
+    # Shun Tak Centre. The coarse samples include a podium return. Limit
+    # only the height under the mapped level-one public arcade on reclaimed ground.
+    inside=(x<-619)&(x>-889)&(y>274)&(y<377)
+    if inside.any():
+        a=x[inside];b=y[inside];d=np.full(a.shape,100.)
+        run=[(-637.293,302.027),(-642.178,297.244),(-711.695,315.758),(-788.743,336.157),(-861.176,355.017),(-869.343,323.215)]
+        for (x0,y0),(x1,y1) in zip(run,run[1:]):
+            dx=x1-x0;dy=y1-y0
+            t=np.clip(((a-x0)*dx+(b-y0)*dy)/(dx*dx+dy*dy),0.,1.)
+            d=np.minimum(d,np.hypot(a-x0-dx*t,b-y0-dy*t))
+        t=np.clip((18.-d)/6.,0.,1.)
+        surface[inside]-=np.maximum(0.,surface[inside]-4.02)*(t*t*(3.-2.*t))
+    return surface
 def ground(x,y):return float(grd([(x,y)])[0])
 def coast():return [(i,S.orient_polygons(S.Polygon(r[0],r[1:]).buffer(0))) for i,r in read('coast')]
 def land():return [p for i,p in coast() if i==2][0]
@@ -58,7 +71,18 @@ def terrain(world):
                 west=west[S.contains_xy(p,west[:,0],west[:,1])]
                 soho=grid((-639,-201,-565,-142),1.69)
                 soho=soho[S.contains_xy(p,soho[:,0],soho[:,1])]
-                road=np.vstack([road,roads,ridge,bank,west,soho])
+                # Preserve DTM grades at the actual hillside stair rails and landings.
+                anchors=[]
+                for r in read('routes'):
+                    if r['tag'].get('highway')!='steps' or len(r['p'])<2:continue
+                    path=S.LineString(r['p'])
+                    x0,y0,x1,y1=path.bounds
+                    if x1< -901 or x0>810 or y0>340 or y1< -788:continue
+                    for l in [path,path.offset_curve(-.70),path.offset_curve(.70)]:
+                        if not l.is_empty:anchors.append(S.get_coordinates(l.segmentize(1.15)))
+                aa=np.vstack(anchors) if anchors else np.zeros((0,2))
+                aa=aa[S.contains_xy(p,aa[:,0],aa[:,1])]
+                road=np.vstack([road,roads,ridge,bank,west,soho,aa])
             v=np.vstack([shore,road]);n=len(shore)
             f=Delaunay(v).simplices
             center=v[f].mean(axis=1);f=f[S.contains_xy(p,center[:,0],center[:,1])]

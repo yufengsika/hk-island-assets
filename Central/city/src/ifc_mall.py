@@ -475,3 +475,31 @@ def furnish_mall(w,o):
         fl.finish()
     western(w,o);east(w,o)
     print('IFC MALL',o.get('shops'),len(o['floors']),len(o['slopes']),len(o['paths']),w.nf,flush=True)
+
+def mall_to_pier(rooms):
+    """Public route from HUD 'mall' to the pre-paid P7 upper turnstile.
+    Run after both room packages are built. All coordinates are in zone(e,n,z).
+    The ticket machine is the fourth last point. No walk surface is added here.
+    """
+    m=rooms['ifc_mall']['paths'];p=rooms['pier_links']['paths']
+    def A(u,v,h=9.88):return xyz(mxy(u,v,h))
+    def B(u,v,z=7.65):return xyz(pxy(u,v,z-4.10))
+    def near(a,b):return math.dist(a,b)<.004
+    assert near(m[7][0],A(-10.545,21.02,4.115)) and near(m[7][2],A(-9.89,32.89))
+    assert near(m[3][2],A(-6.15,34.4)) and near(m[42][0],A(50.72,32.675))
+    assert near(m[43][1],A(87.23,38.3)) and near(m[47][0],A(96.32,38.3))
+    assert near(m[47][-1],p[5][0]) and near(p[14][-1],B(5.2,-34.433))
+    join=next(j for j,t in enumerate(p[14]) if near(t,p[5][-1]))
+    tail=p[14][join+1:]
+    assert near(tail[-4],B(5.2,-60.485,8.129)) and near(tail[-3],B(5.2,-39.749))
+    mouth=next(s for s in rooms['pier_links']['slopes'] if s['id']=='LP-7ED')
+    assert near(mouth['to'],tail[-3])
+    # The last stair nose has a short run-out. The east doorway overlaps
+    # the wide approach for 310 mm, before the central clock-chamber guard.
+    points=[A(-10.545,18.611,4.124),*m[7][:3],A(-9.89,34.398),*m[3][2:],
+            *m[42][:3],m[43][1],*m[47],*p[5][1:],*tail[:-3],mouth['from'],
+            B(5.2,-40.911,7.6768),*tail[-3:],B(3.36,-33.14),B(3.36,-26.2),
+            B(3.208,-22.87),B(1.45,-22.87),B(.05,-18.),B(0.,-15.529)]
+    # A short east seam has two almost identical points. Keep both only
+    # where a grade changes or where the player must turn.
+    return [v for j,v in enumerate(points) if not j or math.dist(points[j-1],v)>.065]

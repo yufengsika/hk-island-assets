@@ -73,6 +73,12 @@ class Pack:
         from public_portals import trim_public
         v,f,idx=trim_public(s.key,name,attrs,v,f,idx)
         if len(f)==0:return
+        from western_portals import trim_west
+        v,f,idx=trim_west(s.key,name,attrs,v,f,idx)
+        if len(f)==0:return
+        from jardine_rooms import trim_jardine
+        v,f,idx=trim_jardine(s.key,name,attrs,v,f,idx)
+        if len(f)==0:return
         assert all(k in P for k in tags),str([k for k in tags if k not in P])
         # One local origin per asset, float32 precision even at hinge distance.
         v=np.asarray(v,np.float64).reshape(-1,3)

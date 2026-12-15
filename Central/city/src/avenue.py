@@ -307,7 +307,19 @@ def shop(world,points,north):
                     m.bar((p,y+d*.58,z),(p,yn+d*.58,z+4.36),.28,.395,'Porcelain')
                     for e in [.25,.81]:
                         m.bar((p,y+(yn-y)*e,z+4.35*e),(p,y+(yn-y)*e+.57*d,z+4.35*e),.075,.1,'Steel')
-        m.box(((begin+end)*.5,y-d*.29,z+.087),(end-begin,.39,.249),'Steel')
+        if deck==1:
+            # At the two station crosswalk portals the transom rises over
+            # the opening with two returns, leaving 2.797 m to the floor.
+            head=z+1.054;rear=y-d*.29
+            left,right=87.713,92.199
+            for u,v1 in ((begin,left),(right,end)):
+                m.box(((u+v1)*.5,rear,z+.087),(v1-u,.39,.249),'Steel')
+            for u in (left,right):
+                m.box((u,rear,.5*(head+z+.087)),(.143,.39,head-z-.087),'Steel')
+            m.box(((left+right)/2,rear,head),(right-left+.143,.39,.249),'Steel')
+            m.box(((left+right)/2,rear,head-.139),(right-left-.251,.105,.027),'LampLine')
+        else:
+            m.box(((begin+end)*.5,y-d*.29,z+.087),(end-begin,.39,.249),'Steel')
         if len(m.v)>100000:m.chunksubmit()
     if north:
         for x,w in [(-148.,5.2),(-93.,9.86),(-15.181,2.37),(45.48,5.6),(75.012,1.54),(109.44,2.87)]:

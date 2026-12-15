@@ -363,6 +363,10 @@ def _north(w):
     skin.done()
     m=w.mesh('One IFC · curved gallery returns / 32511953,148554927,905355580',LA)
     ports=sg.union_all([sg.Point(q[0]).buffer(2.212,quad_segs=6) for q in TRACKS])
+    # At the Connaught Road T, 148461465 / 107302759 cross the mouth of
+    # 878894209. Keep their v-shaped clear strip plus the two upstands.
+    cross=sg.LineString(((-155.49853,-99.07358),SW[0],(-134.8463,-106.96648)))
+    ports=ports.union(cross.buffer(2.112,cap_style=2))
     sides=outline.boundary.difference(hall.buffer(.049)).difference(ports)
     for k,line in enumerate(sg.get_parts(sides)):
         if line.geom_type!='LineString':continue
@@ -382,7 +386,7 @@ def _north(w):
     for arm in TRACKS:
         for j,(a,b) in enumerate(pairs(arm)):
             r=Run((*a,L),(*b,L))
-            if j==0:_arch(m,r,.37,1.993,2.922)
+            if j==0:_arch(m,r,2.842 if arm==SW else .37,1.993,2.922)
             mid=sg.Point((a[0]+b[0])*.5,(a[1]+b[1])*.5)
             if hall.contains(mid):continue
             for sign in (-1,1):

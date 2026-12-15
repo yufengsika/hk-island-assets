@@ -22,6 +22,7 @@ from meshkit import QA, OUT, read, table, mxy, ml, parts
 from landscape import grd
 from public_piers import WALK_IDS
 from pier_links import EXCLUDED, SHARED_END
+import western_portals as west
 
 IFC = {364280155,1374946179,1145065720,1145065719}
 FINANCE = {32511520,816482296,816482297}
@@ -31,13 +32,11 @@ EXCHANGE = {728778434,1090683504,107302753,
             1229261625,849116696,1229261626,
             1229261627,148554991,1229261629,1229261631,
             148554976,1229261628,1229261632,148554980}
-OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS)
+OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS) | {west.A,west.EXTERIOR}
 # Low street shoulders and two-sided grade links. Their layer number orders
 # the crossing features. It does not imply a six-metre ascent at either end.
 LOW_LINKS={1291189412,1117392676,1267787207,1267787216,1267787225,764334616,1328572530}
-UNCONFIRMED={178593595:'no shared terminal vertex at the western ferry corridor',
-             993413498:'bridge sidewalk above a second road; no end ramp in the extract',
-             1203093334:'service road crossing without a stair or ramp in the extract'}
+UNCONFIRMED={}
 FOOT = {'footway','path','pedestrian','steps','cycleway'}
 EXTENT = box(-760.,-668.,870.,417.)
 NEAR = box(-365.,-380.,365.,315.)
@@ -204,13 +203,15 @@ class _Book:
                         'No ground portal is invented for a route without an open surface tie'],
             'byWay':self.routes,'audit':dict(self.log),'pathsByWay':dict(self.route_ids),
             'unlinkedBridges':self.out.get('unlinkedBridges',[]),
+            'nonPublicLinks':self.out.get('nonPublicLinks',[]),
             'assignedElsewhere':sorted(set(EXCLUDED)|IFC|set(WALK_IDS)),
             'financeGeometry':sorted(FINANCE),'exchangeSpurs':sorted(EXCHANGE)}
         (QA/'footbridges_v1.0.json').write_text(
             json.dumps(notes,ensure_ascii=False,indent=1))
         risk={key:notes['audit'].get(key,[]) for key in (
             'unresolvedStair','noGradeAccess','shortLanding','steepStair',
-            'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings')}
+            'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings',
+            'westFoyers','carriageways','externalOnly','riseControls','hillFlights')}
         risk['counts']=count
         risk['sourcePaths']=dict(self.route_ids)
         risk['steepSegments']=[]
@@ -477,14 +478,20 @@ def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0):
         z=rise/count
         low=stair[-1]
         high=(*p(s+n*run)[:2],a[2]+z*(k+n))
-        for j in range(n):
-            x=s+(j+.5)*run
-            surface=a[2]+z*(k+j+1)
-            m.box((*p(x)[:2],surface-.113),(run+.001,w,.226),'FB tread',theta)
-            if close or j==0 or j==n-1:
-                m.box((*p(x-run*.345)[:2],surface+.003),
-                      (min(.048,run*.24),w-.287,.006),
-                      'FB tactile' if j in (0,n-1) else 'FB nickel',theta)
+        # Step *centres* follow the walkable profile. Half-treads at the
+        # street and landing give identical full risers and a flush seam.
+        # Placing a full rise exactly at a foot creates a false extra step
+        # where two OSM segments meet, especially on a turning staircase.
+        for j in range(n+1):
+            left=s+max(0.,j-.5)*run
+            right=s+min(float(n),j+.5)*run
+            x=(left+right)*.5
+            surface=a[2]+z*(k+j)
+            m.box((*p(x)[:2],surface-.113),(right-left,w,.226),'FB tread',theta)
+            if j and (close or j==1 or j==n):
+                m.box((*p(left+min(.042,run*.124))[:2],surface+.003),
+                      (min(.048,run*.17),w-.287,.006),
+                      'FB tactile' if j in (1,n) else 'FB nickel',theta)
         k+=n
         s+=n*run
         stair.append(high)
@@ -790,10 +797,17 @@ def _rows(rows,book):
             ground[key]=pts
             continue
         if key in OWNED:
-            portals.update(pts)
+            if key not in (west.A,west.EXTERIOR):
+                portals.update(pts)
             continue
         if len(pts)<2 or not LineString(pts).intersects(EXTENT):
             continue
+        if key in west.WEST:
+            pts=west.axes(key,rows)
+            if key==west.SHUN[0]:
+                portals.add(pts[0])
+            if key in west.FOYERS:
+                portals.add(pts[-2])
         if key in SHARED_END:
             last=SHARED_END[key]
             j=min(range(len(pts)),key=lambda i:_dist(pts[i],last))
@@ -897,6 +911,77 @@ def _crossing_heights(elevated,anchors,surface,book):
         book.log['highCrossings'].append([k,round(high,4),_q(active[0]),_q(active[-1])])
 
 
+def _fit_rises(book,sites,elevated,flights,heights,grounded,anchors):
+    """Fit unmeasured landings to the run actually available for their stairs.
+    Fixed mall and berth lips always prevail. Keep traffic spans clear. A
+    three-metre staircase to an isolated landing cannot justify raising the
+    whole landing by a generic storey regardless of the ground grade.
+    """
+    links=defaultdict(list)
+    deck=defaultdict(list)
+    for pts in elevated.values():
+        for p,q in zip(pts,pts[1:]):
+            cost=.132*_dist(p,q)
+            links[p].append((q,cost))
+            links[q].append((p,cost))
+            deck[p].append(q)
+            deck[q].append(p)
+    for k,pts in flights.items():
+        p,q=pts[0],pts[-1]
+        rise=abs(heights[p]-heights[q])
+        L=LineString(pts).length
+        high,b=(p,pts[1]) if heights[p]>heights[q] else (q,pts[-2])
+        cut=0.
+        for u in deck.get(high,()):
+            c=sum((u[j]-high[j])*(b[j]-high[j]) for j in (0,1))
+            c/=_dist(u,high)*_dist(b,high)
+            if -.39<c<.83:
+                cut=max(cut,1.964/sqrt(max(.294,1.-c*c)))
+        allowance=.681*max(L*.592,L-cut)
+        links[p].append((q,allowance))
+        links[q].append((p,allowance))
+    fixed=set(grounded) | set(anchors)
+    barrier={p:v for p,v in heights.items() if p in fixed}
+    for p in links:
+        if p not in barrier:
+            floor=book.bases[p]+.038
+            if p in deck and not sites.clear(p,.59,sites.road):
+                floor=max(floor,book.bases[p]+5.69)
+            barrier[p]=min(heights[p],floor)
+    def spread(seed,sign):
+        value={p:sign*z for p,z in seed.items()}
+        queue=[(v,p) for p,v in value.items()]
+        heapq.heapify(queue)
+        while queue:
+            z,p=heapq.heappop(queue)
+            if z>value[p]+.0001:
+                continue
+            for q,cost in links.get(p,()):
+                if z+cost+.0001<value.get(q,1.e8):
+                    value[q]=z+cost
+                    heapq.heappush(queue,(z+cost,q))
+        return {p:sign*v for p,v in value.items()}
+    cap=spread({p:heights[p] for p in fixed},1.)
+    base=spread(barrier,-1.)
+    changed={}
+    for p in sorted(links):
+        if p in fixed:
+            continue
+        lo=base[p]
+        hi=cap.get(p,1.e8)
+        z=heights[p]
+        # Incompatible structural controls require an explicit review. Do
+        # not silently lower a road crossing to make a short step fit.
+        if hi<lo:
+            new=round(max(barrier[p],min(z,hi)),4)
+        else:
+            new=round(max(lo,min(z,hi)),4)
+        if abs(new-z)>.006:
+            changed[p]=new
+            book.log['riseControls'].append([_q(p),round(z,4),new])
+    heights.update(changed)
+
+
 def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     """Estimate section controls once per *node*, including mid-way forks."""
     xy=sorted({p for group in (elevated,steps,ground) for line in group.values() for p in line})
@@ -917,7 +1002,7 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     anchors={}
     grounded=set()
     for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425,
-                107302759,148554927,148554992,878894209,665110070,1092047760):
+                107302759,148554927,148554992,878894209,665110070,1092047760,*west.WEST):
         for p in elevated.get(key,()):
             anchors[p]=9.88
     for p in elevated.get(32511528,())[-3:]:
@@ -1065,6 +1150,7 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
                     book.entry((*p,heights[p]))
         elif _covered(t):
             ground[k]=pts
+    _fit_rises(book,sites,elevated,flights,heights,grounded,anchors)
     return heights,flights,grounded
 
 
@@ -1077,6 +1163,43 @@ def _width(tags,default,ceiling):
     return min(ceiling,max(1.68,v))
 
 
+def _hillside(book,k,pts,heights):
+    """Fit independent street stairs to measured grade changes along their
+    length. Retain each original corner and both street ties. Use the DTM in
+    the same frame as landscape. A single chord through the hill can cut a
+    metre below the ground between its two ends.
+    """
+    path=[]
+    total=0.
+    residual=0.
+    for j,(a,b) in enumerate(zip(pts,pts[1:])):
+        d=_dist(a,b)
+        n=max(1,ceil(d/.843))
+        xy=[_lerp(a,b,i/n) for i in range(n+1)]
+        z=[float(v)+.081 for v in grd(xy)]
+        for i in (0,-1):
+            if xy[i] in heights:
+                z[i]=heights[xy[i]]
+        if j==0:z[0]=heights[pts[0]]
+        if j+2==len(pts):z[-1]=heights[pts[-1]]
+        if path:z[0]=path[-1][2]
+        delta=max(abs(z[q]-z[0]-(z[-1]-z[0])*q/n) for q in range(n+1))
+        residual=max(residual,delta)
+        chosen=[0]
+        while chosen[-1]!=n:
+            i=chosen[-1]
+            for r in range(n,i,-1):
+                if all(-.119<z[q]-z[i]-(z[r]-z[i])*(q-i)/(r-i)<.081 for q in range(i+1,r)):
+                    chosen.append(r)
+                    break
+        for i in (chosen[1:] if j else chosen):
+            path.append((*xy[i],round(z[i],4)))
+        total+=d
+    book.log['hillFlights'].append(dict(way=k,controls=len(path),terrainBend=round(residual,3),
+            run=round(total,3),start=_q(path[0]),end=_q(path[-1])))
+    return path
+
+
 def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
     # Each junction has a shared height. Rail returns end before a joining
     # path, including a stair that meets the side of a way at a middle vertex.
@@ -1086,6 +1209,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         for k,pts in source.items():
             t=rows[k]['tag']
             w=_width(t,2.41 if stairs else 3.88,4.575 if stairs else 7.656)
+            if k==west.SHUN[0]:
+                w=3.968
             widths[k]=w
             for index,(a,b) in enumerate(zip(pts,pts[1:])):
                 if not stairs or not index:
@@ -1116,6 +1241,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         if not horizontal or len(links)<2:
             continue
         r=max(t[2] for t in horizontal)*.5
+        if all(k==west.SHUN[0] for k,_,_,_ in horizontal):
+            continue
         if len(horizontal)>=2 and gap(p)>.115:
             # A full horizontal disk would slice across both ends of a ramp.
             # Build the fan only where the perpendicular end sections leave a gap.
@@ -1134,6 +1261,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         book.way=k
         t=rows[k]['tag']
         name=_keyname(t,LABEL)
+        if k==west.SHUN[0]:name='信德中心'
+        if k in west.FOYERS:name=west.FOYERS[k][1]
         path=[(*p,heights[p]) for p in pts]
         w=widths[k]
         width=w-.492
@@ -1154,6 +1283,10 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             dz=abs(a[2]-b[2])
             if dz>.236 and dz/L>.226:
                 profile.extend(_flights(book,m,a,b,w,name,covered,close,sa,sb)[1:])
+                continue
+            if k==west.SHUN[0] or (k in west.FOYERS and b==path[-1]):
+                assert flat, 'West gallery detached from common 1/F control'
+                profile.append(b)
                 continue
             fitted=k in (32511953,148554927,878894209,905355580) or (
                 k in (32511528,148554992) and b==path[-1])
@@ -1241,6 +1374,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             pos+=_dist(a,b)
             z=heights.get(b,start+(end-start)*pos/runleft)
             path.append((*b,z))
+        if not lip and pts[0] in grounded and pts[-1] in grounded and not _bridge(t):
+            path=_hillside(book,k,pts,heights)
         profile=[path[0]]
         for i,(a,b) in enumerate(zip(path,path[1:])):
             mid=_lerp(a,b,.5)
@@ -1261,7 +1396,17 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             else:
                 profile.extend(_flights(book,m,a,b,w,name,_covered(t),close,begin,stop)[1:])
             if i+2<len(path):
-                book.flat(_pin(book,b,min(w-.448,1.41),'FB tread'),b[2],name,'樓梯','Rest')
+                # Mould only the outside of the bend. An uncut disk projects
+                # over the downhill treads and hides the first three risers.
+                c=path[i+2]
+                disk=_pin(book,b,w-.157)
+                arms=S.union_all([_line(segment).buffer(w*.5-.016,cap_style=2)
+                                  for segment in ((a,b),(b,c))])
+                fillet=disk.difference(arms)
+                if not fillet.is_empty and fillet.area>.002:
+                    mk=book.mesh(b,'Bridge knuckles')
+                    mk.extrude(fillet,b[2]-.274,b[2]-.002,'FB fascia','FB tread')
+                book.flat(_pin(book,b,min(w-.448,.476)),b[2],name,'樓梯','Rest')
         for v in (path[0],path[-1]):
             if _xy(v) in grounded:
                 book.flat(Point(*v[:2]).buffer(.573,quad_segs=3),v[2],name,'G','Foot')
@@ -1398,6 +1543,7 @@ def furnish_bridges(w,out):
     book.log['joints']=[dict(id=k,at=_q([*p,heights[tuple(p)]])) for k,p in SHARED_END.items()
                         if tuple(p) in heights]
     book.log['terrainMouths']=[_q((*p,heights[p])) for p in sorted(grounded)]
+    west.fit_west(book,rows)
     from public_portals import fit_portals
     fit_portals(w,out)
     return book.report()
