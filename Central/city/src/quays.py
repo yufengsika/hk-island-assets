@@ -384,6 +384,10 @@ def dress(world,geo):
     furnish_exchange(world,marks,geo)
     from wheelpark import dress_park
     dress_park(world,marks,geo)
+    from west_quay import furnish_west
+    furnish_west(world,marks,geo)
+    from open_shelters import furnish_open
+    furnish_open(world,marks,geo)
     from concourse import placements
     placements(marks)
     marks['civil']['minTreeCentre']=round(min(spine.distance(Point(x,y)) for x,y,*_ in marks['canopy']),3)
