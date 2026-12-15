@@ -168,11 +168,11 @@ const color=`
  }
  if(cls==6.||cls==7.||cls==14.){
    vec2 st2=cls==6.?uv:uv*vec2(.993,1.01);
-   vec2 patch=st2/3.58;
-   vec3 asphalt=texture2D(hkAsphalt,patch).rgb;
+   vec2 grainUV=st2/3.58;
+   vec3 asphalt=texture2D(hkAsphalt,grainUV).rgb;
    vec3 a2=texture2D(hkAsphalt,st2.yx*.111).rgb;
    float stain=fb(st2*.375+vec2(219.7,.139));
-   float aggregate=texture2D(hkRough,patch).r;
+   float aggregate=texture2D(hkRough,grainUV).r;
    float patchy=n2(st2*.47+3.47);
    float wetField=.56*stain+.20*patchy+.24*(1.-aggregate);
    float pool=1.-smoothstep(.315,.525,wetField+.38*(1.-uWet));
