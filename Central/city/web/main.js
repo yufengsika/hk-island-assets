@@ -96,6 +96,11 @@ function grade(v){
  stage.grade(v);for(let k of ['pier','office','vendor'])if(items[k])items[k].visible=true
 }
 const cameraList={
+ 'shoreline':[zone(209,611,125),zone(-37,-139,139),45],
+ 'pierrow':[zone(-500,581,70),zone(57,184,34),41],
+ 'trade':[zone(101,-179,68),zone(-222,-381,92),48],
+ 'garden':[zone(399.6,-176.3,79),zone(103.,-476.,72),53],
+ 'publicpiers':[zone(445,168,28),zone(295,60,12),42],
  'harbourfront':[zone(482,373,194),zone(-76,-87,33),40],
  'centralnorth':[zone(132.,510.,95),zone(1,-132.,95),52],
  'servicebays':[zone(141,193,45),zone(65.,38.,13.25),45],
@@ -124,12 +129,12 @@ const cameraList={
  'desk':[ave(61.72,86.55,127.56),ave(63.33,94.25,127.14),60]
 };
 function figureCam(key,light=0){
- const rec=cameraList[key];cam.near=['skyline','aerial','towers','harbourfront','centralnorth','centralroof'].includes(key)?.58:.066;
+ const rec=cameraList[key];cam.near=['skyline','aerial','towers','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden'].includes(key)?.58:.066;
  const [from,to,fov]=rec;cam.position.copy(from);cam.lookAt(to);cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  ctl.target.copy(to);shot=key;
- grade(light);
+ grade(light);items.streetlife?.update(0);
  items.hero.visible=key!=='street'?key!=='aerial'&&key!=='promenade':true;
- stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof'].includes(key),true);
+ stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden'].includes(key),true);
  render(true);window.sampleReport={view:key,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,loaded:report};
  return window.sampleReport
 }
@@ -138,18 +143,15 @@ function limitView(){
  const a=ave.local(camera),b=pier.local(camera);
  const cabin=(a[2]>111&&a[2]<134&&Math.abs(a[0]-61.7)<11.35&&a[1]>81.5&&a[1]<99.1);
  const marineRange=Math.hypot(b[0],b[1],b[2]);
- const harbour=marineRange<185||items.vessel.getWorldPosition(vec()).distanceTo(camera)<176;
  items.office.visible=cabin||camera.distanceToSquared(items.office.position)<4100;
- items.vendor.visible=marineRange<90;items.pier.visible=harbour;
+ items.vendor.visible=marineRange<90;items.pier.visible=true;
  for(let p of scene.children)if(p.userData.radius)p.visible=p.position.distanceToSquared(camera)<p.userData.radius**2;
  for(let o of folks)o.obj.visible=o.obj.position.distanceToSquared(camera)<95**2;
- if(items.geo_flora)items.geo_flora.visible=camera.y<137&&!cabin;
+ if(items.geo_flora)items.geo_flora.visible=true;
  if(items.geo_interior)items.geo_interior.visible=camera.y<175&&a[1]>-102&&a[1]<225;
- items.geo_avenue.visible=!cabin&&camera.y<187&&Math.abs(a[0])<360&&a[1]<265;
- if(items.geo_roads)items.geo_roads.visible=camera.y<500;
- items.geo_skyline.visible=!(Math.abs(b[0])<12&&b[1]<30&&b[1]>-39&&cam.position.y<15&&Math.abs(b[0])<5);
- if((shot==='skyline'||shot==='towers')&&cam.position.y>160)items.pier.visible=true;
- if(cabin)items.pier.visible=false;
+ items.geo_avenue.visible=true;
+ if(items.geo_roads)items.geo_roads.visible=true;
+ items.geo_skyline.visible=true;
  for(const [i,o] of (items.pool||[]).entries()){
    if(cabin){o.intensity=0;continue}
    if(marineRange<74){
@@ -203,7 +205,7 @@ async function boot(){
  const drv=new T.AnimationMixer(d);drv.clipAction(model.crowd.animations.find(c=>c.name==='Driver_Idle')).play();mixers.push(drv);items.driver=seat;
  mixers.forEach(m=>m.update(.115));scene.updateMatrixWorld(true);progress(.89,'日光與反射');
  const params={scene,cam,view,renderer,stage,items,folks,model,assets,mixers,rigs,zones,low,test,render};
- params.streetlife=initStreetLife({...params,streetObject,paint,place,spawn});
+ items.streetlife=params.streetlife=initStreetLife({...params,streetObject,paint,place,spawn});
  params.streetlife.update(0);
  let sim=null;
  const inspect=q.get('view');
@@ -230,7 +232,7 @@ async function boot(){
  }
  let last=performance.now();renderer.setAnimationLoop(t=>{
    let dt=Math.min(.08,(t-last)/1000);last=t;if(document.hidden)return;
-   if(sim)sim.tick(dt);else{stage.props.uClock.value=t*.001;ctl.update();mixers.forEach(m=>m.update(dt));render()}
+   if(sim)sim.tick(dt);else{stage.props.uClock.value=t*.001;ctl.update();params.streetlife.update(dt);mixers.forEach(m=>m.update(dt));render()}
  })
 }
 boot().catch(e=>{console.error(e.stack||e);$('phase').textContent=e.message;window.problem=e.message})

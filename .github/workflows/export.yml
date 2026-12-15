@@ -295,7 +295,7 @@ jobs:
   play:
     if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'play'
     runs-on: ubuntu-24.04
-    timeout-minutes: 33
+    timeout-minutes: 48
     defaults:
       run:
         working-directory: Central
@@ -594,6 +594,7 @@ jobs:
       matrix:
         spot:
           - { name: roofs, shots: 'harbourfront centralnorth centralroof servicebays' }
+          - { name: seafront, shots: 'shoreline pierrow trade garden publicpiers' }
           - { name: street, shots: 'mancheung crossing eastbank return bay7' }
     defaults:
       run:
