@@ -20,3 +20,7 @@ GLB 的車門按 taxi_points.json 所列 open_radians 轉動本地 y 軸。車�
 
 [前側外觀實拍](https://commons.wikimedia.org/?curid=3676925) 和 [後側外觀實拍](https://commons.wikimedia.org/?curid=3676932) 來自本項目已有的研究圖庫，只作觀察。模型未包含照片、原圖紋理或市售遊戲資產。中文及英文字樣以 Noto Sans CJK HK Bold 轉為網格，字體授權見隨附 OFL.txt。主體由本項目舊版原創車體重建，外部環境反射由引擎提供。
 
+
+### 的士 v1.3 · 皇冠中網
+
+採用銀色皇冠飾件及每側三道支撐的款式。[Crown Comfort 車主與計程車資料對照](https://ameblo.jp/dh8077hk/entry-12692983942.html)提及不同版本的格柵、銀色飾件及縱撐。選用這個外觀組合是遊戲美術決定。有些[香港實車](https://commons.wikimedia.org/?curid=3676925)裝橢圓章。冠尖及橫邊依相片估計，並非量度原廠零件。僅使用手建幾何，沒有複製任何遊戲車輛或原廠圖檔。品牌標識權利屬各自權利人。

@@ -352,24 +352,38 @@ def _curved_ends(body,edge,bump,f,l):
             f.tube((x,y,z+.068),(x+s*.012,y,z+.068),.0054,'Rim',10)
             f.tube((x,y,z-.069),(x+s*.012,y,z-.069),.0054,'Rim',10)
         for h,t in [(.039,'HK'),(-.042,'0729')]:
-            flat_label('Plate_Inscription',t,(x+s*.0102,0,z+h),.099,'Black',s*pi*.5)
+            mark=flat_label('Plate_Inscription',t,(x+s*.0107,0,z+h),.099,'Black',s*pi*.5)
+            align_flat(mark,.133 if t=='HK' else .246,.062)
     # Chrome boot finger pull with downward-facing plate illumination.
     f.box((-2.314,0,.74),(.023,.379,.031),'WindowChrome')
     f.box((-2.315,0,.724),(.017,.351,.009),'DoorReveal')
     for y in (-.106,.106):f.box((-2.314,y,.718),(.016,.064,.009),'LensWhite')
-    f.tube((-2.307,0,.778),(-2.321,0,.778),.027,'Moulding',28)
-    f.ring((-2.322,0,.778),(1,0,0),.028,.0033,'Chrome',32,7)
-    f.tube((-2.323,-.019,.786),(-2.323,.019,.786),.0031,'Rim',7)
-    f.tube((-2.323,0,.786),(-2.323,0,.762),.0031,'Rim',7)
+    # Three nested ellipses on a dark oval boot plinth.
+    def oval(x,y,z,w,h,r,k):
+        f.path([(x,y+w*cos(t),z+h*sin(t))for t in np.linspace(0,2*pi,49)[:-1]],r,k,10,True)
+    f.ell((-2.314,0,.78),(.006,.045,.030),'Black',36,12)
+    oval(-2.321,0,.78,.043,.028,.00215,'Silver')
+    oval(-2.322,0,.789,.034,.0125,.00195,'Chrome')
+    oval(-2.3225,0,.78,.0126,.0264,.00225,'Silver')
     capacity_badge(f,False)
     capacity_badge(f,True)
     rear_certificate(f)
     # Recessed radiator. Radiused ribs curve toward the front corner lamps.
     f.box((2.302,0,.585),(.032,.799,.294),'LightEdge')
     def grid(y,z,p):return (2.319+p-.008*(y/.401)**2,y,z+.0061*(1-(y/.401)**2))
-    for j in range(11):
-        row=[grid(y,.464+j*.023,.004) for y in np.linspace(-.397,.397,21)]
-        edge.path(row,.0043,'Graphite',8)
+    for j in range(13):
+        z=.4585+j*.0207
+        row=[grid(y,z,.004) for y in np.linspace(-.397,.397,27)]
+        edge.path(row,.0049,'Moulding',9)
+        edge.path([(x+.0026,y,z+.00334)for x,y,z in row],.00114,'WheelShade',8)
+    for sgn in (-1,1):
+        for col in (.102,.204,.306):
+            line=[grid(sgn*col,q,-.0007)for q in np.linspace(.447,.726,17)]
+            edge.path(line,.0049,'LightEdge',8)
+            edge.path([(x+.0040,y,z)for x,y,z in line],.00095,'Gunmetal',6)
+    # Deep bright pressed strip across the bonnet edge, with lower black seam.
+    for dz,k,w in [(0,'WindowChrome',.0065),(-.009,'Silver',.0058),(-.016,'Chrome',.0023)]:
+        edge.path([grid(y,.735+dz,.0095-.062*dz) for y in np.linspace(-.401,.401,34)],w,k,10)
     for z,w in [(.444,.007),(.719,.012),(.731,.007)]:
         edge.path([grid(y,z,.0058) for y in np.linspace(-.404,.404,21)],w,'WindowChrome',9)
     for sy in (-1,1):
@@ -380,9 +394,60 @@ def _curved_ends(body,edge,bump,f,l):
             f.box((2.331,sy*(.542+.021*j),.235),(.002,.002,.034),'PrismWarm')
     f.box((2.321,0,.235),(.018,.904,.067),'LightEdge')
     f.box((2.332,0,.236),(.005,.897,.007),'Graphite')
-    f.ring((2.336,0,.592),(1,0,0),.049,.0058,'Rim',36,8)
-    f.tube((2.336,0,.558),(2.336,0,.622),.0048,'Silver',8)
-    f.tube((2.336,-.028,.622),(2.336,.028,.622),.0048,'Silver',8)
+    crown_insert()
+
+def crown_insert():
+    """Hand modelled silver family crest. Front local +X, dimensions below in mm."""
+    m=Mesh('Crown_Grille_Emblem')
+    def p(y,z,d=0):return (2.329+d*.001,y*.001,.594+z*.001)
+    def emboss(loop,lo,hi,mat):
+        q=list(loop)
+        if sum(x*y1-x1*y for (x,y),(x1,y1) in zip(q,q[1:]+q[:1]))<0:q.reverse()
+        m.prism([(y*.001,.594+z*.001) for y,z in q],2.329+lo*.001,2.329+hi*.001,mat,axis=0)
+    def ribbon(loop,d,w,k):
+        m.path([p(y,z,d) for y,z in loop],w*.001,k,10,True)
+    # The dark excised backing follows the open crown. There is no circular badge.
+    shield=[(-33,-50),(-35,-34),(-57,21),(-55,26),(-32,13),(-31,44),(-26,46),(-12,29),(-3,57),(3,57),(12,29),(26,46),(31,44),(32,13),(55,26),(57,21),(35,-34),(33,-50)]
+    emboss(shield,-4,2,'Seal')
+    ribbon(shield,2.1,1.08,'Graphite')
+    for side in (-1,1):
+        m.tube(p(22*side,-13,-5),p(22*side,-13,3),.0031,'Moulding',12)
+    # Five sharply chased spires. Each has a satin light plane, darker
+    # return, machined edge and its own diamond at the top.
+    rays=[(0,51,0,8.0), (27,40,10.9,8.4),(52,20,21.3,9.6)]
+    for j,(x,z,b,h) in enumerate(rays):
+        for sign in ([1] if not j else [-1,1]):
+            x*=sign;b*=sign
+            c=np.array((b,-25.6));v=np.array((x,z-6))-c
+            tip=c+v;u=np.array((v[1],-v[0]))/np.linalg.norm(v)
+            a=c-u*h*.52;g=c+u*h*.52
+            left=c+v*.32-u*(h*.94);right=c+v*.32+u*(h*.94)
+            L=c+v*.73-u*(h*.47);R=c+v*.73+u*(h*.47)
+            path=[a,g,right,R,tip,L,left];path=[tuple(q) for q in path]
+            emboss(path,1.6,4.1,'Silver')
+            ridge=p(*(c+v*.35),8.45)
+            vv=[p(y,w,4.18) for y,w in path]+[ridge]
+            for n in range(7):
+                mm=['Rim','WindowChrome','Silver','PaintedSilver','Enamel','PaintedSilver','Chrome'][n]
+                m.add([vv[n],vv[(n+1)%7],vv[7]],[(0,1,2)],mm)
+            ribbon(path,4.22,.65,'Chrome')
+            octagon=[(x+4.34*cos(t),z+4.8*sin(t)) for t in np.linspace(0,2*pi,9)[:-1]]
+            emboss(octagon,2,4.32,'Silver')
+            m.add([p(a,g,4.32) for a,g in octagon]+[p(x,z,8.5)],[(i,(i+1)%8,8) for i in range(8)],'WindowChrome')
+            x*=sign;b*=sign
+    for j in (-1,1):
+        # Curved crown rim flows up into its lateral points.
+        trail=[(j*y,z)for y,z in [(0,-24),(10,-23),(19,-21),(27,-16),(36,-8),(46,6),(52,17)]]
+        m.path([p(y,z,5.6)for y,z in trail],.0023,'Chrome',12)
+    for z,w,h in [(-25,34,5.8),(-34,32,7.0),(-43,30,5.4)]:
+        arc=[(q,z+2.04*(q/w)**2) for q in np.linspace(-w,w,19)]
+        m.path([p(y,a,5) for y,a in arc],h*.0005,'PaintedSilver',14)
+        m.path([p(y,a+1.18,7.03) for y,a in arc],.00076,'Chrome',8)
+    em=m.finish(.00024)
+    em['part']='Silver crown and moulded recess'
+    em['source']='Illustrative shape, not a factory part scan'
+    em['nominal_mm']=[114,107]
+    return em
 
 
 def _roof_and_glass(body,pillars,trim,glass,edge):

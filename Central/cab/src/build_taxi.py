@@ -86,6 +86,10 @@ def main():
         if not f.users and f.filepath and not f.filepath.startswith('<'):bpy.data.fonts.remove(f)
     parts={**doors,**wheels,'Steering_Wheel':steering}
     info=mk_points()
+    badge=bpy.data.objects['Crown_Grille_Emblem']
+    info['crown']={'node':badge.name,'center_three':[2.329,.594,0.0],'bounding_mm':[round(v*1000,3) for v in badge.dimensions],'uprights_per_side':3}
+    assert .108<badge.dimensions.y<.123 and .102<badge.dimensions.z<.114,info['crown']
+    print('Measured Crown trim',info['crown'])
     groups=partitions(scene,parts)
     validation(scene,info,parts,groups)
     root.select_set(True);bpy.context.view_layer.objects.active=root
