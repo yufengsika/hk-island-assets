@@ -12,7 +12,7 @@ from landscape import grd
 from zipfile import ZipFile
 from shapely.geometry import Polygon,box
 import central_elevations as ce
-import garden_road
+import garden_road, queens_road
 import hashlib
 from functools import lru_cache
 
@@ -72,6 +72,7 @@ def labels(b,v,f,material):
         ii[(d<.77)&(length>1.22)&(rise>1.7)]=0
         ii[(d<.4)&(length<.92)]=6
         ii[zc>316]=6
+    if k=='3408016626':ii[(zs.max(1)<4.24)&(d<.45)]=9
     used,mi=np.unique(ii,return_inverse=True)
     return [slots[i] for i in used],mi.reshape(-1)
 class Register:
@@ -133,12 +134,19 @@ class Register:
         if key in garden_road.IDS:
             tags,mi=np.unique(garden_road.base_tags(v,f),return_inverse=True)
             tags=tags.tolist();mi=mi.reshape(-1)
+        elif key in queens_road.IDS:tags,mi=queens_road.shell_materials(v,f)
         else:tags,mi=labels(b,v,f,choose(b,baseline))
         world.put((b['name'] or 'Building')+' · '+key,'04 測繪 / '+e['sheet'],v,f,tags,mi,m)
         before=details.nf
         status=''
         if key in garden_road.IDS:
             garden_road.furnish_boc(details,b,v,f,meta);status='Garden Road'
+        elif key in queens_road.IDS:
+            bank=queens_road.furnish_hsbc(details,b,v,f,meta)
+            assert bank is not None,'Check recorded frontispiece against the measured volume'
+            print('HSBC',bank['extra_triangles'],bank['glass_areas_m2'],flush=True)
+            (QA/'hsbc_v1.0.json').write_text(json.dumps(bank,default=lambda x:x.tolist()))
+            status='Hongkong Bank'
         elif key not in SPECIAL:
             status=facades(details,b,g,cx,cy,meta,v,f,self.probes)
         if details.nf>before:

@@ -453,13 +453,10 @@ jobs:
       fail-fast: false
       matrix:
         cut:
-          - {id: water, frames: 'harbour ridge'}
-          - {id: street, frames: 'approach driver'}
-          - {id: city, frames: 'bank return'}
-          - {id: pier, frames: 'hall deck'}
-          - {id: west, frames: 'garden2 goods5'}
-          - {id: wheel, frames: 'wheelgate eastshore'}
-          - {id: exchange, frames: 'buslane concourse'}
+          - {id: person, frames: 'face body side coat'}
+          - {id: street, frames: '316 396 468 342'}
+          - {id: water, frames: '36 688 530 612'}
+          - {id: rooms, frames: '116 182 251 270'}
     defaults:
       run:
         working-directory: Central
@@ -604,6 +601,7 @@ jobs:
       fail-fast: false
       matrix:
         spot:
+          - { name: hongkongbank, shots: 'banknorth atrium lion undercroft' }
           - { name: boc, shots: 'bow fold porch door' }
           - { name: finance, shots: 'foreshore centralwest crossing' }
           - { name: exchange, shots: 'concourse buslane islandbay' }
@@ -740,6 +738,10 @@ jobs:
           - {id: street, frames: 'approach driver'}
           - {id: city, frames: 'bank return'}
           - {id: crossing, frames: 'cross marina'}
+          - {id: pier, frames: 'hall deck'}
+          - {id: west, frames: 'garden2 goods5'}
+          - {id: wheel, frames: 'wheelgate eastshore'}
+          - {id: exchange, frames: 'buslane concourse'}
     defaults:
       run:
         working-directory: Central

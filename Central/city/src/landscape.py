@@ -1,5 +1,5 @@
 from meshkit import *
-import public_piers, western_aprons
+import public_piers, western_aprons, queens_road
 from scipy.ndimage import gaussian_filter,map_coordinates
 from scipy.spatial import Delaunay
 from functools import lru_cache
@@ -17,7 +17,7 @@ def grd(xy):
     # Flatten surveyed pier apron and the engineered Central blocks. Southern hills stay on the DTM.
     reg=np.maximum(np.maximum((-y-236)/112,(abs(x)-630)/222),(y-534)/215)
     z=np.clip(reg,0,1);z=z*z*(3-2*z)
-    return h*z+(1-z)*3.925
+    return queens_road.plaza_grade(pp,h*z+(1-z)*3.925)
 def ground(x,y):return float(grd([(x,y)])[0])
 def coast():return [(i,S.orient_polygons(S.Polygon(r[0],r[1:]).buffer(0))) for i,r in read('coast')]
 def land():return [p for i,p in coast() if i==2][0]
@@ -37,7 +37,9 @@ def terrain(world):
                 roads=grid((-820,-830,915,415),9.6);roads=roads[S.contains_xy(p,roads[:,0],roads[:,1])]
                 ridge=grid((-2020,-2180,1860,-588),11.28)
                 ridge=ridge[S.contains_xy(p,ridge[:,0],ridge[:,1])]
-                road=np.vstack([road,roads,ridge])
+                bank=grid((-12,-580,76,-493),1.019)
+                bank=bank[S.contains_xy(p,bank[:,0],bank[:,1])]
+                road=np.vstack([road,roads,ridge,bank])
             v=np.vstack([shore,road]);n=len(shore)
             f=Delaunay(v).simplices
             center=v[f].mean(axis=1);f=f[S.contains_xy(p,center[:,0],center[:,1])]

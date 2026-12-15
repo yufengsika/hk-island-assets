@@ -142,7 +142,9 @@ class Face:
             return
         polys = S.polygons(xy[valid])
         surf = S.union_all(polys[S.is_valid(polys)],grid_size=.002)
-        self.surf = S.intersection(surf,gate,grid_size=.002)
+        # Coincident plinth edges can add lines and points to the clipped polygons.
+        # Only 2D areas carry glass or tile. Keep the unaltered body mesh alongside.
+        self.surf = S.intersection(surf.buffer(0),gate,grid_size=.002).buffer(0)
         if self.surf.area < .20*self.width*self.height:
             return
         self.o = self.o + self.n*(float(off[keep][valid].max())+.019)
