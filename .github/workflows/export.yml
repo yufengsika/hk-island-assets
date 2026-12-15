@@ -27,12 +27,15 @@ jobs:
           curl -fLsS --retry 2 -o /tmp/depth.onnx 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx'
           python -u Source/Study/depth.py
           python -c "import moderngl as gl; ctx=gl.create_standalone_context(backend='egl'); print(ctx.info['GL_RENDERER'])"
+      - name: Review all eight camera paths
+        run: |
+          python -u Source/Study/study.py
       - name: Test the Blender 5.2.1 exporter
         run: |
           /usr/bin/python3 -m venv /tmp/studio
           /tmp/studio/bin/pip install --quiet bpy==5.2.1 pillow==11.3.0 shapely==2.1.2
           /tmp/studio/bin/python -c "import bpy;print(bpy.app.version_string)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4 
         if: always()
         with:
           name: validated-models

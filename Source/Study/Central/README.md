@@ -49,3 +49,6 @@ Camera study materials for a game environment. These are generated reconstructio
 - [Hong Kong, Part 3 - HongKong8643.jpg](https://commons.wikimedia.org/wiki/File:Hong_Kong,_Part_3_-_HongKong8643.jpg) · lumoplank · [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en)
 
 Monocular depth inference uses [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) during the build. Weights are not bundled.
+## Audio
+
+Central_A is an original 24 second audio study of street, terminal and harbour spaces. The instrumental recording sources are [Versilian Studios Chamber Orchestra 2, Community Edition](https://github.com/sgossner/VSCO-2-CE), CC0. Street and pier effects are synthesized. Sound design and the composition in this asset are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
