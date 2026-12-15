@@ -122,7 +122,7 @@ function render(force=false){
 }
 async function boot(){
  progress(.04,'香港島　／　1 : 1');
- assets=await readJSON('models/index.json');
+ Object.assign(assets,await readJSON('models/index.json'));
  const mats=lightStage(scene,renderer,low);
  await Promise.all(['avenue'].map(async k=>zones[k]=await getTown(k)));
  const sources=['pier','taxi','hero','crowd','traffic','vendor','office'];
