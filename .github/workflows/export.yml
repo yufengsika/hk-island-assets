@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, compact]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, compact, portrait]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -498,4 +498,40 @@ jobs:
           name: lighter-client
           path: Central/site/lite
           retention-days: 22
+          if-no-files-found: error
+  portrait:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'portrait'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Blender CPU worker and authoring dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 xvfb xauth fonts-dejavu-core >/dev/null
+          python -m pip install --quiet bpy==5.2.1 Pillow==11.3.0 numpy==2.2.6
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: central-master
+          path: Central/master
+      - name: Render portable master from multiple angles
+        run: xvfb-run -a python -u cloud/expose.py face body side coat
+      - name: Check the camera contact sheet
+        if: always()
+        run: python cloud/proof.py $(ls site/previews/ | sed 's/.jpg$//')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: look-portrait
+          path: Central/site/previews
+          retention-days: 12
           if-no-files-found: error

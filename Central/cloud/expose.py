@@ -18,6 +18,7 @@ sc.cycles.samples=int(os.environ.get("SPP","5"));sc.cycles.use_denoising=True
 sc.cycles.use_adaptive_sampling=False;sc.cycles.max_bounces=4;sc.cycles.glossy_bounces=3;sc.cycles.diffuse_bounces=2;sc.cycles.sample_clamp_indirect=6.0
 sc.cycles.use_animated_seed=False
 shots=sorted([(m.frame,m.camera) for m in sc.timeline_markers if m.camera],key=lambda a:a[0])
+sc.timeline_markers.clear()
 P=Path('site/previews');P.mkdir(exist_ok=True,parents=True)
 D=bpy.data.objects
 hero=D['Ching / walk']
@@ -30,6 +31,7 @@ for ix in sys.argv[1:]:
     sc.frame_set(frame)
     sc.camera=[cam for n,cam in shots if n<=frame][-1]
     if not ix.isdigit():
+        sc.view_settings.exposure=.79
         data=bpy.data.cameras.new(ix);cam=bpy.data.objects.new(ix,data);sc.collection.objects.link(cam)
         data.lens=53;data.clip_end=6800;data.clip_start=.04
         emit=hero.matrix_world.copy()
