@@ -35,6 +35,10 @@ case "$1" in
    run vendors/build_vending.py
    node vendors/validate_glb.cjs vendors/*.glb
    ;;
+ office)
+   run office/build_office.py --out office
+   node marine/validate_glb.cjs office/Office_web.glb
+   ;;
  *) exit 2;;
 esac
 mkdir -p delivery

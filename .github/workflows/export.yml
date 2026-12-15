@@ -1,8 +1,36 @@
 name: Central model workshop
 on:
   workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Choose the workshop'
+        required: true
+        default: 'model'
+        type: choice
+        options: [model, gallery, publish, city, play, assembly]
+      models:
+        description: 'JSON list of model groups'
+        type: string
+        default: '["hero","traffic","marine","cab","vendors","office"]'
+      cache:
+        description: 'Successful model run'
+        default: '49548171064'
+        type: string
+      rooms:
+        description: 'Additional model run'
+        default: '0'
+        type: string
+      source:
+        description: 'Reviewed gallery, world or published source run'
+        default: '0'
+        type: string
+      geo:
+        description: 'Geometry run'
+        default: '0'
+        type: string
 permissions:
   contents: read
+  actions: read
 env:
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '2'
@@ -11,13 +39,13 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
   model:
-    if: github.ref == 'refs/heads/central-3d'
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'model'
     runs-on: ubuntu-24.04
     timeout-minutes: 42
     strategy:
       fail-fast: false
       matrix:
-        asset: [hero, traffic, marine, cab, vendors]
+        asset: ${{ fromJSON(inputs.models) }}
     defaults:
       run:
         working-directory: Central
@@ -39,7 +67,9 @@ jobs:
           npm install --no-fund --no-audit --no-save --ignore-scripts three@0.170.0 gltf-validator@2.0.0-dev.3.10
           python -c "import bpy;print(bpy.app.version_string)"
       - name: Build and check on Linux
-        run: bash cloud/model.sh ${{ matrix.asset }}
+        env:
+          GROUP: ${{ matrix.asset }}
+        run: bash cloud/model.sh "$GROUP"
       - uses: actions/upload-artifact@v4
         with:
           name: central-${{ matrix.asset }}
