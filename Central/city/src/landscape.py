@@ -1,0 +1,95 @@
+from meshkit import *
+from scipy.ndimage import gaussian_filter,map_coordinates
+from scipy.spatial import Delaunay
+from functools import lru_cache
+from shapely import affinity as A
+@lru_cache(None)
+def DEM():
+    a=np.load(GEO/'elevation.npz')
+    d=gaussian_filter(a['h'].astype('float32').clip(2.8,900),1.28)
+    return d,a['x'],a['y']
+def grd(xy):
+    pp=np.array(xy).reshape(-1,2)
+    d,X,Y=DEM()
+    x,y=pp.T
+    h=map_coordinates(d,((Y-y)/5,(x-X)/5),order=1,mode='nearest')
+    # Flatten surveyed pier apron and the engineered Central blocks. Southern hills stay on the DTM.
+    reg=np.maximum(np.maximum((-y-236)/112,(abs(x)-630)/222),(y-534)/215)
+    z=np.clip(reg,0,1);z=z*z*(3-2*z)
+    return h*z+(1-z)*3.925
+def ground(x,y):return float(grd([(x,y)])[0])
+def coast():return [(i,S.orient_polygons(S.Polygon(r[0],r[1:]).buffer(0))) for i,r in read('coast')]
+def land():return [p for i,p in coast() if i==2][0]
+def grid(bounds,h):
+    a,b,c,d=bounds
+    if c-a<h or d-b<h:return np.empty((0,2))
+    xs,ys=np.meshgrid(np.arange(a+.37*h,c,h),np.arange(b+.47*h,d,h))
+    return np.stack([xs.ravel(),ys.ravel()],axis=1)
+def terrain(world):
+    for j,(i,g) in enumerate(coast()):
+        for it,p in enumerate(parts(g)):
+            S.prepare(p)
+            shore=np.array(p.segmentize(31).exterior.coords)[:-1,:2]
+            road=grid(p.bounds,28 if i==2 else 43)
+            road=road[S.contains_xy(p,road[:,0],road[:,1])]
+            if i==2:
+                roads=grid((-820,-830,915,415),9.6);roads=roads[S.contains_xy(p,roads[:,0],roads[:,1])]
+                road=np.vstack([road,roads])
+            v=np.vstack([shore,road]);n=len(shore)
+            f=Delaunay(v).simplices
+            center=v[f].mean(axis=1);f=f[S.contains_xy(p,center[:,0],center[:,1])]
+            h=grd(v);h[:n]=np.clip(h[:n],2.35,4.18)
+            a=np.column_stack((v,h));norms=np.cross(a[f[:,1]]-a[f[:,0]],a[f[:,2]]-a[f[:,0]])
+            ff=f[norms[:,2]<0];f[norms[:,2]<0]=ff[:,::-1]
+            hd=h[f].mean(axis=1);q=v[f].mean(axis=1)
+            w=np.sin(q[:,0]*.014+q[:,1]*.014)+np.cos(q[:,1]*.023)+np.sin(q[:,0]*.0056)
+            m=np.where(hd>57+w*11,np.where(w>1.2,3,np.where(w<-.85,4,2)),np.where((hd<5.2)&(i==2),0,1))
+            if i==2:m=np.where((q[:,0]>180)&(q[:,0]<430)&(q[:,1]>-166),5,m)
+            world.put(('HKI' if i==2 else 'Victoria')+' • terrain %02d-%d'%(j,it),'01 地形 / Elevation',a,f,['WalkGrey','Land','Alpine','Hill','Ridge','Grass'],m,{'data':'LandsD DTM, OSM shoreline','class':'terrain'})
+            rim=world.mesh('Sea wall %02d'%j,'01 地形 / Coast')
+            for ix,b in enumerate(shore):
+                a=shore[ix-1]
+                z0,z1=h[ix-1],h[ix]
+                rim.quad((*a,-1),(*b,-1),(*b,z1),(*a,z0),'BaseStone')
+                if i!=2 or abs(a[0])>670 or a[1]<-110:continue
+                dx,dy=b-a;d=hypot(dx,dy)
+                if d<.45:continue
+                nx,ny=dy/d,-dx/d;mx=(a[0]+b[0])/2;my=(a[1]+b[1])/2
+                u=(mx-pier0[0])*cos(pierR)+(my-pier0[1])*sin(pierR)
+                isEntry=abs(u)<23 or any(abs(mx-x)<20 for x in [-270,-175,-81,15,110,294])
+                z=4.095;rim.box((mx,my,3.99),(d+.07,.49,.22),'Stone',atan2(dy,dx))
+                for a0,b0 in [(2.18,2.63),(2.68,3.10),(3.13,3.59),(3.62,3.87)]:
+                    for u in np.linspace(0,d,max(2,int(d/2.64)+1))[:-1]:
+                        sw=d/max(1,int(d/2.64));f=(u+sw/2)/d
+                        rim.box((a[0]+dx*f+nx*.053,a[1]+dy*f+ny*.053,.5*(a0+b0)),(max(.02,sw-.022),.148,b0-a0),'Cliff' if u%3<2 else 'BaseStone',atan2(dy,dx))
+                if isEntry:continue
+                for hh in [.34,.68,1.056]:
+                    rim.pipe((*a,z+hh),(*b,z+hh),.029 if hh>1 else .018,'Marine',7,cap=False)
+                for u in np.linspace(0,1,max(2,int(d/1.6)+1))[:-1]:
+                    x,y=a+(b-a)*u
+                    rim.pipe((x,y,z),(x,y,z+1.06),.041,'Marine',7)
+            rim.done()
+def water(world):
+    # The animation of the near-water grid lives in the pier asset. Do not overlay two water surfaces.
+    near=S.Polygon([pxy(x,y)[:2] for x,y in [(-41,-39),(41,-39),(41,135),(-41,135)]])
+    s=S.box(-4730,-2720,4780,4090)
+    g=s.difference(near)
+    p=np.vstack([grid(s.bounds,103),grid((-1110,0,1270,1460),19.8),
+                 grid((-450,110,620,598),4.55),grid((90,130,393,450),1.94),S.get_coordinates(s),
+                 S.get_coordinates(near.segmentize(1.1))])
+    p=p[~S.contains_xy(near,p[:,0],p[:,1])]
+    p=np.unique(p.round(4),axis=0);tri=Delaunay(p).simplices
+    cent=p[tri].mean(axis=1)
+    tri=tri[~S.contains_xy(near,cent[:,0],cent[:,1])]
+    x,y=p.T
+    a=np.column_stack((x,y,np.ones_like(x)*1.4))
+    world.put('Victoria Harbour • Outer swell','02 維港 / Water',a,tri,['Harbour'],np.zeros(len(tri),np.uint16),{'class':'sea','opening':'P7 • floating origin'})
+    # close water in the web build, since dynamic shape keys are native to Blender
+    u,v=np.meshgrid(np.linspace(-41,41,97),np.linspace(-39,135,197))
+    sel=np.arange(u.size,dtype=np.uint32).reshape(u.shape)[:-1,:-1].ravel()
+    a=np.array([pxy(x,y,-2.70) for x,y in zip(u.ravel(),v.ravel())])
+    f=np.concatenate([np.stack([sel,sel+1,sel+98],axis=1),np.stack([sel,sel+98,sel+97],axis=1)])
+    world.put('Victoria Harbour • P7 web tide','02 維港 / Water',a,f,['Harbour'],np.zeros(len(f),np.uint16),{'web':True,'class':'sea'})
+if __name__=='__main__':
+    world=Pack('island');terrain(world);water(world);world.write()
+
