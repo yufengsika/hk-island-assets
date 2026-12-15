@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-HK"><head><meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d191c">
+<title>逆潮　｜　中環</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="city.css?r=11">
+<style>
+#load{--m:clamp(20px,4.2vw,89px);height:100%;width:100%;display:flex;flex-direction:column;justify-content:space-between;background:#0c181c;color:#f0f1eb;isolation:isolate;padding:max(18px,env(safe-area-inset-top)) var(--m) max(18px,env(safe-area-inset-bottom));overflow:auto;touch-action:pan-y}
+#load *{box-sizing:border-box}#load button,#load a{touch-action:manipulation;cursor:pointer;color:inherit;font:inherit;background:none;border:0;padding:0;text-decoration:none}#load a:hover,#load button:hover{color:#ffca63}
+#load header,#load footer,#load nav,#load aside,#load article,#load .line{display:flex;align-items:center;gap:1rem;flex-shrink:0}#load header,#load footer{justify-content:space-between}#load header{height:50px;letter-spacing:.095em}#load header strong{font-size:28px;letter-spacing:.02em;font-style:italic;font-weight:940}#load header span{font-size:12px;opacity:.68;letter-spacing:.22em}#load header a{font-size:13px}
+#load figure{position:relative;margin:0;min-height:120px;flex:1 1 auto;display:flex;align-items:center;justify-content:center;background:#091214;border:1px solid #ffffff1a;border-radius:4px;overflow:hidden}
+#load figure img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#load #still{display:block;position:absolute;inset:0}
+#load button.arrow{height:50px;width:39px;border:1px solid #ffffff24;background:#0b151a9c;position:absolute;top:calc(50% - 25px);line-height:1;font-family:Arial;font-size:29px;border-radius:3px}#prev{left:1%}#next{right:1%}
+#load footer{min-height:102px;gap:24px;padding-top:17px}
+#load nav button{font-size:13px;opacity:.63;white-space:nowrap;letter-spacing:.05em;border-bottom:2px solid transparent;padding:6px 0}
+#load nav button[aria-current=true]{opacity:1;color:#ffce68;border-color:#ffce68}
+#load h1{font-weight:740;margin:0;font-size:clamp(22px,2.25vw,42px);line-height:1.19}
+#load #count{display:block;color:#fbca67;font:600 11px/1.7 monospace;letter-spacing:.18em;margin-bottom:3px}
+#load aside{margin-left:auto;justify-content:flex-end;gap:20px}#load section{min-width:0}
+#load #phase{display:block;max-width:34vw;text-align:right;font-size:12px;letter-spacing:.03em;line-height:1.65;opacity:.76;overflow-wrap:anywhere}
+#load #enter{font-size:16px;font-weight:750;letter-spacing:.025em;white-space:nowrap;color:#121f23;background:#ffca60;border-radius:4px;padding:15px 26px;min-width:147px;text-align:center}
+#load #enter:hover{background:#ffde91}#load #enter:disabled{opacity:.54}
+#load #retry{font-size:13px;line-height:1.65;color:#ffca60;display:block;text-align:right}
+#load progress{margin:6px 0;display:block}#load #netbar{width:100%;height:2px;position:absolute;bottom:0;left:0;margin:0}
+#load .fallback{font-size:12px;line-height:1.7;text-align:right;color:#c4cfce}
+@media(max-width:1040px){#load nav{gap:12px}#load nav button{font-size:12px}#load #phase{max-width:24vw}#load header span{display:none}#load aside{gap:10px}#load #enter{padding:13px 16px}#load footer{gap:12px}}
+@media(max-width:850px){#load{padding:10px max(15px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}#load header{height:37px}#load header strong{font-size:23px}#load footer{min-height:67px;padding-top:8px}#load nav button{font-size:11px}#load nav button:nth-child(3n){display:none}#load #count{font-size:10px}#load #enter{min-width:auto;font-size:14px}#load #phase{font-size:11px;max-width:33vw}#load h1{font-size:19px}}
+@media(max-width:650px) and (orientation:portrait){#load{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(21px,env(safe-area-inset-bottom));gap:14px}#load nav{position:absolute;top:calc(max(15px,env(safe-area-inset-top)) + 47px);left:15px;right:15px;display:flex;justify-content:space-between;gap:3px}#load nav button,#load nav button:nth-child(3n){display:block;font-size:12px}#load header{margin-bottom:46px}#load footer{align-items:stretch;flex-direction:column;gap:15px}#load h1{font-size:26px}#load aside{width:100%;justify-content:space-between}#load #phase{max-width:52vw;text-align:left;font-size:12px}#load figure img{object-fit:contain}#load #enter{font-size:15px;padding:15px 19px}#load button.arrow{top:auto;bottom:6px;height:37px}}
+</style></head><body><canvas id="viewport" tabindex="0"></canvas><div id="hud" lang="zh-HK"></div>
+<main id="load"><header><article><strong>逆潮</strong><span>AFTERWAVE　/　CENTRAL</span></article><nav id="reel" aria-label="實機畫面"></nav><a href="./?asset=hero">獨立模型　↗</a></header>
+<figure><a id="still" href="previews/arrival.jpg" target="_blank" rel="noopener"><img id="photo" fetchpriority="high" alt="民祥街實機畫面，按圖看原檔" src="lite/arrival.webp"></a><button type="button" class="arrow" id="prev" aria-label="上一張">‹</button><button type="button" class="arrow" id="next" aria-label="下一張">›</button><progress id="netbar" value="0" max="1" hidden></progress></figure>
+<footer><section><span id="count">01 / 06　 ·　實機畫面</span><h1 id="cap">民祥街</h1></section>
+<aside><section><small id="phase" role="status" aria-live="polite">可左右切換實機畫面</small><a id="retry" hidden href="play/?walk=1">重新載入</a></section><button id="enter" type="button">進入 3D　→</button></aside></footer>
+<noscript>瀏覽器需要 JavaScript 才能進入 3D。按畫面可看原圖。</noscript></main><script>
+(()=>{
+ const $=id=>document.getElementById(id), q=new URLSearchParams(location.search), status=$('phase'),launch=$('enter'),retry=$('retry');
+ const views=[['arrival','街道','民祥街'],['hero','人物','阿澄 · 模型習作'],['foyer','大堂','國金大堂'],['archive','辦公室','二十八樓'],['purchase','碼頭','七號碼頭'],['passage','渡輪','維多利亞港']];
+ let i=Math.max(0,views.findIndex(v=>v[0]===q.get('show'))),loading=false,job;
+ const reel=$('reel');
+ function show(n){
+   i=(n+views.length)%views.length;
+   const [k,title,cap]=views[i],url='previews/'+k+'.jpg';$('still').href=url;$('photo').alt=cap+'　·　按圖看原圖';
+   if($('photo').getAttribute('src')!=='lite/'+k+'.webp')$('photo').src='lite/'+k+'.webp';
+   $('cap').textContent=cap;$('count').textContent='0'+(i+1)+' / 06　 ·　'+(k==='hero'?'模型預覽':'實機畫面');
+   Array.from(reel.children).forEach((el,j)=>el.setAttribute('aria-current',String(j===i)))
+ }
+ views.forEach((line,j)=>{let b=document.createElement('button');b.type='button';b.textContent=line[1];b.onclick=()=>show(j);reel.appendChild(b)});show(i);
+ $('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+ let x;$('photo').addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});
+ $('photo').addEventListener('touchend',e=>{let d=x-e.changedTouches[0].clientX;if(Math.abs(d)>40)show(i+Math.sign(d))},{passive:true});
+ document.addEventListener('keydown',e=>{if($('load').hidden)return;if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)});
+ const release=()=>{clearInterval(job);$('load').hidden=true;$('viewport').focus({preventScroll:true})};
+ function failed(msg){
+  window.problem=String(msg);clearInterval(job);$('load').hidden=false;status.textContent=msg;launch.textContent='重新打開';launch.disabled=false;launch.onclick=()=>location.reload();retry.hidden=false;$('netbar').hidden=true;
+ }
+ window.harbourFail=failed;window.harbourReady=release;
+ function launchGame(){
+  if(loading)return;loading=true;launch.disabled=true;launch.textContent='載入中…';status.textContent='正在連接中環';$('netbar').hidden=false;
+  const start=Date.now();
+  job=setInterval(()=>{if(window.ready){release();return}
+    if(Date.now()-start>25000){retry.hidden=false;retry.textContent='等得太久？重新連線'}
+  },1500);
+  $('viewport').addEventListener('webglcontextlost',()=>{window.ready=false;failed('顯示記憶體不足，3D 已停止。仍可看上方原圖。')},{once:true});
+  import('./lite-game.js?r=11').catch(e=>{
+    console.error(e);failed(/webgl/i.test(String(e))?'這個視窗未能提供 WebGL 2。請用 Safari 或 Chrome 打開。':('程式未能載入 · '+String(e.message||e).slice(0,96)))
+  })
+ }
+ launch.onclick=launchGame;
+ if(q.has('check')||q.has('start')||q.has('view')||q.has('walk')||q.has('eco')||q.has('full'))launchGame();
+ else status.textContent='可左右切換實機畫面　·　3D 預設省資源模式'
+})();
+</script></body></html>
