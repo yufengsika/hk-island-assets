@@ -76,6 +76,10 @@ class Pack:
         from western_portals import trim_west
         v,f,idx=trim_west(s.key,name,attrs,v,f,idx)
         if len(f)==0:return
+        from market_links import trim_market
+        v,f,idx=trim_market(s.key,name,attrs,v,f,idx)
+        from generic_portals import trim_generic
+        v,f,idx=trim_generic(s.key,name,attrs,v,f,idx)
         from jardine_rooms import trim_jardine
         v,f,idx=trim_jardine(s.key,name,attrs,v,f,idx)
         if len(f)==0:return

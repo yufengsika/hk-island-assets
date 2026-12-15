@@ -516,6 +516,10 @@ def _exchange_car(level,m,k,pt,cube,yaw,dx,dy,stop,slot,back,public):
     stop.update(cabin=world(0.,mid,0.),panels=panels,
                 plane=world(0.,.084,0.),clear=[2*a,clear],
                 controls=controls,call=world(call,-.205,1.166))
+    # One animated pair per landing. Keep it out of the general proximity
+    # doors table so dispatch, occupancy and travel own the actuator.
+    stop.update(insideAt=stop['cabin'],threshold=stop['plane'],door=leafkey,
+                cabWidth=round(2*C,4),cabDepth=round(depth-.208,4),clearWidth=2*a)
 
 def _lift(level,m,k,x,y,dx,dy,n=3):
     """A landing, with the centre opening directly in line with its stop."""
@@ -526,8 +530,9 @@ def _lift(level,m,k,x,y,dx,dy,n=3):
     width=2.874 if n==1 else 10.843
     back=2.62 if n==1 else 3.036
     stop=level.stop(k,x,y,dx,dy)
-    level.block(Polygon([pt(i,j,0)[:2] for i,j in
-                         ((-width*.5,-.209),(width*.5,-.209),(width*.5,back),(-width*.5,back))]))
+    def footprint(half,start,end):
+        return Polygon([pt(i,j,0)[:2] for i,j in
+                        ((-half,start),(half,start),(half,end),(-half,end))])
     # Frame the shaft around a real pocket. Neither a solid backing nor
     # a decorative static door is left behind the working leaves.
     slot=1.389 if n==1 else 1.767
@@ -536,6 +541,14 @@ def _lift(level,m,k,x,y,dx,dy,n=3):
         cube(s*(slot+.5*cheek),back*.5,1.447,cheek,back,2.894,'XR mahogany')
     cube(0.,back*.5,2.7635,2*slot,back,.261,'XR mahogany')
     _exchange_car(level,m,k,pt,cube,yaw,dx,dy,stop,slot,back,n==1)
+    # Public car EXG projects beyond the original waiting-lobby floor.
+    # Carry the walkable finish into the body and keep both side shafts
+    # blocked. Leave a straight throat matching the physical door.
+    throat=footprint(stop['clearWidth']*.5-.006,-.51,.336)
+    car=footprint(stop['cabWidth']*.5-.171,.254,.208+stop['cabDepth']-.174)
+    free=throat.union(car)
+    level.area(free)
+    level.block(footprint(.5*width,-.209,back).difference(free))
     cube(0,0,2.824,width+.037,.188,.227,'XR jasper')
     cube(0,-.121,2.738,width-.111,.093,.056,'XR brass')
     for i in range(n):
@@ -1066,6 +1079,10 @@ def furnish_exchange_rooms(w,out):
                (-38.236,-15.962,BR),(-42.693,-15.962),(-44.473,-15.962))
     for area in (ground,plaza,bridge):area.finish()
     for k in ID:_office(w,out,k)
+    for lift in out['lifts']:
+        if lift['id'] not in TITLES:continue
+        for stop in lift['stops']:
+            out['paths'].append([stop['at'],stop['plane'],stop['insideAt']])
     out['cuts']={k:[[a,b] for a,b in _cuts(k)] for k in sorted(IDS)}
     out['frames']={'x':_vec(1,0),'y':_vec(0,1),'origin':_pt(0.,0.,0.)}
     out['cameras']={

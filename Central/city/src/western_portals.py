@@ -25,10 +25,10 @@ import shapely as S
 from shapely.geometry import LineString, Point
 
 SHUN=(178593595,32511528)
-FOYERS={209792876:('3388416410','無限極廣場'),559149800:('3386916494','林士街')}
+FOYERS={559149800:('3386916494','林士街')}
 CENTRE=('3369016558','3376016519')
 CUT=set(CENTRE)|{v[0] for v in FOYERS.values()}
-WEST=(*SHUN,*FOYERS,559149801,559149803)
+WEST=(*SHUN,*FOYERS,559149801,559149803,209792876)
 L=9.88
 A=993413498
 AUTO=(817797279,27593614,148461539)
@@ -80,7 +80,7 @@ def _sections():
             half=2.296 if k==SHUN[0] else 2.125
             # Tight at the east threshold; allow a mitre's worth at the
             # quarter turn farther west. Split by exact oriented local boxes.
-            lead=(.48 if k==SHUN[0] else 1.65) if not i else 2.375
+            lead=(.48 if k==SHUN[0] else 4.167) if not i else 2.375
             tail=.128 if i+2==len(pts) else 2.375
             lo=(-lead,-half,-.187)
             hi=(r.d+tail,half,3.266)
@@ -375,15 +375,47 @@ def _upper_albert(book,rows):
                 m.quad(a,b,(*b[:2],ground[j]-.31),(*a[:2],ground[i]-.31),'WM plinth')
     surface.done()
     m.done()
-    book.entry(point[0])
-    book.entry(point[-1])
-    book.path(point)
+    # The adjacent hillside is 1.2 to 3.1m below the outer kerb in the
+    # local DTM. Return on the shoulder of the neighbouring road instead
+    # of ending the walk there or lowering the entire vehicle carriageway.
+    from market_links import _fold
+    returns=[]
+    mouths=[]
+    for edge_id,index,road_id in ((0,0,1000056350),(1,-1,1000056386)):
+        a,b=rows[road_id]['p'][:2]
+        d=hypot(b[0]-a[0],b[1]-a[1])
+        dx,dy=(b[0]-a[0])/d,(b[1]-a[1])/d
+        dst=a if not edge_id else b
+        mouth=(dst[0]+4.629*dy,dst[1]-4.629*dx)
+        height=round(float(grd([mouth])[0])+.055,4)
+        target=(*mouth,height)
+        start=point[index]
+        dist=hypot(start[0]-target[0],start[1]-target[1])
+        m=book.w.mesh(name+' · 行人接坡 '+str(edge_id+1),GROUP,osm=A)
+        # A short level head and foot keep the first nosings off the kerb.
+        steep=abs(height-start[2])>.231*dist
+        if steep:
+            t=.366/dist
+            head=tuple(x+t*(y-x) for x,y in zip(start[:2],target[:2]))+(start[2],)
+            foot=tuple(y+t*(x-y) for x,y in zip(start[:2],target[:2]))+(height,)
+            run=[start,head,foot,target]
+        else:
+            run=[start,target]
+        for aa,bb in zip(run,run[1:]):
+            book.grade(aa,bb,1.317,name,'G','SidewalkTie')
+            _fold(m,[aa,bb],1.561,steep and abs(aa[2]-bb[2])>.12,'WM rail',True)
+        m.done()
+        returns.append(run)
+        mouths.append(target)
+        book.entry(target)
+    book.path([*list(reversed(returns[0]))[:-1],*point,*returns[1][1:]])
     book.routes[A]=dict(type='sidewalk on vehicle bridge',label=name,
-        mouths=[list(point[0]),list(point[-1])],carriageway=list(AUTO))
+        mouths=[list(p) for p in mouths],carriageway=list(AUTO))
     info=dict(way=A,upper=list(AUTO),lower=23212209,crossing=list(crossing.coords[0]),
               clearance_m=round(float(min(grade[span])-soffit-lower),3),
               maxGrade=round(float(max(np.abs(np.diff(grade)/lengths))),4),
-              curbResidual=[round(float(point[k][2]-terrain[k]),4) for k in (0,-1)],
+              curbResidual=[round(float(p[2]-grd([p[:2]])[0]),4) for p in mouths],
+              previousCurb=[round(float(point[k][2]-terrain[k]),4) for k in (0,-1)],
               surface=[[round(float(x),4) for x in p(k,0)] for k in range(len(point))],
               source='OSM plan, centreline and bearings; DTM approach grades; clearance and section inferred')
     book.log['carriageways'].append(info)

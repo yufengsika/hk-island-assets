@@ -23,6 +23,17 @@ from landscape import grd
 from public_piers import WALK_IDS
 from pier_links import EXCLUDED, SHARED_END
 import western_portals as west
+import market_links as market
+try:
+    import generic_portals as interiors
+except ModuleNotFoundError as problem:
+    if problem.name!='generic_portals':raise
+    interiors=None
+LANDINGS=getattr(interiors,'LANDINGS',frozenset())
+FITTED=getattr(interiors,'INDOOR',frozenset())
+# The recorded loops are paths beneath the existing station skylight.
+# Its actual roof is already modelled. Do not add a second deck or awning.
+STATION_SKY={1243711375,1243711378}
 
 IFC = {364280155,1374946179,1145065720,1145065719}
 FINANCE = {32511520,816482296,816482297}
@@ -32,7 +43,7 @@ EXCHANGE = {728778434,1090683504,107302753,
             1229261625,849116696,1229261626,
             1229261627,148554991,1229261629,1229261631,
             148554976,1229261628,1229261632,148554980}
-OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS) | {west.A,west.EXTERIOR}
+OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS) | {west.A,west.EXTERIOR} | market.OWNED | STATION_SKY
 # Low street shoulders and two-sided grade links. Their layer number orders
 # the crossing features. It does not imply a six-metre ascent at either end.
 LOW_LINKS={1291189412,1117392676,1267787207,1267787216,1267787225,764334616,1328572530}
@@ -83,7 +94,7 @@ def _surface(t):
 def replaces_walk(row):
     """Only bypass old mesh generation. roads.json retains its source lines."""
     t=row['tag']
-    return (row['id'] in OWNED or
+    return (row['id'] in OWNED or row['id'] in LANDINGS or
             (_surface(t) and _deck(t)))
 
 
@@ -211,7 +222,7 @@ class _Book:
         risk={key:notes['audit'].get(key,[]) for key in (
             'unresolvedStair','noGradeAccess','shortLanding','steepStair',
             'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings',
-            'westFoyers','carriageways','externalOnly','riseControls','hillFlights')}
+            'westFoyers','carriageways','externalOnly','riseControls','hillFlights','publicInteriors')}
         risk['counts']=count
         risk['sourcePaths']=dict(self.route_ids)
         risk['steepSegments']=[]
@@ -837,7 +848,7 @@ def _rows(rows,book):
             portals.add(pts[0])
         if t['highway']=='steps':
             steps[key]=pts
-        elif _deck(t):
+        elif _deck(t) or key in LANDINGS:
             elevated[key]=pts
         else:
             for p in pts:
@@ -1010,6 +1021,10 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     for key in (907228280,907228281,174870826,907227670,913004386,913004387):
         for p in elevated.get(key,()):
             anchors[p]=15.16
+    controls=market.anchors_for_public()
+    if interiors is not None:
+        controls.update(interiors.anchors_for_public(rows))
+    anchors.update({tuple(p):float(v) for p,v in controls.items() if tuple(p) in adjacency})
     before=set(anchors)
     _crossing_heights(elevated,anchors,surface,book)
     # Carry elevated clearance profiles into short neighbouring landings
@@ -1288,7 +1303,7 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
                 assert flat, 'West gallery detached from common 1/F control'
                 profile.append(b)
                 continue
-            fitted=k in (32511953,148554927,878894209,905355580) or (
+            fitted=k in FITTED or k in (32511953,148554927,878894209,905355580,665110070) or (
                 k in (32511528,148554992) and b==path[-1])
             _skin(m,p,w,L,.498,'FB tile')
             if fitted:
@@ -1543,7 +1558,11 @@ def furnish_bridges(w,out):
     book.log['joints']=[dict(id=k,at=_q([*p,heights[tuple(p)]])) for k,p in SHARED_END.items()
                         if tuple(p) in heights]
     book.log['terrainMouths']=[_q((*p,heights[p])) for p in sorted(grounded)]
+    book.log['retainedStationSkylight']=sorted(STATION_SKY)
+    market.fit_market(book)
     west.fit_west(book,rows)
     from public_portals import fit_portals
     fit_portals(w,out)
+    from generic_portals import fit_generic
+    fit_generic(w,out)
     return book.report()

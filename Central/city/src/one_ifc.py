@@ -475,12 +475,15 @@ def _ifc_car(f,d,m,z,stop,slot,back):
     stop.update(cabin=world(0.,mid,0.),panels=panels,
                 plane=world(0.,.084,0.),clear=[2*a,clear],
                 controls=controls,call=world(call,-.205,1.166))
+    # One animated pair per landing. Keep it out of the general proximity
+    # doors table so dispatch, occupancy and travel own the actuator.
+    stop.update(insideAt=stop['cabin'],threshold=stop['plane'],door=leafkey,
+                cabWidth=round(2*C,4),cabDepth=round(depth-.208,4),clearWidth=2*a)
 
 def _bank(f,d,m,z,top):
     # Main guest car at exactly the same centre on all three floors.
     core=S.box(.45,-4.15,10.14,-.48)
     face=core.buffer(-.376).buffer(.376,quad_segs=7)
-    f.block(d,face.buffer(.118))
     slot,back=1.526,2.838
     opening=S.box(5.74-slot,-4.385,5.74+slot,-4.15+back)
     m.extrude(face.difference(opening),z,top,'OI_Trav')
@@ -491,6 +494,15 @@ def _bank(f,d,m,z,top):
     for x in (2.69,8.79):_elevator(m,x,-4.15,z)
     stop={'id':d['id'],'level':d['level'],'at':f.xyz(5.74,-5.54,z),'facing':_vec(f.a)}
     _ifc_car(f,d,m,z,stop,slot,back)
+    # Remove only the usable car, not the whole shaft, from the wall mask.
+    # The 17 cm setback accounts for rails and timber returns. Player radius
+    # is applied by the runtime, not baked into the clear opening twice.
+    half=stop['clearWidth']*.5-.006
+    inner=stop['cabWidth']*.5-.171
+    throat=S.box(5.74-half,-4.15-.44,5.74+half,-4.15+.337)
+    car=S.box(5.74-inner,-4.15+.254,5.74+inner,-4.15+.208+stop['cabDepth']-.174)
+    free=throat.union(car)
+    f.block(d,face.buffer(.118).difference(free))
     for x in (1.167,4.212,7.268,9.86):
         count=7 if x<9 else 3
         for j in range(count):
@@ -1105,4 +1117,6 @@ def furnish_one(w,out):
     h=_upper(floorframe('國金一期 / L1 interchange'))
     z=_office(floorframe('國金一期 / 23F office'))
     out['lifts'].append({'id':'ONE','label':'國金一期','stops':[g,h,z]})
+    for stop in (g,h,z):
+        out['paths'].append([stop['at'],stop['plane'],stop['insideAt']])
     return out

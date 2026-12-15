@@ -114,19 +114,19 @@ def _door(w,fl,m,id,x,y,width,height,car=False):
         pivot=pt(mid,y,fl.z)
         a=w.mesh('JH · '+name,CAR if car else HALL,pivot,ROT,rig=name,pivot=pivot)
         if car:
-            a.box((0,0,height*.5),(half-.01,.043,height-.011),'JH titanium')
+            a.box((0,0,height*.5+.005),(half-.01,.043,height-.030),'JH titanium')
             a.box((0,-.024,height*.5),(half-.026,.009,height-.055),'JH silver')
             for i in range(5):
                 u=sign*(.108+i*.021)
                 a.box((u,-.031,height*.5),(.006,.005,height-.127),'JH satin')
-            a.box((-sign*(half*.5-.012),-.002,height*.5),(.017,.057,height-.018),'JH gasket')
+            a.box((-sign*(half*.5-.012),-.002,height*.5),(.017,.057,height-.040),'JH gasket')
             for h in (.117,height-.113):
                 a.box((0,.023,h),(half-.018,.012,.022),'JH ingot')
         else:
             a.box((0,0,height*.5),(half-.024,.019,height-.137),'IN_crystal')
             for u in (-half*.5+.021,half*.5-.021):
-                a.box((u,0,height*.5),(.035,.063,height-.032),'JH silver')
-            for h in (.071,height-.076):
+                a.box((u,0,height*.5),(.035,.063,height-.042),'JH silver')
+            for h in (.083,height-.076):
                 a.box((0,0,h),(half-.011,.073,.119),'JH titanium')
             for h in (1.082,1.132):
                 a.box((0,0,h),(half-.013,.021,.018),'JH satin')
@@ -135,21 +135,26 @@ def _door(w,fl,m,id,x,y,width,height,car=False):
         a.done()
         delta=sign*(half+.031)
         panel.append({'rig':name,'delta':[round(delta*C,7),round(delta*S,7),0.]})
-        m.box((x+sign*(half+.065),y,height*.5),(.115,.214,height+.031),'JH satin')
+        # Separate front and back jambs leave a continuous track through
+        # the full travel of both moving leaves, including the fluted edges.
+        for pocket in (-.098,.098):
+            m.box((x+sign*(half+.065),y+pocket,height*.5),(.115,.061,height+.031),'JH satin')
         m.box((x+sign*(half+.019),y-.114,height*.5),(.023,.032,height-.013),'JH ingot')
     m.box((x,y,height+.071),(width+.256,.306,.143),'JH titanium')
     m.box((x,y-.161,height+.048),(width+.194,.034,.026),'JH opal')
     m.box((x,y,.006),(width+.069,.224,.011),'JH silver')
     for h in (-.066,-.019,.028,.076):
         m.box((x,y+h,.013),(width,.013,.005),'JH gasket')
-    fl.o['doors'].append({'id':id,'at':fl.point(x,y),'panels':panel,'width':width})
+    if not car:
+        fl.o['doors'].append({'id':id,'at':fl.point(x,y),'panels':panel,'width':width})
+    return panel
 
 def _cab(w,fl,high):
     name=fl.id+'_CAR'
     z=fl.z
     top=2.511
     m=_piece(w,CAR,fl.id+' / through threshold, brushed car and control rail',z)
-    _door(w,fl,m,name,0.,2.208,1.532,2.291,True)
+    panels=_door(w,fl,m,name,0.,2.208,1.532,2.291,True)
     # Hands and feet can pass through the opening. The car remains a
     # navigable recess all the way to the mirror wall, not an elevator decal.
     m.box((0,3.428,.012),(2.369,2.194,.024),'JH stone')
@@ -194,8 +199,13 @@ def _cab(w,fl,high):
               (0.,1.991,2.5 if not high else 2.448),.012,.011,'IN_indicator')
     m.done()
     stop=fl.stop(0.,.98,0.)
+    stop['facing']=[round(-S,8),round(C,8)]
     stop.update(insideAt=fl.point(0.,3.28),door=name,threshold=fl.point(0.,2.208),
                 cabWidth=2.31,cabDepth=2.138,clearWidth=1.532)
+    stop.update(cabin=stop['insideAt'],plane=stop['threshold'],clear=[1.532,2.291],
+                panels=panels,call=fl.point(1.303,1.997,1.166),
+                controls=[{'level':level,'at':fl.point(.957,2.534,1.108+i*.112)}
+                          for i,level in enumerate(('1','24'))])
     fl.path((0.,.98),(0.,2.208),(0.,3.28))
     return stop
 
@@ -203,8 +213,8 @@ def _core(m,fl,h,upper):
     """A common central module surrounding a genuinely empty cab recess."""
     back=6.92 if upper else 6.105
     width=11.493 if upper else 8.52
-    blocks=[(-width,2.16,-1.287,back),(1.287,2.16,width,back),
-            (-1.288,4.609,1.288,back)]
+    blocks=[(-width,2.16,-1.685,back),(1.685,2.16,width,back),
+            (-1.686,4.609,1.686,back)]
     if upper:blocks.extend([(-11.483,-6.023,-3.115,-2.169),(3.115,-6.023,11.483,-2.169)])
     for j,(a,b,c,d) in enumerate(blocks):
         x=(a+c)*.5
@@ -236,10 +246,12 @@ def _core(m,fl,h,upper):
     for s in (-1,1):
         # Lead-in nib is interrupted at the car return and contains a real
         # pocket behind the brushed front, wide enough to swallow each leaf.
-        m.box((s*1.156,2.097,1.224),(.59,.082,2.448),'JH green')
-        m.box((s*1.154,2.256,h*.5),(.557,.071,h),'JH satin')
-        fl.rect(s*1.146,2.162,.592,.228)
-    m.box((0,2.176,(h+2.454)/2),(2.596,.238,h-2.454),'JH green')
+        m.box((s*1.274,2.097,1.224),(.83,.082,2.448),'JH green')
+        m.box((s*1.274,2.297,h*.5),(.83,.061,h),'JH satin')
+        m.box((s*1.486,3.473,h*.5),(.397,2.273,h),'JH stone')
+        fl.rect(s*1.263,2.162,.834,.228)
+        fl.rect(s*1.48,3.46,.43,2.32)
+    m.box((0,2.176,(h+2.454)/2),(3.385,.238,h-2.454),'JH green')
     m.box((0.,2.109,h-.087),(4.782,.23,.109),'JH titanium')
     for x in (-4.22,4.22):
         # Bronze-framed incised directory, intentionally unbranded.
@@ -312,7 +324,7 @@ def _lobby(w,out):
         for sign in (-1,1):
             u=x+sign*2.211
             pane(m,fl,(u-.663,-5.904),(u+.663,-5.904),2.784,'IN_glass','JH titanium',1.48)
-            m.box((x+sign*2.857,-5.881,1.489),(.115,.265,2.978),'JH ingot')
+            m.box((x+sign*2.857,-5.945,1.489),(.115,.117,2.978),'JH ingot')
         for z,t in ((.006,.016),(2.781,.069)):
             m.box((x,-5.78,z),(5.788,.114,t),'JH satin')
         # Public 1F, not outdoor ground. Keep this in paths, rather than
