@@ -23,14 +23,14 @@ uniform float uNight;
 vec3 cloudSky(vec3 ray){
  float g=max(.0,ray.y);
  float facing=max(.0,dot(ray,direction));
- vec3 top=mix(vec3(.076,.274,.56),vec3(.125,.24,.45),uDusk);
- vec3 edge=mix(vec3(1.12,1.33,1.45),vec3(1.58,1.188,1.016),uDusk);
- vec3 col=mix(edge,top,smoothstep(-.34,.59,pow(g,.58)));
+ vec3 top=mix(vec3(.056,.224,.528),vec3(.125,.24,.45),uDusk);
+ vec3 edge=mix(vec3(1.04,1.34,1.62),vec3(1.58,1.188,1.016),uDusk);
+ vec3 col=mix(edge,top,smoothstep(-.08,.67,pow(g,.69)));
  vec2 uv=ray.xz/max(g+.118,.074);
  float noise=fb(uv*vec2(1.34,3.095)+vec2(.082,.14)+uClock*.0015);
- float white=smoothstep(.485-.20*uWet,.712-.17*uWet,noise)*smoothstep(.0,.17,g);
+ float white=smoothstep(.531-.072*uWet,.746-.058*uWet,noise)*smoothstep(.0,.17,g);
  col=mix(col,mix(vec3(1.35,1.12,.9),vec3(.984,1.09,1.235),g+.07),white*.68);
- col=mix(col,mix(vec3(.94,1.03,1.22),vec3(.42,.55,.73),g),uWet*.35);
+ col=mix(col,mix(vec3(.94,1.03,1.22),vec3(.42,.55,.73),g),uWet*.081);
  col+=vec3(2.04,1.33,.65)*(pow(facing,9.)*.4+pow(facing,59.)*.33);
  col+=vec3(5.6,4.05,2.58)*(smoothstep(.999875,.999901,facing)*3.75+pow(facing,630.)*.49);
  vec3 evening=mix(vec3(.124,.171,.31),vec3(.013,.032,.103),sqrt(g));
@@ -61,8 +61,8 @@ export async function lightStage(scene,renderer,low){
  }));
  sky.frustumCulled=false;sky.renderOrder=-10;scene.add(sky);
  const sun=new T.DirectionalLight(0xffedcd,3.14),hem=new T.HemisphereLight(0xb5d8ff,0xad8963,.982);
- sun.castShadow=true;const side=low?1536:2560;
- sun.shadow.mapSize.set(side,side);sun.shadow.bias=-.000112;sun.shadow.normalBias=.027;sun.shadow.radius=2.45;
+ sun.castShadow=true;const side=Math.min(4096,renderer.capabilities.maxTextureSize);
+ sun.shadow.mapSize.set(side,side);sun.shadow.bias=-.000051;sun.shadow.normalBias=.022;sun.shadow.radius=1.45;
  const cam=sun.shadow.camera;
  Object.assign(cam,{left:-75,right:75,top:75,bottom:-75,near:.1,far:545});cam.updateProjectionMatrix();
  scene.add(sun,hem,sun.target);
@@ -80,7 +80,7 @@ export async function lightStage(scene,renderer,low){
  function grade(s=0){
    state=s;
    const q=[
-    [-.521,.565,-.289,.948,.324,4.041,.739,.431,0,.000847,0xbfcbd2,0xffd7a1,1.098],
+    [-.745,.791,-.172,.718,.455,4.635,.888,.088,0,.000463,0xb2c6d2,0xffe4ba,1.106],
     [.44,.82,-.555,.22,.478,3.48,.835,.19,0,.000419,0xb3c8d5,0xffedcf,1.026],
     [.435,.59,.24,.94,1,.775,1.04,.454,0,.00198,0xafb7b6,0xffebcd,1.035],
     [.81,.31,.23,.932,.084,.155,.219,1.,1,.00135,0x38475c,0xa0bfee,.80]][s];
@@ -96,7 +96,7 @@ export async function lightStage(scene,renderer,low){
    const q=await tx.loadAsync('tex/'+id+'.jpg');q.wrapS=q.wrapT=T.RepeatWrapping;q.anisotropy=renderer.capabilities.getMaxAnisotropy();if(!lin)q.colorSpace=T.SRGBColorSpace;
    props[id]={value:q}
  }
- await Promise.all([surface('hkPaver'),surface('hkAsphalt'),surface('hkNormal',true),surface('hkRough',true)]);
+ await Promise.all([surface('hkPaver'),surface('hkAsphalt'),surface('hkNormal',true),surface('hkRough',true),surface('hkStoneNormal',true),surface('hkStoneRough',true),surface('hkGranite'),surface('hkMineralNormal',true),surface('hkMineralRough',true),surface('hkSteel',true)]);
  return {sun,hem,props,grade,shadow,sky,get state(){return state}}
 }
 const common=`
@@ -105,7 +105,7 @@ varying vec3 modelN;
 varying vec4 hkInfo;
 varying float vOpacity;
 `;
-const uniforms=`uniform sampler2D hkAsphalt,hkNormal,hkPaver,hkRough;
+const uniforms=`uniform sampler2D hkAsphalt,hkNormal,hkPaver,hkRough,hkStoneNormal,hkStoneRough,hkGranite,hkMineralNormal,hkMineralRough,hkSteel;
  uniform mat4 reflectionMatrix;uniform sampler2D reflections;
  uniform float reflectPower;uniform vec2 uSize;
 `;
@@ -117,7 +117,8 @@ const coords=`
  float vert=abs(wn.y);
  vec2 uv=mat2(.8518,.52385,-.52385,.8518)*vec2(wp.x+85.,-wp.z+10.);
  vec2 faceUV=vec2(dot(wp.xz,normalize(vec2(wn.z,-wn.x)+.00001)),wp.y);
- float wet=0., pane=0.,glow=0.;
+ float wet=0., pane=0.,glow=0.,micro=0.,standing=0.;
+ vec2 slope=vec2(0.);
  vec3 lumaColor=vec3(1.,.612,.263);
 `;
 const color=`
@@ -155,94 +156,113 @@ const color=`
    diffuseColor.rgb=mix(mix(wall,glass,cls==2.?.275:.63),mix(wall,glass,pane),density);
    lumaColor=mix(vec3(1.,.626,.317),vec3(.672,.86,1.),row*.69+pattern*.16);
    glow=pane*lit*(.018+.82*night)*mix(.52,1.,blind);
- }else if(cls==8.||cls==11.||cls==10.){
-   vec2 st2=vert<.67?faceUV:uv;
-   float tone=texture2D(hkPaver,fract(vec2(.664,.32))+st2*(cls==11.?vec2(.343,.044):vec2(.21))).r;
-   diffuseColor.rgb*=.795+.58*tone;
+ }else if(cls==8.||cls==10.||cls==11.||cls==17.){
+   vec2 st=vert<.7?faceUV:uv;
+   if(cls==17.){
+     vec2 q=st/2.3;vec3 stone=texture2D(hkGranite,q).rgb;
+     diffuseColor.rgb*=clamp(.66+stone*.95,vec3(.65),vec3(1.46));
+     micro=(texture2D(hkMineralRough,q).r-.49)*.31;
+     slope=(texture2D(hkMineralNormal,q).xy-.5)*.48;
+   }else if(cls==11.){
+     float grain=fb(vec2(st.x*.87,st.y*87.+n2(st*.74)*4.57));
+     diffuseColor.rgb*=.703+.61*grain;
+     micro=(grain-.42)*.153;
+   }else{
+     vec2 q=st/3.2;
+     float tone=texture2D(hkPaver,q).r;
+     diffuseColor.rgb*=.709+.841*tone;
+     micro=(texture2D(hkStoneRough,q).r-.59)*.35;
+     slope=(texture2D(hkStoneNormal,q).xy-.5)*.675;
+     if(vert<.5){
+        float tw=n2(vec2(st.x*3.91,st.y*.245)+.5);
+        diffuseColor.rgb*=1.-.138*pow(tw,3.)-.206*(1.-smoothstep(4.08,4.48,wp.y));
+     }
+   }
  }else if(cls==9.){
-   float l=.575+.51*fb(wp.xz*.83+wp.y*.12)+max(0.,wn.y)*.25;
-   diffuseColor.rgb*=l;
+   // Light passing through the crown on the back side, cooler beneath the canopy.
+   float l=.6+.48*fb(wp.xz*.745+wp.y*.215)+max(0.,wn.y)*.222;
+   diffuseColor.rgb*=vec3(1.035,1.164,.934)*l;
+   float thru=pow(max(0.,dot(direction,normalize(wp-cameraPosition))),3.);
+   glow=(.092+.562*thru)*abs(dot(wn,direction))*(1.-uNight);
+   lumaColor=diffuseColor.rgb*vec3(1.721,1.322,.45);
+ }else if(cls==18.){
+   float furrow=fb(faceUV*vec2(16.,1.98)+vec2(3.,4.));
+   diffuseColor.rgb*=.393+1.242*furrow;
+   micro=(furrow-.436)*.21;
  }else if(cls==13.){
+   vec2 glassUv=vert>.67?uv:faceUV;
+   float streak=fb(glassUv*vec2(9.,.541))-.45;
    diffuseColor.a=vOpacity;
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.077,.187,.233),.285);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.061,.185,.191),.22);
+   micro=.022*streak+.016;
+ }else if(hkInfo.g>.46){
+   vec2 st=vert<.67?faceUV:uv;
+   float grain=texture2D(hkSteel,st*vec2(.539,.937)).r;
+   micro=(grain-.557)*.168;
+   diffuseColor.rgb*=.939+.121*grain;
  }
  if(cls==6.||cls==7.||cls==14.){
-   vec2 st2=cls==6.?uv:uv*vec2(.993,1.01);
-   vec2 grainUV=st2/3.58;
-   vec3 asphalt=texture2D(hkAsphalt,grainUV).rgb;
-   vec3 a2=texture2D(hkAsphalt,st2.yx*.111).rgb;
-   float stain=fb(st2*.874+vec2(219.7,.139));
-   float aggregate=texture2D(hkRough,grainUV).r;
-   float patchy=n2(st2*.92+3.47);
-   float wetField=.56*stain+.20*patchy+.24*(1.-aggregate);
-   float pool=1.-smoothstep(.223,.533,wetField+.38*(1.-uWet));
-   wet=clamp(.196*uWet+.73*pool+.07*patchy,0.,1.);
+   vec2 st2=uv;
    if(cls==6.){
-     float nearSeam=step(0.,st2.x);
-     vec2 units=st2/vec2(.87,.584);
+     vec2 units=st2/vec2(.814,.532);
      vec2 edge=abs(fract(units)-.5);
      vec2 aa=max(fwidth(units),vec2(.0001));
-     vec2 bevel=smoothstep(.489-aa*.5,.491+aa*.5,edge);
-     float seam=max(bevel.x,bevel.y)*(1.-smoothstep(.26,.72,max(aa.x,aa.y)));
+     vec2 bevel=smoothstep(.491-aa*.5,.495+aa*.5,edge);
+     float seam=max(bevel.x,bevel.y)*(1.-smoothstep(.203,.743,max(aa.x,aa.y)));
      float tile=h21(floor(units)+vec2(209.4,594.1));
-     diffuseColor.rgb*=vec3(.72+.31*tile)*(.604+.91*texture2D(hkPaver,st2*.33).rgb);
-     diffuseColor.rgb*=1.-seam*.72;
-     wet=clamp((.43+.331*stain-.18*seam)*uWet,0.,.76);
-   }else if(cls==7.){
-     float shaft=abs(abs(uv.y)-6.3);
-     float rubber=.067*cos(shaft*4.06)+.014*sin(uv.x*.61);
-     vec3 grain=mix(asphalt,a2,.317);
-     diffuseColor.rgb*=.44+grain*4.95+rubber+.185*patchy;
-     float shoulder=1.-smoothstep(.0,.73,abs(abs(uv.y)-13.122));
-     wet=max(wet,shoulder*.645*uWet);
+     vec2 cover=st2/3.2;
+     float rough=texture2D(hkStoneRough,cover).r;
+     slope=(texture2D(hkStoneNormal,cover).xy-.5)*.41;
+     diffuseColor.rgb*=vec3(.81+.271*tile)*(.541+.973*texture2D(hkPaver,cover).rgb);
+     diffuseColor.rgb*=1.-seam*.611;
+     wet=clamp((.516+.251*fb(st2*.677)-.214*seam-.285*(rough-.6))*uWet,0.,.817);
+     micro=(rough-.622)*.302+.08*seam;
    }else{
-     float erosion=smoothstep(.28,.51,.65*aggregate+.35*asphalt.g);
-     diffuseColor.rgb*=.61+.49*erosion;
-     wet=.43*uWet;
+     vec2 st3=st2/3.;
+     float wear=fb(st2*vec2(.296,.463)+vec2(219.7,.139));
+     vec2 detail=mat2(-.8944,.4472,-.4472,-.8944)*st2/3.47;
+     float offset=smoothstep(.35,.685,wear);
+     vec3 grain=mix(texture2D(hkAsphalt,st3).rgb,texture2D(hkAsphalt,detail).rgb,offset);
+     float rough=mix(texture2D(hkRough,st3).r,texture2D(hkRough,detail).r,offset);
+     vec2 bump=mix(texture2D(hkNormal,st3).xy-.5,texture2D(hkNormal,detail).xy-.5,offset);
+     float cracks=clamp(1.41-3.6*grain.g,.0,1.);
+     float lane=(uv.y>14.&&uv.x>110.)?uv.x:uv.y;
+     float shoulders=1.-smoothstep(.035,.816,abs(abs(lane)-13.21));
+     float wheel=.5+.5*cos(3.682*lane+.25*sin(uv.x*.249));
+     float pool=fb(vec2(st2.x*.296,st2.y*.732)+171.7)*.63+fb(st2*2.37)*.184+grain.r*.163+.069*rough;
+     float limit=.285+.157*uWet+.048*shoulders;
+     standing=(1.-smoothstep(limit-.028,limit+.048,pool))*smoothstep(.285,.917,uWet);
+     wet=clamp((.14+.277*wear+.079*wheel+.11*shoulders)*uWet+.638*standing,0.,.962);
+     micro=(rough-.682)*.454-.065*wheel+.104*cracks;
+     slope=bump*mix(1.527,.394,standing);
+     if(cls==7.){
+       diffuseColor.rgb*=clamp(.344+grain*3.491,vec3(.33),vec3(1.655))*(.816+wear*.42-.088*wheel);
+       diffuseColor.rgb*=mix(vec3(.915,.963,1.),vec3(1.097,1.04,.982),wear);
+     }else{
+       diffuseColor.rgb*=.592+.474*smoothstep(.25,.875,rough+.24*grain.g);
+       wet*=.656;
+       slope*=.515;
+     }
    }
-   diffuseColor.rgb*=1.-.48*wet;
+   diffuseColor.rgb*=1.-.444*wet;
  }
 `;
 const wetNormals=`
- if((cls==6.||cls==7.||cls==14.)&&vert>.8){
-  vec3 sampleN=texture2D(hkNormal,uv/3.58).xyz*2.-1.;
-  float wc=cls==6.?.09:.33;
-  vec3 nt=normalize(vec3(sampleN.x*wc*(1.-wet*.8),1.,sampleN.y*wc*(1.-wet*.8)));
-  normal=normalize(mat3(viewMatrix)*nt);
+ if((cls==6.||cls==7.||cls==14.||cls==17.||cls==8.)&&vert>.8){
+   vec2 sl=mat2(.8518,-.52385,.52385,.8518)*slope;
+   vec3 nt=normalize(vec3(sl.x,1.,-sl.y));
+   normal=normalize(mat3(viewMatrix)*nt);
+ }else if((cls==8.||cls==17.)&&vert<.2){
+   vec3 tn=normalize(vec3(wn.z,.0,-wn.x));
+   normal=normalize(normal+mat3(viewMatrix)*(slope.x*tn+vec3(.0,slope.y,.0)));
  }
-`;
-const finalColor=`
- if(cls>0.&&cls<5.5&&vert<.43){
-   vec3 re=reflect(normalize(wp-cameraPosition),wn);
-   vec3 sk=cloudSky(re)*vec3(.434,.526,.62);
-   float f=1.-abs(dot(normalize(cameraPosition-wp),wn));
-   float skyweight=pane*(.038+.138*f)*smoothstep(-.06,.37,re.y);
-   outgoingLight+=sk*skyweight;
- }
- if(cls==13.){
-   float F=pow(1.-abs(dot(normalize(cameraPosition-wp),wn)),3.);
-   diffuseColor.a=clamp(vOpacity+F*.365,.08,.834);
-   outgoingLight+=vec3(.016,.031,.033)*(1.-uNight);
- }
- #ifdef CITY_STREET
- if(wet>.017&&vert>.84&&reflectPower>.001){
-   vec4 q=reflectionMatrix*vec4(worldP,1.);
-   vec2 st3=q.xy/max(.001,q.w)*.5+.5;
-   vec2 pn=texture2D(hkNormal,uv*.269).xy-.5;
-   float cutoff=smoothstep(.0,.08,st3.x)*(1.-smoothstep(.92,1.,st3.x))*smoothstep(.0,.06,st3.y)*(1.-smoothstep(.94,1.,st3.y));
-   st3+=pn*vec2(.024,.132)*(.96-.50*wet);
-   float f=pow(1.-abs(normalize(cameraPosition-worldP).y),4.);
-   vec3 ref=texture2D(reflections,st3,(1.-wet)*1.8).rgb;
-   outgoingLight=mix(outgoingLight,ref,reflectPower*cutoff*min(.86,(.092+.816*f)*wet)*(1.-smoothstep(60.,240.,farAway)));
- }
- #endif
 `;
 export function materials(stage,renderer,scene,low=false){
- const rt=new T.WebGLRenderTarget(low?480:960,low?270:540,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+ const rt=new T.WebGLRenderTarget(1280,720,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
  const extra={reflectionMatrix:{value:new T.Matrix4()},reflections:{value:rt.texture},reflectPower:{value:0}},props={...stage.props,...extra};
  const out={};
  for(let kind of ['street','wall','glass']){
-  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,transparent:kind==='glass',depthWrite:kind!=='glass',envMapIntensity:kind==='glass'?1.24:.74});
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,transparent:kind==='glass',depthWrite:kind!=='glass',envMapIntensity:kind==='glass'?1.47:.843});
   m.forceSinglePass=true;m.name='Central '+kind;m.customProgramCacheKey=()=>kind;
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,props);
@@ -254,11 +274,11 @@ export function materials(stage,renderer,scene,low=false){
     .replace('#include <color_fragment>','#include <color_fragment>\n'+coords+color)
     .replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=clamp(hkInfo.r*(1.-wet)+wet*.102,.061,1.);
+      roughnessFactor=clamp((hkInfo.r+micro)*(1.-wet)+wet*.144,.061,1.);
       roughnessFactor=mix(roughnessFactor,.192,pane*.647);
     `).replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
-      metalnessFactor=clamp(hkInfo.g+wet*.18+pane*.055,0.,.976);
+      metalnessFactor=clamp(hkInfo.g*(1.-.6*wet)+pane*.038,0.,.976);
     `).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+wetNormals)
     .replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>

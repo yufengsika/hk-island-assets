@@ -21,6 +21,11 @@ try{
     let vals=[name,+(v.ratio*100).toFixed(2),...v.pos.map(a=>+a.toFixed(2)),v.where,v.cab,v.modal];
     rows.push(vals);let data=await page.locator('body').screenshot({path:dir+name+'.jpg',type:'jpeg',quality:96,timeout:180000});
     console.log('RUN THROUGH',JSON.stringify(vals),data.length);
+    if(['ride-street','ride-north','ride-bays'].includes(name)&&await page.evaluate(()=>!!window.checkModel)){
+      await page.evaluate(()=>window.checkModel(true));
+      await page.screenshot({path:dir+name+'-clay.jpg',type:'jpeg',quality:96});
+      await page.evaluate(()=>window.checkModel(false));
+    }
     if(data.length<17000)err.push(name);
  }
  await page.keyboard.down('w');await tick(.82);await page.keyboard.up('w');
@@ -39,6 +44,7 @@ try{
     }
  }
  await page.keyboard.press('q');v=await tick(3);await shot('ride-walk');
+ console.log('RASTER',JSON.stringify(await page.evaluate(()=>window.centralResolution())));
  console.log('FINISH',v.cab,v.where,v.quest.ride,err.length);
  assert(!v.cab&&err.length===0)
 }finally{fs.writeFileSync(dir+'route.json',JSON.stringify({url:base,rows,err},null,2));await browser.close()}

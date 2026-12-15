@@ -44,12 +44,25 @@ export function network(zones){
  }
  const pol=zones.footprints;
  for(let [name,low,hi,pts]of pol){
-    if(low>5.65||hi<4.49||name==='P7')continue;
+    if(low>5.65||hi<4.49||name==='P7'||zones.avenue.porous?.includes(name))continue;
     const sx=pts.map(v=>v[0]),sy=pts.map(v=>v[1]);
     blocks.push([Math.min(...sx),Math.min(...sy),Math.max(...sx),Math.max(...sy),pts,name])
  }
  const streets=grid(vehicle),base=grid(blocks);
+ const urban=grid((zones.avenue.obstacles||[]).map(([a,b,w,h,r,k])=>{
+    const d=Math.hypot(w,h)+.42;
+    return [a-d,b-d,a+d,b+d,a,b,w,h,Math.cos(r),Math.sin(r),k];
+ }));
+ const surface=grid((zones.avenue.paths||[]).map(poly=>{
+   let a=poly[0].map(p=>p[0]),b=poly[0].map(p=>p[1]);return [Math.min(...a),Math.min(...b),Math.max(...a),Math.max(...b),poly]
+ }));
  return {streets,base,
+ blocked:(x,y,pad=.178)=>urban(x,y).some(r=>{
+   const dx=x-r[4],dy=y-r[5];
+   if(r[10]==='circle')return dx*dx+dy*dy<(r[6]+pad)**2;
+   return Math.abs(dx*r[8]+dy*r[9])<r[6]+pad&&Math.abs(dy*r[8]-dx*r[9])<r[7]+pad
+ }),
+ raised:(x,y)=>surface(x,y).some(r=>box(x,y,r,0)&&faces(x,y,r[4][0])&&!r[4].slice(1).some(loop=>faces(x,y,loop))),
  road:(x,y,padding)=>streets(x,y).some(r=>seg(x,y,r[4],r[5])<r[6]+padding),
  wall:(x,y)=>base(x,y).some(r=>box(x,y,r,0)&&faces(x,y,r[4])),
  label:(x,y)=>streets(x,y).find(r=>r[7]&&seg(x,y,r[4],r[5])<r[6]+5.3)?.[7]||'CENTRAL'}
@@ -137,11 +150,14 @@ export function domain(state){
     }
     if(x>110&&x<138&&Math.abs(y)<18.76)return allow(p,3.987);
     if(e< -315||e>325||n< -199||n>277)return false;
+    if(nav.blocked(e,n))return false;
     if(e>154&&e<232&&n>115&&n<181){
        if(nav.wall(e,n))return false;
-       return allow(p,n>139?4.049:3.97)
+       return allow(p,nav.raised(e,n)||n>139?4.117:3.97)
     }
-    if(nav.wall(e,n)||!nav.road(e,n,3.164)&&!(n>113&&n<172&&e>103&&e<225))return false;
+    if(nav.wall(e,n))return false;
+    if(nav.raised(e,n))return allow(p,4.117);
+    if(!nav.road(e,n,3.164)&&!(n>113&&n<172&&e>103&&e<225))return false;
     return allow(p,3.973)
  }
  const carLocal=vec();

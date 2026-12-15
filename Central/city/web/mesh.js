@@ -18,14 +18,14 @@ export async function rawTown(k){
  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(src,4,n)).replace(/\u0000+$/,''));
  return [doc,src,4+n]
 }
-const ids={office:1,apart:2,ifc:3,exchange:4,curtain:5,tiles:6,asphalt:7,stone:8,leaf:9,earth:10,wood:11,water:12,glass:13,roadpaint:14,mirror:15,foam:16};
+const ids={office:1,apart:2,ifc:3,exchange:4,curtain:5,tiles:6,asphalt:7,stone:8,leaf:9,earth:10,wood:11,water:12,glass:13,roadpaint:14,mirror:15,foam:16,granite:17,bark:18};
 const bucket=cls=>cls==='water'?'sea':cls==='glass'?'glass':(cls==='asphalt'||cls==='tiles'||cls==='roadpaint')?'street':'wall';
 export async function loadTown(root,k,material,props={}){
  const [doc,src,base]=await rawTown(k);
  const mats={};
  for(const [tag,[color,r,m,e,alpha,cat]] of Object.entries(doc.mats)){
    const col=new T.Color('#'+color);
-   mats[tag]={id:tag,b:bucket(cat),color:col.toArray().map(x=>Math.round(255*x)),props:[Math.round(255*r),Math.round(m*255),Math.min(255,Math.round(e*55)),ids[cat]||0],alpha:Math.round(alpha*255)}
+   mats[tag]={id:tag,b:bucket(cat),color:col.toArray().map(x=>Math.round(255*x)),props:[Math.round(255*r),Math.round(m*255),Math.min(255,Math.round(e*55)),(tag==='Basalt'||tag==='BaseStone'||tag==='PaleKerb'?17:ids[cat]||0)],alpha:Math.round(alpha*255)}
  }
  const bins=new Map(),batch=new T.Group();batch.name=k;
  const align=n=>(n+3)&~3;

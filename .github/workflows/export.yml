@@ -315,7 +315,9 @@ jobs:
           path: Central/stage
       - name: Package the same geometry for WebGL
         run: |
-          mkdir -p site/central site/geo
+          mkdir -p site/central site/geo site/play
+          cp city/web/redirect.html site/play/index.html
+          test ! -e site/lite-game.js && test ! -e site/play/lite-game.js
           find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' -o -name 'coast.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
           ls -lh site/geo
           python -m pip install -q Pillow fonttools brotli
@@ -329,11 +331,19 @@ jobs:
           python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html
           npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
           node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
-      - name: Inspect the world from the locked cameras
+      - name: Inspect the entire route via the ground controls
+        run: |
+          python3 -m http.server 8862 --bind 127.0.0.1 --directory site > /tmp/central-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          ENTRY=http://127.0.0.1:8862/central/ node cloud/run-through.mjs
+      - name: Check ticketing, boarding, office, driving and free movement
         run: node cloud/check-world.mjs
+      - name: Check the desktop build and pixel buffer on a small and wide viewport
+        run: node cloud/check-keys.mjs
       - name: Review geometry, lighting and camera composition
         if: always()
-        run: python cloud/proof.py arrival purchase passage foyer archive central-map
+        run: python cloud/proof.py arrival purchase passage foyer archive central-map ride-out ride-street ride-span ride-turn ride-empty ride-north ride-north-left ride-north-right ride-trees ride-trees-left ride-trees-right ride-junction ride-sea ride-bays ride-walk ride-north-clay ride-bays-clay ride-street-clay
       - uses: actions/upload-artifact@v4
         if: always()
         with:

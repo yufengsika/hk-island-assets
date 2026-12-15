@@ -159,9 +159,11 @@ function render(force=false){
  limitView();
  cam.updateMatrixWorld(true);
  const near=pier.local(cam.position);
- const l=ave.local(cam.position),ar=Math.abs(l[0])<145&&Math.abs(l[1])<41&&cam.position.y<20&&l[1]<21.1;
+ const l=ave.local(cam.position),ar=cam.position.y<20&&(
+   (Math.abs(l[0])<145&&Math.abs(l[1])<41&&l[1]<21.1)||
+   (l[0]>81&&l[0]<216&&l[1]>13&&l[1]<272));
  const afloat=Math.abs(near[0])<225&&near[1]>-41&&cam.position.y<50&&!(Math.abs(near[0])<13.6&&near[1]<37);
- const plane=afloat?1.4:ar?3.95:0;
+ const plane=afloat?1.4:ar?(l[1]>20?3.94:3.95):0;
  if(plane&&renderer.shadowMap.needsUpdate){const sc=renderer.getScissorTest();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,cam);renderer.setScissorTest(sc);renderer.setScissor(0,0,innerWidth,innerHeight)}
  mt.reflect(cam,plane,force);
  renderer.render(scene,cam)
@@ -199,7 +201,20 @@ async function boot(){
  }
  window.justView=(a,b)=>{if($('hud'))$('hud').style.display='none';return figureCam(a,b)};
  window.ready=true;ready=1;window.centralResolution=()=>({screen:[view.clientWidth,view.clientHeight],pixels:[view.width,view.height],scale:renderer.getPixelRatio(),batches:renderer.info.render.calls,drawn:renderer.info.render.triangles});$('load').hidden=true;
- if(test)return;
+ if(test){
+    const clay=new T.MeshStandardMaterial({color:0xc6bfb4,roughness:.77,metalness:0,side:T.DoubleSide});
+    window.checkModel=(on)=>{
+      if(on){
+        scene.overrideMaterial=clay;stage.sky.visible=false;scene.fog=null;
+        scene.background=new T.Color(0xa6b8c2);$('hud').style.visibility='hidden';
+        renderer.render(scene,cam);
+      }else{
+        scene.overrideMaterial=null;stage.sky.visible=true;scene.background=null;
+        $('hud').style.visibility='';stage.grade(stage.state);render(true)
+      }
+    };
+    return;
+ }
  let last=performance.now();renderer.setAnimationLoop(t=>{
    let dt=Math.min(.08,(t-last)/1000);last=t;if(document.hidden)return;
    if(sim)sim.tick(dt);else{stage.props.uClock.value=t*.001;ctl.update();mixers.forEach(m=>m.update(dt));render()}

@@ -299,9 +299,9 @@ export function play(ctx){
           eye.copy(E.cabPose(R.drive?-.182:-1.152,R.drive?.401:-.342,R.drive?1.193:1.141));
           at.copy(eye).addScaledVector(forward,6.19);at.y+=R.drive?-.256:-.084;fov=71
        }else{
-          const fwd=heading(s.look);eye.copy(I.cab.position).addScaledVector(fwd,-6.737).addScaledVector(right,1.147);eye.y+=2.728;
-          at.copy(I.cab.position).addScaledVector(fwd,4.046);at.y+=1.011+clamp(s.pitch,-.288,.38)*4;
-          fov=55.64+Math.abs(R.speed)*.473
+          const fwd=heading(s.look);eye.copy(I.cab.position).addScaledVector(fwd,-6.93);eye.y+=1.872+Math.max(0,-s.pitch-.154)*3.69;
+          at.copy(I.cab.position).addScaledVector(fwd,4.046);at.y+=1.743+clamp(s.pitch,-.288,.58)*5.17;
+          fov=46.4+Math.min(3.8,Math.abs(R.speed)*.133)
        }
     }else if(s.seat&&!s.seat.travel&&!fp&&s.seat.seat.node==='Chair_Work'){
        const side=clamp(Math.sin(s.look-A),-.87,.87);
