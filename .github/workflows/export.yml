@@ -683,7 +683,18 @@ jobs:
   atlas:
     if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'atlas'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        sector:
+          - {id: core, sheets: '11-SW-8B 11-SW-9A'}
+          - {id: business, sheets: '11-SW-8D'}
+          - {id: south, sheets: '11-SW-9C 11-SW-14A'}
+          - {id: east, sheets: '11-SW-9B 11-SW-9D 11-SW-14B'}
+          - {id: west, sheets: '11-SW-8A 11-SW-8C'}
+          - {id: ridge, sheets: '11-SW-13B 11-SW-13A'}
     defaults:
       run:
         working-directory: Central
@@ -703,10 +714,10 @@ jobs:
       - name: Convert the twelve overlapping GLTF0 sheets on the worker
         run: |
           python -m pip install -q numpy==2.2.6 scipy==1.15.3
-          python -u cloud/atlas.py
+          python -u cloud/atlas.py ${{ matrix.sector.sheets }}
       - uses: actions/upload-artifact@v4
         with:
-          name: district-survey
+          name: district-survey-${{ matrix.sector.id }}
           path: Central/atlas/
           if-no-files-found: error
           compression-level: 0
