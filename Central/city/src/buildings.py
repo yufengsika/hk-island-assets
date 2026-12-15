@@ -275,7 +275,9 @@ def build_all():
         if g.geom_type not in ('Polygon','MultiPolygon'):
             g=S.union_all(list(parts(g)))
             if g.is_empty:continue
-        if b['key']=='J1':
+        if gid=='3467216382':
+            stats['Upper gallery and public arcade in roads']+=1
+        elif b['key']=='J1':
             jardine(details,b,meta);stats['Round window tower']+=1
         elif gid in lookup():
             survey_mesh(world,b,meta);stats['Survey geometry']+=1

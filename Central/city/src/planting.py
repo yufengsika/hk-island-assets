@@ -129,5 +129,13 @@ def run():
             shade_tree(m,x,y,.692,u(5.15,6.12),2.253,True)
             hedge(m,x,y,3.9,1.64,.685,.481,True,True)
             m.done()
+    for i,(x,y,z,h,r,kind) in enumerate(pts.get('canopy',[])):
+        m=w.mesh('Harbour • '+kind+' %03d'%i,G,(x,y,z))
+        (palm if kind=='palm' else shade_tree)(m,0.,0.,0.,h,r,kind=='palm')
+        m.done()
+    for i,(x,y,dx,dy,z,h,rot,flowers) in enumerate(pts.get('shrub',[])):
+        m=w.mesh('Roadside shrub %03d'%i,G,(x,y,z),rot)
+        hedge(m,0.,0.,dx,dy,0.,h,False,flowers)
+        m.done()
     w.write()
 if __name__=='__main__':run()

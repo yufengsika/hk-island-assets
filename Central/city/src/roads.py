@@ -184,6 +184,8 @@ def build():
             if len(m.v)>75000:m.chunksubmit()
         m.done()
     waterfront(world);junction(world)
+    from quays import dress
+    dress(world,geo)
     (OUT/'coast.json').write_text(json.dumps(read('coast'),separators=(',',':')))
     (OUT/'roads.json').write_text(json.dumps(geo,ensure_ascii=False,separators=(',',':')))
     print('Spatial paths',len(geo),len(jobs),flush=True)
