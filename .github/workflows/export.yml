@@ -874,7 +874,7 @@ jobs:
           npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12
           node_modules/.bin/esbuild cloud/walkways.js --bundle --platform=node --outfile=walkways.cjs
           node_modules/.bin/esbuild cloud/check-interiors.js --bundle --platform=node --outfile=indoor-check.cjs
-          node indoor-check.cjs
+          COUNT_AREA=${{ inputs.source == '1' && 'yes' || 'no' }} node indoor-check.cjs
           node walkways.cjs
       - name: Sweep the assembled scene at shoulder, head and foot height
         if: always()

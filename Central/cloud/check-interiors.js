@@ -1,3 +1,4 @@
+import {measure} from './measure.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -17,6 +18,7 @@ for(let k of ['roads','island']){
 }
 const s={items:{},zones,ticket:{gate:0},region:'street',lift:{h:1,doors:1},deck:1,lobby:1};
 const w=domain(s),mesh=s.surfaces;
+if(process.env.COUNT_AREA==='yes')measure(s,w);
 const unit=n=>Math.round(n*1000)/1000;
 let sum={paths:0,directions:0,samples:0,steps:0,stops:0,entries:0,gaps:0};
 const report={sum,failures:[],groups:{}};
