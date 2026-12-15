@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np, bpy, math, json
 from mathutils import Vector
-import assembly
+import assembly, finishes, lights
 ROOT=Path(__file__).resolve().parents[1]
 def lin(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
 def material(key,recipe):
@@ -19,6 +19,7 @@ def material(key,recipe):
         p.inputs['IOR'].default_value=1.48
     if emit:
         p.inputs['Emission Color'].default_value=color;p.inputs['Emission Strength'].default_value=3*emit
+    finishes.surface(a.node_tree,p,key,color,metal,rough,alpha,emit)
     return a
 def mesh(name,parts,materials,collection):
     coords=[];triangles=[];m_ids=[];mats=[];n=0
@@ -42,6 +43,8 @@ def mesh(name,parts,materials,collection):
     me.polygons.add(n)
     me.polygons.foreach_set('loop_start',np.arange(0,3*n,3,dtype=np.int32))
     me.polygons.foreach_set('material_index',np.concatenate(m_ids))
+    if name in ('MAP.03.Horizon.Terrarium','MAP.00.Terrain.ridge'):
+        me.polygons.foreach_set('use_smooth',np.ones(n,dtype=bool))
     me.update(calc_edges=True)
     obj=bpy.data.objects.new(name,me)
     obj.location=pivot;obj['part_id']=name;collection.objects.link(obj)
@@ -59,8 +62,11 @@ def environment(sc,lighting):
     e=ramp.color_ramp.elements;e[0].color=(.97,1.14,1.26,1);e[1].color=(.13,.32,.63,1)
     e.new(.24).color=(.37,.68,1.15,1)
     links.new(invert.outputs[0],ramp.inputs[0]);links.new(ramp.outputs[0],bg.inputs['Color'])
-    bg.inputs['Strength'].default_value=.69
-    d=bpy.data.lights.new('15h42 · soft sun','SUN');d.energy=4.15;d.angle=math.radians(2.05);d.color=(1.,.86,.69)
+    tex.location=(-1334,286);vec.location=(-1048,350);invert.location=(-795,342);ramp.location=(-538,352)
+    bg.location=(93,22);nodes.get('World Output').location=(386,22)
+    finishes.cloud_layer(sky.node_tree,tex.outputs['Normal'],ramp.outputs[0],bg)
+    bg.inputs['Strength'].default_value=.612
+    d=bpy.data.lights.new('15h42 · soft sun','SUN');d.energy=4.36;d.angle=math.radians(2.05);d.color=(1.,.86,.69)
     sun=bpy.data.objects.new('15h42 · soft sun',d);lighting.objects.link(sun)
     sun.location=(-720,-450,900)
     sun.rotation_euler=Vector((.59,.51,-.86)).to_track_quat('-Z','Y').to_euler()
@@ -78,17 +84,18 @@ def native(s):
         prefix='.'.join(name.split('.')[:2])
         if parts:mesh(name,parts,mtl,col(prefix))
     for name,eye,target,lens in s.cameras:
-        c=bpy.data.cameras.new(name);c.lens=lens;c.sensor_width=36;c.clip_start=.08;c.clip_end=18000
+        c=bpy.data.cameras.new(name);c.lens=lens;c.sensor_width=36;c.clip_start=.08;c.clip_end=39500
         o=bpy.data.objects.new(name,c);o.location=eye
         o.rotation_euler=(Vector(target)-Vector(eye)).to_track_quat('-Z','Y').to_euler()
         o['target_m']=list(target);c.display_size=1.2;col('Cameras · 2077').objects.link(o);cams[name]=o
     sc.camera=cams['01.WK09_South']
     environment(sc,col('Sky & sun'))
+    lights.practicals(sc,col('Physical lighting · 2077'))
     sc.render.resolution_percentage=100;sc.render.resolution_x=1536;sc.render.resolution_y=864
     sc.render.engine='CYCLES';sc.cycles.device='CPU'
     sc.cycles.samples=4;sc.cycles.use_denoising=True;sc.cycles.max_bounces=3
     sc.cycles.diffuse_bounces=1;sc.cycles.glossy_bounces=2;sc.cycles.transparent_max_bounces=8
-    sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.46
+    sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.325
     try:sc.view_settings.look='AgX - Medium High Contrast'
     except TypeError:pass
     sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=94
@@ -99,8 +106,46 @@ def proof(sc,cams,name,basename,path):
     sc.camera=cams[name];sc.render.filepath=str(path/(basename+'_v2.0.jpg'))
     print('PROOF',name,sc.render.filepath,flush=True)
     bpy.ops.render.render(write_still=True)
+def setup_ui(sc):
+    sc.camera.data.clip_end=39500.
+    sc.render.filepath='//Images/HK2077_'
+    sc.render.resolution_x=3840;sc.render.resolution_y=2160
+    sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
+    sc.cycles.samples=128;sc.cycles.max_bounces=6;sc.cycles.diffuse_bounces=3;sc.cycles.glossy_bounces=3
+    sc.cycles.use_adaptive_sampling=True;sc.cycles.adaptive_threshold=.016
+    sc.cycles.transparent_max_bounces=12
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type=='VIEW_3D':
+                sp=area.spaces.active
+                sp.clip_start=.09;sp.clip_end=43000
+                sp.overlay.show_overlays=False
+                sp.shading.type='SOLID';sp.shading.color_type='MATERIAL'
+                sp.shading.show_cavity=True;sp.shading.cavity_type='WORLD'
+                sp.shading.show_object_outline=False
+                rg=sp.region_3d
+                if rg:
+                    rg.view_distance=1375
+                    rg.view_location=(398.,2256.,383.)
+                    rg.view_rotation=sc.camera.rotation_euler.to_quaternion()
+                    rg.view_perspective='PERSP'
+    bpy.context.view_layer.update()
+def save(sc,file):
+    setup_ui(sc)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(file),compress=True,check_existing=False)
+    print('NATIVE',file.name,file.stat().st_size,'bytes',flush=True)
+def fast(sc,width=1536,spp=5):
+    sc.render.resolution_x=width;sc.render.resolution_y=width*9//16
+    sc.cycles.samples=spp;sc.cycles.use_denoising=True;sc.cycles.max_bounces=3
+    sc.cycles.diffuse_bounces=1;sc.cycles.glossy_bounces=2;sc.cycles.transparent_max_bounces=8
+    sc.render.image_settings.file_format='JPEG';sc.render.image_settings.quality=95
 if __name__=='__main__':
+    import probe
     s=assembly.create()
     sc,cams=native(s)
-    for key,basename in [('01.WK09_South','HK2077_01_Massing'),('03.Harbour_Airport','HK2077_03_Airport'),('05.Shelley.06','HK2077_05_Gondola'),('01.WK09_Exchange','HK2077_01_Exchange')]:
-        proof(sc,cams,key,basename,ROOT/'Studies'/'Pass01')
+    report=probe.inspect(sc,cams)
+    save(sc,ROOT/'HK2077_Study_v2.0.blend')
+    fast(sc,1440,5)
+    for key,basename in [('01.WK09_South','01_Massing'),('03.Harbour_Airport','03_Airport'),('05.Shelley.06','05_Gondola'),('06.Statue_Square.Lightwell','06_Atrium'),('04.Exchange.EX32','04_Entry'),('08.Central_Pier_7','08_Pier'),('10.B9_Observation','10_Bore')]:
+        proof(sc,cams,key,'HK2077_'+basename,ROOT/'Studies'/'Pass02')

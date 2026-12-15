@@ -70,4 +70,30 @@ jobs:
           python -u prepare.py
       - name: Assemble centreline-aligned geometry
         working-directory: HK2077/src
-        run: python -u probe.py
+        run: python -u native.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2077-pass02
+          path: HK2077/Studies/Pass02/*.jpg
+          if-no-files-found: error
+          retention-days: 2
+  proofs:
+    name: Save phase two views to 2077
+    if: github.ref == 'refs/heads/2077'
+    needs: model
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: 2077-pass02
+          path: HK2077/Studies/Pass02
+      - name: Commit only the branch's model views
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HK2077/Studies/Pass02/HK2077_*_v2.0.jpg
+          git commit -m "2077 v2.0 · Second survey and spatial proof views from the city model"
+          git push origin HEAD:refs/heads/2077

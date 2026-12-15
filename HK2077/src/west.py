@@ -425,7 +425,32 @@ def shops(s,tag,x0,x1,y,z0,count,nstories=2,depth=22):
             if i==count: continue
             mat=['wk_warm','wk_hotel','wk_warm3','wk_warm2','wk_warm'][i%5]
             B((X+bay/2,y+min(depth-1.56,5.94),z+3.1),(bay-.69,.24,5.3),mat)
-            B((X+bay/2,y+.32,z+3.24),(bay-.64,.083,5.21),'wk_shop')
+            if levelno:
+                B((X+bay/2,y+.32,z+3.24),(bay-.64,.083,5.21),'wk_shop')
+            else:
+                # Keep real clear openings between the two mullions on the public level.
+                # The leaves slide into the side bays. Only the transom spans the door.
+                mid=X+bay*.5
+                jamb=.113*bay
+                outer=.5*bay-.32
+                for side in (-1,1):
+                    B((mid+side*(outer+jamb)/2,y+.32,z+3.24),(outer-jamb,.083,5.21),'wk_shop')
+                    B((mid+side*(jamb+.156),y+.09,z+1.91),(.053,.097,.74),'wk_cable')
+                B((mid,y+.32,z+4.975),(2*jamb,.083,1.74),'wk_shop')
+                B((mid,y+.201,z+4.085),(2*jamb+.11,.164,.112),'wk_frame')
+                # Lower entrance stairs terminate flush with the 0.56 m plinth.
+                # Their front edge is 2.70 m from the glazing datum.
+                stair_w=2*jamb+1.14
+                for step in range(4):
+                    rise=(step+1)*.14
+                    front=y-2.7+step*.30
+                    B((mid,front+.15,z+rise/2),(stair_w,.3,rise),'wk_tiles')
+                    B((mid,front+.04,z+rise+.002),(stair_w-.1,.047,.004),'wk_paper')
+                for side in (-1,1):
+                    xx=mid+side*(stair_w/2-.087)
+                    s.beam((xx,y-2.70,z+.91),(xx,y-1.50,z+1.47),.062,.067,'wk_rail')
+                    for e in (0,1):
+                        B((xx,y-2.69+e*1.18,z+.51+e*.50),(.068,.068,.921),'wk_anod')
             B((X+.21,y+2.83,z+3.1),(.36,5.57,5.32),'wk_umber')
             B((X+bay/2,y+2.66,z+4.73),(.78*bay,.176,.087),'wk_low')
             B((X+bay/2,y+2.71,z+1.12),(bay*.66,.91,1.14),'wk_blindC')
@@ -434,7 +459,6 @@ def shops(s,tag,x0,x1,y,z0,count,nstories=2,depth=22):
                 B((X+bay*(.244+.229*m),y+2.81,z+2.04),(.17*bay,.58,.51),['wk_titan','wk_bronze','wk_ox'][(i+m)%3])
             for k in (0,1):
                 B((X+bay*(.387+.226*k),y+.201,z+2.32),(.098,.164,3.54),'wk_frame')
-                B((X+bay*(.482+.036*k),y+.09,z+1.91),(.053,.097,.74),'wk_cable')
             B((X+bay/2,y-.08,z+5.44),(bay-.43,1.3,1.23),['wk_ox','wk_rubine','wk_spand'][i%3])
             for letter_i in range(3+i%3):
                 B((X+bay*.5+(letter_i-(2+i%3)/2)*.72,y-.8,z+5.45),(.44,.13,.326),'wk_low' if levelno else 'wk_warm2')
@@ -754,13 +778,18 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
         fore=[section(*v) for v in [(-4.54,.38,1.07,1.39),(-4.27,.78,.89,1.56),(-3.94,1.08,.661,1.93),(-2.34,1.39,.51,2.63),(-1.33,1.43,.46,2.72),(-.81,1.43,.46,2.72)]]
         aft=[section(*v) for v in [(.81,1.43,.46,2.72),(1.87,1.36,.51,2.58),(2.73,1.11,.74,2.38),(3.47,.69,1.11,2.14),(4.29,.29,1.39,1.87)]]
         if hero:
+            # Higher middle ring over the open boarding bay. The door and
+            # headliner now meet the roof shell rather than crossing the aisle.
+            fore[-1]=section(-.81,1.43,.46,3.10)
+            aft[0]=section(.81,1.43,.46,3.10)
             s.loft(fore,colour)
             s.loft(aft,colour)
             # These two rings share an actual opening in the main fuselage.
             for k in (0,4,5,6,7):
                 s.face([fore[-1][k],aft[0][k],aft[0][(k+1)%8],fore[-1][(k+1)%8]],colour)
             s.group(name+'.Cabin')
-            B(P(0,0,.581),(1.62,2.88,.19),'wk_slate')
+            # A is parked at 280.028, the floor and boarding bridge finish at 280.720.
+            B(P(0,0,.597),(1.62,2.88,.19),'wk_slate')
             B(P(0,-1.25,1.46),(1.61,.19,1.79),'wk_graph')
             B(P(0,-1.13,1.86),(1.31,.14,.76),'wk_sky')
             B(P(0,-.67,.83),(1.48,.94,.38),'wk_frame')
@@ -768,19 +797,23 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
                 B(P(side*.381,-.66,1.08),(.67,.682,.186),'wk_sand')
                 B(P(side*.381,-.974,1.47),(.68,.172,.67),'wk_umber')
                 B(P(side*.381,-.961,1.94),(.47,.17,.29),'wk_umber')
-                B(P(side*.773,.08,1.53),(.089,2.31,1.77),'wk_baffle')
-                B(P(side*.778,1.357,1.59),(.079,.16,1.83),'wk_rail')
-                s.rod(P(side*.648,1.222,.76),P(side*.648,1.222,2.46),.031,'wk_cable',n=7)
+                B(P(side*.773,.08,1.804),(.089,2.31,2.224),'wk_baffle')
+                B(P(side*.778,1.357,1.804),(.079,.16,2.224),'wk_rail')
+                s.rod(P(side*.648,1.222,.693),P(side*.648,1.222,2.893),.031,'wk_cable',n=7)
                 B(P(side*.617,1.29,1.57),(.051,.08,.28),'wk_caution')
-            B(P(0,.11,2.49),(1.61,2.48,.134),'wk_frame')
-            B(P(0,.37,2.41),(.94,.17,.049),'wk_cream')
+            B(P(0,.11,2.946),(1.61,2.55,.126),'wk_frame')
+            B(P(0,.37,2.864),(.94,.17,.046),'wk_cream')
             s.group(name+'.Shell')
         else:
             s.loft(fore+aft,colour)
         # Contrasting belly and separate cockpit shell with raked windshield.
-        s.loft([section(*v) for v in [(-4.42,.53,1.02,1.23),(-3.19,1.141,.55,.94),(-1.66,1.22,.378,.712),(1.72,1.22,.38,.706),(3.1,.902,.82,1.18),(3.89,.521,1.29,1.58)]],'wk_pearl')
+        s.loft([section(*v) for v in [(-4.42,.53,1.02,1.23),(-3.19,1.141,.55,.94),(-1.66,1.22,.378,.648),(1.72,1.22,.38,.648),(3.1,.902,.82,1.18),(3.89,.521,1.29,1.58)]],'wk_pearl')
         s.loft([section(*v) for v in [(-4.17,.815,1.47,1.83),(-3.13,1.28,1.51,2.36),(-2.05,1.45,1.45,2.76),(-1.77,1.43,1.44,2.79)]],'wk_glassC')
-        s.loft([section(*v) for v in [(-2.31,1.04,2.46,2.72),(-1.49,1.28,2.37,2.88),(1.91,1.12,2.36,2.78),(3.2,.75,2.03,2.35)]],'wk_pearl')
+        roof=[(-2.31,1.04,2.46,2.72),(-1.49,1.28,2.37,2.88)]
+        if hero:
+            roof.extend([(-.89,1.41,2.972,3.21),(.89,1.41,2.972,3.21)])
+        roof.extend([(1.91,1.12,2.36,2.78),(3.2,.75,2.03,2.35)])
+        s.loft([section(*v) for v in roof],'wk_pearl')
         for i in (-1,1):
             for j in range(3):
                 if hero and i==1 and j==1:continue
@@ -795,8 +828,8 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
             else:
                 for q in (-1.28,1.28):
                     B(P(q,i*1.394,1.18),(.991,.14,.095),'wk_low')
-                B(P(0,1.366,2.49),(1.83,.18,.139),'wk_anod')
-                B(P(0,1.451,2.46),(1.64,.107,.044),'wk_low')
+                B(P(0,1.366,2.926),(1.83,.18,.139),'wk_anod')
+                B(P(0,1.451,2.842),(1.64,.107,.044),'wk_low')
             s.beam(P(-4.04,.93*i,1.01),P(-2.02,1.45*i,.9),.077,.091,'wk_rail')
             s.beam(P(-4.17,.72*i,1.39),P(-3.76,1.09*i,1.49),.106,.14,'wk_cream')
             s.beam(P(-3.96,.73*i,1.85),P(-2.04,1.09*i,2.67),.093,.082,'wk_pearl')
@@ -813,10 +846,11 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
             B(P(4.88,i*.88,3.81),(.36,.21,.13),'wk_tail')
             for k in range(6):
                 B(P(1.74+k*.156,.826*i,2.61-.067*k),(.082,.27,.13),'wk_graph')
-        B(P(0,0,2.94),(.43,1.16,.19),'wk_cream')
-        B(P(-.014,.586,2.94),(.31,.037,.127),'wk_coral')
+        beacon=3.299 if hero else 2.94
+        B(P(0,0,beacon),(.43,1.16,.19),'wk_cream')
+        B(P(-.014,.586,beacon),(.31,.037,.127),'wk_coral')
         s.beam(P(-4.18,0,1.78),P(-1.95,0,2.78),.077,.061,'wk_rivet')
-        B(P(0,1.68,.634),(1.64,.53,.116),'wk_rail')
+        B(P(0,1.695,.634),(1.64,.51,.116),'wk_rail')
         B(P(-4.477,0,1.236),(.161,.649,.113),'wk_anod')
         B(P(-4.534,0,1.234),(.065,.316,.076),'wk_cream')
         s.group(name+'.LandingGear')
@@ -1367,15 +1401,24 @@ def station_parts(s):
     B=s.box
     s.group('WK.01.P09.Stairs')
     for x in (435,531):
+        # 15 equal risers from the terrace at 328.500 to the platform at 331.015.
+        # The sloping run ends at y=2310.90. The slab starts at y=2311.20.
+        start=2306.10
+        run=.32
+        finish=start+15*run
+        platform=2335.-15.3-17./2
         for i in range(15):
             z=328.5+(i+1)*2.515/15
-            B((x,2306.28+i*.318,(328.45+z)/2),(9.47,.328,z-328.45),'wk_tiles')
-            B((x,2306.12+i*.318,z+.008),(9.46,.042,.019),'wk_paper')
+            tread=start+i*run
+            B((x,tread+run*.5,(328.5+z)/2),(9.47,run,z-328.5),'wk_tiles')
+            B((x,tread+.038,z+.002),(9.46,.043,.004),'wk_paper')
+        B((x,(finish+platform)/2,329.7575),(9.47,platform-finish,2.515),'wk_tiles')
         for j in (-1,0,1):
             xx=x+j*4.61
-            s.beam((xx,2306.15,329.62),(xx,2311.01,332.13),.093,.09,'wk_rail')
+            s.beam((xx,start,329.61),(xx,finish,332.125),.093,.09,'wk_rail')
+            s.beam((xx,finish,332.125),(xx,platform+.23,332.125),.093,.09,'wk_rail')
             for k in range(4):
-                B((xx,2306.3+k*1.54,329.16+k*.79),(.085,.085,.99),'wk_rail')
+                B((xx,start+.03+k*1.59,329.065+k*2.515/3),(.085,.085,1.14),'wk_rail')
         B((x,2309,336.41),(13.2,6.9,.53),'wk_frame')
         B((x,2305.54,336.32),(13.25,.15,.21),'wk_neon')
         B((x,2310.39,335.62),(9.47,.38,1.19),'wk_jade')
@@ -1476,15 +1519,23 @@ def apron_parts(s):
     # Hero boarding stairs are deliberately placed between the rotor discs.
     s.group('WK.03.Apron.Boarding')
     for x,y in [(-123,2090),(-121,2125)]:
+        # Four 180 mm rises above the apron. The 300 mm goings terminate at
+        # +1.95 m, exactly where the fixed 510 mm threshold plate begins.
         for k in range(4):
-            B((x,y+2.92-k*.289,280.18+k*.166),(1.32,.31,.109),'wk_rivet')
-            B((x,y+3.05-k*.289,280.245+k*.166),(1.28,.032,.021),'wk_caution')
+            front=y+3.15-k*.30
+            tread=280.+.18*(k+1)
+            B((x,front-.15,tread-.039),(1.32,.30,.078),'wk_rivet')
+            B((x,front-.015,tread-.129),(1.32,.03,.102),'wk_anod')
+            B((x,front-.03,tread+.002),(1.28,.032,.004),'wk_caution')
         for j in (-1,1):
             xx=x+.651*j
-            s.beam((xx,y+3.11,280.05),(xx,y+1.81,280.73),.071,.092,'wk_anod')
-            s.beam((xx,y+3.11,280.93),(xx,y+1.81,281.61),.052,.052,'wk_rail')
+            s.beam((xx,y+3.15,280.045),(xx,y+1.95,280.664),.078,.116,'wk_anod')
+            B((xx,y+3.145,280.039),(.14,.16,.078),'wk_rubber')
+            B((xx,y+1.954,280.602),(.123,.185,.128),'wk_frame')
+            s.beam((xx,y+3.15,280.98),(xx,y+1.95,281.70),.052,.052,'wk_rail')
+            s.beam((xx,y+1.95,281.70),(xx,y+1.36,281.70),.052,.052,'wk_rail')
             for k in (0,1):
-                B((xx,y+3.11-k*1.3,280.49+k*.68),(.048,.049,.88),'wk_rail')
+                B((xx,y+3.15-k*1.2,280.49+k*.72),(.048,.049,.98),'wk_rail')
         # A ground power trolley and two tow loops beside the boarding bridge.
         B((x+8,y-5.71,280.61),(2.55,1.36,.78),'wk_caution')
         B((x+8,y-5.71,281),(2.42,1.39,.13),'wk_frame')

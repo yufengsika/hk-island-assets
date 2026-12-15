@@ -291,7 +291,7 @@ def _arcade(f, width, count, z, h, gates=()):
             f.loft([[(u,y,w) for u,w in (a,(a[0],z+h),(b[0],z+h),b)]
                     for y in (-.29,.29)],IV)
         if i in gates:
-            f.box(x,0,z+.013,bay-.64,.36,.026,AL)
+            # The two street openings share the new sloping structural sill.
             f.box(x,0,z+h-.33,2.11,.72,.29,JA)
         else:
             f.box(x,0,z+.287,bay-.48,.16,.572,JA)
@@ -300,9 +300,61 @@ def _arcade(f, width, count, z, h, gates=()):
     f.box(0,0,z+h+.055,width+.68,.93,.18,JA)
 
 
+def _shore_link(f,width,ys,exit_z,piles,wall):
+    """Fixed, pile-supported threshold from the 4.1 mPD street over the quay.
+
+    f is centred on the walkway with +Y seaward. The central steel plate
+    clears the existing 4.308 mPD cap. Rubber bearings follow the surveyed
+    angle of the seawall, independently of the direction of travel.
+    """
+    start,crest,lip,end=ys
+    half=width*.5
+    street,high=4.112,4.430
+    def section(y,lo,hi):
+        return [(-half,y,lo),(half,y,lo),(half,y,hi),(-half,y,hi)]
+    # A wedge on grade, a thin bridge over the existing quay, and an apron
+    # pitching down to the hinge. No new retaining wall or duplicated land.
+    f.loft([section(start,4.1,street),section(crest,4.1,high)],'concrete')
+    f.loft([section(crest,4.328,high),section(lip,4.328,high)],TI)
+    f.loft([section(lip,4.328,high),section(end,exit_z-.102,exit_z)],AL)
+    for a,b in zip(wall,wall[1:]):
+        f.beam((*a,4.318),(*b,4.318),.54,.020,'rubber')
+    def level(y):
+        return high+(exit_z-high)*(y-lip)/(end-lip)
+    # The underside of the launch apron follows the slope onto a full-depth
+    # crosshead. Piles sit wholly outside the retained seawall.
+    support=end-.76
+    f.loft([section(y,3.365,level(y)-.102) for y in (support-.32,support+.32)],
+           'concrete')
+    for x in piles:
+        f.pole(x,support,-36.2,3.08,.359,'concrete',10)
+        f.pole(x,support,-.69,1.56,.401,JA,10)
+        f.pole(x,support,3.055,3.365,.435,TI,12)
+        f.box(x,support,3.298,.937,.731,.134,'steel')
+    route=[(start,street),(crest,high),(lip,high),(end,exit_z)]
+    for sign in (-1,1):
+        x=sign*(half-.151)
+        for (y,z),(v,w) in zip(route,route[1:]):
+            f.beam((x,y,z+.057),(x,v,w+.057),.212,.114,JA)
+            for h in (.568,1.109):
+                f.rod((x,y,z+h),(x,v,w+h),.045,AL)
+            for t in (0.,.5):
+                f.pole(x,y+(v-y)*t,z+(w-z)*t,z+(w-z)*t+1.108,.046,TI)
+            # Contrasting side strips leave the centre of both lanes clear.
+            sx=x-sign*.312
+            f.beam((sx,y,z+.008),(sx,v,w+.008),.096,.015,CR)
+        f.pole(x,end,exit_z,exit_z+1.109,.046,TI)
+        f.box(x,crest,high+.847,.116,.18,.164,LT2)
+
+
 def _pier(p):
     p.g('08.P7.01_Foundation')
-    p.box(0,0,3.68,28.07,77.91,.84,'concrete')
+    # Retain the measured 28.07 x 77.91 footprint. Replace only the centre
+    # of its southernmost 2.85 m with the sloping stone sill of the portal.
+    south,north,join,half=-38.955,38.955,-36.105,6.28
+    p.box(0,(north+join)*.5,3.68,28.07,north-join,.84,'concrete')
+    for sign in (-1,1):
+        p.box(sign*(14.035+half)*.5,(south+join)*.5,3.68,14.035-half,join-south,.84,'concrete')
     for i in range(11):
         y=(i-5)*7.48
         p.box(0,y,2.91,27.48,1.34,.72,CO)
@@ -315,6 +367,32 @@ def _pier(p):
         for y in (-32,-16,0,16,32):
             p.pole(side*14.8,y,-36.2,4.4,.475,'wood')
             p.pole(side*14.8,y,3.82,4.51,.50,IV)
+    p.g('08.P7.01b_Quay_approach')
+    # Transform of the 167.226,184.697 to 208.126,167.983 quay segment
+    # into the local pier axes. The two portal edges meet the wall obliquely.
+    bearings=[(x,-42.37781453-.126822*x) for x in (-6.04,6.04)]
+    crest_end=-40.535
+    sill=4.43+(4.10-4.43)*(south-crest_end)/(join-crest_end)
+    _shore_link(p,half*2,(-48.76,-44.255,crest_end,south),sill,
+                (-5.03,-1.82,1.82,5.03),bearings)
+    p.loft([[(-half,y,3.26),(half,y,3.26),(half,y,z),(-half,y,z)]
+            for y,z in ((south,sill),(join,4.1))],'concrete')
+    for sign in (-1,1):
+        # Recessed shoe plates and threshold edge markers on each side of
+        # the centre post. Their crowns follow the ramp, avoiding a high lip.
+        x=sign*3.286
+        y=-37.98
+        def sill_plate(u,v,w,d,h,mat):
+            rows=[]
+            for t in (v-d*.5,v+d*.5):
+                z=4.1+(sill-4.1)*(join-t)/(join-south)
+                rows.append([(u-w*.5,t,z-.004),(u+w*.5,t,z-.004),
+                             (u+w*.5,t,z+h),(u-w*.5,t,z+h)])
+            p.loft(rows,mat)
+        sill_plate(x,y,5.762,.217,.014,AL)
+        sill_plate(x,y-.146,5.762,.058,.012,CR)
+        for j in range(8):
+            sill_plate(x+(j-3.5)*.662,y-.31,.46,.114,.009,TI)
     p.g('08.P7.02_Arcades')
     for side in (-1,1):
         for z,h in ((4.10,4.02),(8.36,4.39)):
@@ -522,8 +600,15 @@ def _gangway(f, a, b, width, covered=False):
     for j in (0,1):
         t=length*j
         k=dz*j
-        g.rod((t,-width*.59,k-.41),(t,width*.59,k-.41),.43,CO,12)
-        g.box(t,0,k+.021,.48,width,.05,CR)
+        if not covered:
+            g.rod((t,-width*.59,k-.41),(t,width*.59,k-.41),.43,CO,12)
+            g.box(t,0,k+.021,.48,width,.05,CR)
+            continue
+        g.rod((t,-width*.59,k-.438),(t,width*.59,k-.438),.43,CO,12)
+        # Feathered cover at the pin allows a continuous footpath at both ends.
+        g.loft([[(t+dx,v,k+dz) for dx,dz in
+                 ((-.31,-.024),(.31,-.024),(.31,.006),(.11,.019),
+                  (-.11,.019),(-.31,.006))] for v in (-width*.5,width*.5)],CR)
     for sign in (-1,1):
         e=sign*(width/2-.09)
         g.rail((0,e,0),(length,e,dz),IV,2.5,1.23,True)
@@ -901,9 +986,24 @@ def _market(f):
             (-36,15,41,42,'Diner_C')]
     for x,y,w,d,name in blocks:
         _pontoon(f.child(x,y),w,d,name)
+    # Both former start points were inside the mainland and the quay capping
+    # crossed the deck. Put the articulation outboard of the existing wall.
+    for name,x,y,d in (('West',-90,-209.69847848,-88.795),
+                       ('East',29,-241.25241424,-81.295)):
+        f.g('09.Pontoon.'+name+'_abutment')
+        g=f.child(x,y)
+        slope1=-53.857/203.112
+        slope2=-44.822/161.411
+        wall=[(-3.036,-3.036*slope1)]
+        if name=='East':
+            # The real shoreline turns at easting -1190.681.
+            wall.extend([(.319,.319*slope1),(3.036,.319*slope1+2.717*slope2)])
+        else:
+            wall.append((3.036,3.036*slope1))
+        _shore_link(g,6.44,(-6.37,-1.97,1.97,5.60),4.275,(-2.02,2.02),wall)
+        f.g('09.Pontoon.'+name+'_gangway')
+        _gangway(f,(x,y+5.60,4.275),(x,d,3.12),6.0,True)
     f.g('09.Pontoon.Articulated_links')
-    for a,b,c,d in [(-90,-212,-90,-88.8),(29,-243.8,29,-81.25)]:
-        _gangway(f,(a,b,4.1),(c,d,3.12),6.0,True)
     for a,b,c,d in [(-68,-56,-56,-56),(-15.77,-39,-5.26,-39),
                   (-36,-18.61,-36,-5.43),(-16.21,21,-5.29,25),
                   (17,4.92,17,20.16),(51.21,-28,62.74,-28),
