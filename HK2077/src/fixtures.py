@@ -73,4 +73,11 @@ def build(s):
             strip('01.Elements_Atrium',(x,2027.174,z-.921),6.387,4.194,681.,sun,math.pi/2,drop=.4)
     for x,y in [(121.99,2036.27),(83.364,2011.26),(98.68,2037.),(118.75,2007.357)]:
         strip('01.ICC_Desk',(x,y,40.26),5.13,5.27,1891.,ivory,.741,drop=2.5)
+    for i,y in enumerate((2119.43,2126.48,2131.14)):
+        strip('01.SouthKeel',(504.795,y,10.12),8.455,3.39,582.,sun,show=False)
+    strip('01.ExpressUpper',(504.795,2142.61,335.27),7.173,2.453,645.,ivory,show=False)
+    for i,y in enumerate([817.27,826.52,833.62]):
+        strip('09.Arrivals',(-1204.,y,7.713),7.747,3.078,596.,sun,show=False)
+        strip('09.Mezzanine',(-1201.71,y,12.844),7.492,3.274,499.,ivory,show=False)
+        strip('09.Dining',(-1135.75,y,6.537),5.38,3.179,290.,ivory,show=False)
     print('LIGHTING',len(s.rooms),'ceiling and service circuits',flush=True)

@@ -11,9 +11,10 @@ class City:
         self.deps=bpy.context.evaluated_depsgraph_get()
         self.objects=[ob.evaluated_get(self.deps) for ob in bpy.context.scene.objects if ob.type=='MESH']
         assert all(ob['part_id'] for ob in self.objects)
-        assert all(max(abs(q) for q in ob.rotation_euler)<.0001 and all(abs(k-1)<1e-6 for k in ob.scale) for ob in self.objects)
+        assert all(max(ob.scale)-min(ob.scale)<1e-6 and ob.scale[0]>.01 for ob in self.objects)
         self.origin=[ob.location.copy() for ob in self.objects]
-        a=np.asarray([list(ob.bound_box) for ob in self.objects])+np.asarray(self.origin)[:,None,:]
+        self.inv=[ob.matrix_world.to_3x3().inverted_safe() for ob in self.objects]
+        a=np.asarray([[tuple(ob.matrix_world@Vector(p)) for p in ob.bound_box] for ob in self.objects])
         self.lo=a.min(axis=1)-.005
         self.hi=a.max(axis=1)+.005
         self.tests=0
@@ -34,12 +35,16 @@ class City:
         for ix in opts[np.argsort(t0[opts])]:
             if t0[ix]>limit:break
             ob=self.objects[ix];offset=self.origin[ix]
+            world_to_object=self.inv[ix]
+            origin=world_to_object@(a-offset)
+            direction=(world_to_object@u).normalized()
+            scale=ob.scale[0]
             at=.001
             for repeat in range(30 if multiple else 1):
                 if limit-at<.00001:break
-                ok,p,n,i=ob.ray_cast(a-offset+at*u,u,distance=limit-at,depsgraph=self.deps)
+                ok,p,n,i=ob.ray_cast(origin+(at/scale)*direction,direction,distance=(limit-at)/scale,depsgraph=self.deps)
                 if not ok:break
-                w=p+offset;dd=(w-a).length
+                w=ob.matrix_world@p;dd=(w-a).length
                 mat=ob.data.materials[ob.data.polygons[i].material_index].name
                 hits.append((round(dd,5),ob['part_id'],mat,rnd(w)))
                 if not multiple:

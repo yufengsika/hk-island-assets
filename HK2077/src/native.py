@@ -90,7 +90,18 @@ def native(s):
     mtl={key:material(key,value) for key,value in s.mats.items()}
     for name,parts in s.groups.items():
         prefix='.'.join(name.split('.')[:2])
-        if parts:mesh(name,parts,mtl,col(prefix))
+        if not parts:continue
+        ob=mesh(name,parts,mtl,col(prefix))
+        if ob is None:continue
+        if name in s.instances:
+            pivot=ob.location.copy()
+            for i,(label,base,yaw,scale) in enumerate(s.instances[name]):
+                o=ob if not i else bpy.data.objects.new(label,ob.data)
+                if i:col(prefix).objects.link(o)
+                o.name=label;o['part_id']=label;o['prototype']=name
+                o.scale=(scale,)*3
+                o.rotation_euler[2]=yaw
+                o.location=Vector(base)+o.rotation_euler.to_matrix()@(scale*pivot)
     for name,eye,target,lens in s.cameras:
         c=bpy.data.cameras.new(name);c.lens=lens;c.sensor_width=36;c.clip_start=.08;c.clip_end=39500
         o=bpy.data.objects.new(name,c);o.location=eye

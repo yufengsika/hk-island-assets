@@ -851,28 +851,8 @@ def _crown(s,x,y,z,r,h,mat,rng):
 
 
 def _tree(s,x,y,scale,planter,rng,near):
-    height = rng.uniform(5.06,7.6)*scale
-    z = 5.0+height*.58
-    width = rng.uniform(.42,.6)*height
-    angle = rng.uniform(0,2*pi)
-    if planter:
-        s.box((x,y,5.19),(1.36,1.36,.364),'kw_joint')
-        s.box((x,y,5.376),(1.169,1.169,.024),'kw_soil')
-    p = (x+.17*cos(angle),y+.16*sin(angle),z-.63)
-    s.rod((x,y,5.013),p,height*.025,'kw_bark',n=5)
-    shade = rng.choice([0,0,1,1,2,5])
-    _crown(s,x,y,z+.92,.773*width,.316*height,'kw_leaf'+str(shade),rng)
-    for j in range(3 if near else 2):
-        a = angle+2*pi*j/(3 if near else 2)+rng.uniform(-.22,.22)
-        q = x+cos(a)*.49*width,y+sin(a)*.49*width,z+height*rng.uniform(.09,.24)
-        if near:
-            s.rod((x,y,z-1.24),q,.082*scale,'kw_bark',n=4)
-        _crown(s,*q,width*rng.uniform(.52,.76),height*rng.uniform(.21,.32),
-               'kw_leaf'+str(rng.choice([1,2,3,4,5])),rng)
-    if near:
-        _crown(s,x+.25,y-.28,z+height*.297,.49*width,.184*height,
-               'kw_leaf'+str(rng.choice([2,3,4])),rng)
-
+    from green import plant
+    plant(s,x,y,scale,planter,rng,near)
 
 class _Meter:
     """Conservative running face count without reading the exporter's batches."""
@@ -930,9 +910,10 @@ def build(s,g):
         nl += 1
     nt = 0
     for item in db.trees:
-        if s.tri > 261500:
-            break
         x,y = item[:2]
+        # The new South Keel lift owns the forecourt and the approach axis.
+        if (494.3<x<515.8 and 2125.5<y<2144.9) or (498.47<x<501.73 and 2110.<y<=2125.5):
+            continue
         area = 'Harbour' if y<1932 else 'Rail' if x>485 else 'Court' if y<2235 else 'North'
         s.group(PREFIX+'Trees.'+area)
         near = y < 2130 and x < 615

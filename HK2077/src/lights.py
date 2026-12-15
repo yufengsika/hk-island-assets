@@ -9,6 +9,10 @@ def practicals(sc,col,s):
         light.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
         col.objects.link(light)
         return light
+    for key,origin,target,size,power,rgb in getattr(s,'seabed_lights',[]):
+        lamp(key,origin,target,size,power,rgb)
+    for name,(x,y,z),size,power,rgb in getattr(s,'line09_lights',[]):
+        lamp(name,(x,y,z),(x,y,z-2),size,power,rgb)
     for key,(x,y,z),size,power,rgb,rotation in getattr(s,'rooms',[]):
         light=lamp(key,(x,y,z),(x,y,z-2),size,power,rgb)
         light.rotation_euler[2]=rotation

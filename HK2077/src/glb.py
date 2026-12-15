@@ -34,7 +34,7 @@ def clean(batch):
 class Writer:
     def __init__(self,s):
         self.buf=bytearray()
-        self.s=s;self.names={};self.blocks={};self.tally=dict(groups=0,vertices=0,triangles=0,primitives=0,cameras=0)
+        self.s=s;self.names={};self.blocks={};self.tally=dict(groups=0,vertices=0,triangles=0,primitives=0,cameras=0,unique_triangles=0,unique_meshes=0,instances=0)
         self.doc=dict(
           asset=dict(version='2.0',generator='HK2077 · v2.0 metric assembly',copyright='Original work · HK2077, survey by the Hong Kong SAR Government and relevant organisations. Roads and shoreline © OpenStreetMap contributors. See accompanying credits.'),
           scene=0,scenes=[dict(name='Victoria Harbour • 2077',nodes=[],extras=dict(crs='EPSG:2326',origin_m=[834450,816250,0],axes='east=+X, north=-Z, vertical=+Y (mPD)',static=True))],
@@ -81,10 +81,23 @@ class Writer:
         for k,t in slots:
             elem=inv[t].ravel().astype(inds)
             draws.append(dict(attributes=dict(POSITION=base),indices=self.accessor(elem,False),material=self.mat(k)))
-            self.tally['triangles']+=int(len(t))
+            self.tally['unique_triangles']+=int(len(t))
         mesh=self.push('meshes',dict(name=name,primitives=draws))
-        self.node('.'.join(name.split('.')[:2]),dict(name=name,mesh=mesh,translation=tup(pivot)))
-        self.tally['groups']+=1;self.tally['primitives']+=len(draws);self.tally['vertices']+=len(uniq)
+        section='.'.join(name.split('.')[:2])
+        count=sum(len(t) for _,t in slots)
+        if name in self.s.instances:
+            for label,basepos,yaw,scale in self.s.instances[name]:
+                vx,vy,vz=pivot
+                co,si=math.cos(yaw),math.sin(yaw)
+                at=np.array(basepos)+scale*np.array((vx*co-vy*si,vx*si+vy*co,vz))
+                self.node(section,dict(name=label,mesh=mesh,translation=tup(at),rotation=[0,math.sin(yaw/2),0,math.cos(yaw/2)],scale=[scale]*3))
+            n=len(self.s.instances[name]);self.tally['instances']+=n
+        else:
+            self.node(section,dict(name=name,mesh=mesh,translation=tup(pivot)))
+            n=1
+        self.tally['triangles']+=n*count
+        self.tally['unique_meshes']+=1
+        self.tally['groups']+=n;self.tally['primitives']+=len(draws);self.tally['vertices']+=len(uniq)
     def cameras(self):
         for name,eye,aim,focal in self.s.cameras:
             cam=self.push('cameras',dict(type='perspective',name=name,

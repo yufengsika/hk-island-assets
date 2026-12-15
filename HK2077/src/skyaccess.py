@@ -476,6 +476,12 @@ def _stairs(s):
             _bar(s,x,centre,z+.001,.025,2*half-.33,.003,'sx_groove')
 
 
+    # Carry tactile guides around the low guard end, leaving 1.60 m on the level.
+    for off in (-.095,.095):
+        route=[(471.16,2152.23+off),(469.56+off,2152.23+off),(469.56+off,2156.1-off),(471.16+off,2157.72-off),(471.16+off,2163.66)]
+        for (x,y),(u,v) in zip(route,route[1:]):
+            s.beam((x,y,Z+.017),(u,v,Z+.017),.079,.018,'sx_amber')
+
 def _crown(s):
     s.group(PREFIX+'Crown')
     for k in (-1,1):

@@ -39,6 +39,8 @@ class Batch:
 class Scene:
     def __init__(self):
         self.groups=OrderedDict();self.mats=OrderedDict();self.cameras=[]
+        # name -> [(unique label, base xyz, yaw around Z, uniform scale)]
+        self.instances=defaultdict(list)
         self.group('Context.Origin')
         for k,hexcol,me,r in [
             ('steel','48565f',.72,.39),('dark','22343c',.62,.38),('concrete','a8a399',.05,.79),

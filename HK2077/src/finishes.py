@@ -41,7 +41,21 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
     road=k=='city_tarmac'
     glass=alpha<.998 or (metal>.18 and rough<.295 and any(x in k for x in ('glass','hk0_','window','tint','blue','glacier','fabric','green','fab_','mirr','glaze','ice')))
     import skin
-    if k in skin.MOD and alpha>=.999 and emit<=0:
+    if k.startswith('canopy_'):
+        n=noise(t,pos,1.13,2.03,.56,-909,554,'Leaf cluster')
+        albedo=color_ramp(t,'Mature and spring leaves',n,[(.19,tuple(v*.67 for v in color[:3])),(.807,tuple(v*1.29 for v in color[:3]))],-617,620)
+        t.links.new(albedo,p.inputs['Base Color'])
+        # Optically thin leaves let a fraction of sky light through.
+        p.inputs['Coat Weight'].default_value=.093
+        p.inputs['Coat Roughness'].default_value=.296
+        back=make(t,'ShaderNodeBsdfTranslucent','Printed leaf backs',121,-644)
+        t.links.new(albedo,back.inputs[0])
+        m=make(t,'ShaderNodeMixShader','Thin broadleaf',571,-12)
+        m.inputs[0].default_value=.231
+        t.links.new(p.outputs[0],m.inputs[1]);t.links.new(back.outputs[0],m.inputs[2])
+        out=t.nodes.get('Material Output');out.location=(809,41)
+        t.links.new(m.outputs[0],out.inputs['Surface'])
+    elif k in skin.MOD and alpha>=.999 and emit<=0:
         skin.field(t,p,k,geo,color)
     elif sea:
         p.inputs['Metallic'].default_value=.164
