@@ -327,6 +327,7 @@ jobs:
           ls -lh site/geo
           python -m pip install -q Pillow fonttools brotli
           python cloud/materials.py
+          python cloud/weather.py
           cp city/web/index.html site/central/
           cp city/web/city.css site/
           sed -i 's@id="world" class="world" href="../" hidden@id="world" class="world" href="./central/"@' site/index.html
@@ -594,7 +595,9 @@ jobs:
       matrix:
         spot:
           - { name: roofs, shots: 'harbourfront centralnorth centralroof servicebays' }
-          - { name: seafront, shots: 'shoreline pierrow trade garden publicpiers' }
+          - { name: finance, shots: 'ifcnorth financeroad financestairs season hotel' }
+          - { name: forecourt, shots: 'terminus forecourt canopy dispatch guideboard' }
+          - { name: seafront, shots: 'shoreline pair publicpiers roofwalk landing' }
           - { name: street, shots: 'mancheung crossing eastbank return bay7' }
     defaults:
       run:
@@ -627,6 +630,7 @@ jobs:
           ls -lh site/geo
           python -m pip install -q Pillow fonttools brotli
           python cloud/materials.py
+          python cloud/weather.py
           cp city/web/index.html site/central/
           cp city/web/city.css site/
           sed -i 's@id="world" class="world" href="../" hidden@id="world" class="world" href="./central/"@' site/index.html

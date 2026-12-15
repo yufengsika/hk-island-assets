@@ -34,4 +34,4 @@ try{
     rows.push(info)
  }
  assert.equal(err.length,0,err.join(' ').slice(0,500));
-}finally{fs.writeFileSync(dir+'district.json',JSON.stringify({rows,err},null,2));await browser.close()}
+}finally{fs.writeFileSync(dir+'district-'+cameras[0]+'.json',JSON.stringify({rows,err},null,2));await browser.close()}
