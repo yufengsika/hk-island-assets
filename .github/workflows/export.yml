@@ -885,6 +885,12 @@ jobs:
           /tmp/hkclear/bin/python - <<'PY'
           import json
           d=json.load(open('site/central/clearance-check.json'))
+          from collections import Counter
+          tally=Counter((h['pack'],h['tag']) for h in d['findings'] if h['status']=='blocked')
+          print('HIT TAGS',json.dumps(tally.most_common(110),ensure_ascii=False))
+          for pack in sorted(set(h['pack'] for h in d['findings'] if h['status']=='blocked')):
+              counts=Counter(h['name'] for h in d['findings'] if h['status']=='blocked' and h['pack']==pack)
+              print('HIT PACK',pack,len(counts),json.dumps(counts.most_common(13),ensure_ascii=False))
           seen=set()
           for h in d['findings']:
               if h['status']!='blocked':continue
@@ -892,7 +898,7 @@ jobs:
               if key in seen:continue
               seen.add(key)
               print('HIT',json.dumps([h[q] for q in ('path','leg','pack','name','tag','avenue','above_feet_m')],ensure_ascii=False,separators=(',',':')))
-              if len(seen)>=290:break
+              if len(seen)>=2400:break
           PY
       - if: always()
         uses: actions/upload-artifact@v4

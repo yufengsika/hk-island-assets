@@ -10,7 +10,7 @@ supports, stair flights, canopy widths and Exchange edge circulation are
 interpretations for this world. There are no shortcuts between levels.
 """
 from collections import defaultdict, Counter
-from math import atan2, ceil, hypot, sqrt
+from math import atan2, ceil, cos, hypot, sin, sqrt
 import json
 import heapq
 import re
@@ -32,6 +32,12 @@ EXCHANGE = {728778434,1090683504,107302753,
             1229261627,148554991,1229261629,1229261631,
             148554976,1229261628,1229261632,148554980}
 OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS)
+# Low street shoulders and two-sided grade links. Their layer number orders
+# the crossing features. It does not imply a six-metre ascent at either end.
+LOW_LINKS={1291189412,1117392676,1267787207,1267787216,1267787225,764334616,1328572530}
+UNCONFIRMED={178593595:'no shared terminal vertex at the western ferry corridor',
+             993413498:'bridge sidewalk above a second road; no end ramp in the extract',
+             1203093334:'service road crossing without a stair or ramp in the extract'}
 FOOT = {'footway','path','pedestrian','steps','cycleway'}
 EXTENT = box(-760.,-668.,870.,417.)
 NEAR = box(-365.,-380.,365.,315.)
@@ -121,10 +127,14 @@ class _Book:
         self.nf=w.nf
         self.seq=Counter()
         self.checked=set()
+        self.fittings=[]
+        self.tubes=None
         self.bases={}
         self.meshes={}
         self.log=defaultdict(list)
         self.routes={}
+        self.way=None
+        self.route_ids=defaultdict(list)
 
     def mesh(self,p,style):
         # Bounded objects let the renderer cull the blocks behind the player.
@@ -132,6 +142,7 @@ class _Book:
         if key not in self.meshes:
             self.meshes[key]=self.w.mesh('%s %d · %d'%key,GROUP,
                                           component='public footbridge',detail=style)
+        self.meshes[key]._book=self
         return self.meshes[key]
 
     def code(self,prefix):
@@ -151,6 +162,7 @@ class _Book:
             if not pts or _dist(pts[-1],q)>.001:
                 pts.append(_q(q))
         if len(pts)>1:
+            self.route_ids[str(self.way)].append(len(self.out['paths']))
             self.out['paths'].append(pts)
 
     def flat(self,shape,z,name=LABEL,level='1F',prefix='Deck',blocks=()):
@@ -176,6 +188,9 @@ class _Book:
         self.out['slopes'].append(item)
 
     def report(self):
+        self.tubes=_Passages(self.out['paths'][self.before['paths']:])
+        for fn,args in self.fittings:
+            fn(*args)
         for m in self.meshes.values():
             m.done()
         count={k:len(self.out[k])-self.before[k]
@@ -187,11 +202,28 @@ class _Book:
             'inferred':['Widths without a width tag, abutment heights, steelwork, flight divisions and rail openings',
                         'The public path at Exchange follows the available frontage, not a measured interior',
                         'No ground portal is invented for a route without an open surface tie'],
-            'byWay':self.routes,'audit':dict(self.log),
+            'byWay':self.routes,'audit':dict(self.log),'pathsByWay':dict(self.route_ids),
+            'unlinkedBridges':self.out.get('unlinkedBridges',[]),
             'assignedElsewhere':sorted(set(EXCLUDED)|IFC|set(WALK_IDS)),
             'financeGeometry':sorted(FINANCE),'exchangeSpurs':sorted(EXCHANGE)}
         (QA/'footbridges_v1.0.json').write_text(
             json.dumps(notes,ensure_ascii=False,indent=1))
+        risk={key:notes['audit'].get(key,[]) for key in (
+            'unresolvedStair','noGradeAccess','shortLanding','steepStair',
+            'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings')}
+        risk['counts']=count
+        risk['sourcePaths']=dict(self.route_ids)
+        risk['steepSegments']=[]
+        for k,ids in self.route_ids.items():
+            for j in ids:
+                pts=self.out['paths'][j]
+                for leg,(a,b) in enumerate(zip(pts,pts[1:])):
+                    ratio=abs(a[2]-b[2])/max(.001,_dist(a,b))
+                    if ratio>.81:
+                        risk['steepSegments'].append(
+                            dict(way=k,path=j,leg=leg,ratio=round(ratio,4),ends=[a,b]))
+        (QA/'footbridge_risk_v1.0.json').write_text(json.dumps(risk,ensure_ascii=False,indent=1))
+        print('BRIDGE ROUTING REVIEW',{k:len(v) for k,v in risk.items() if isinstance(v,list)},flush=True)
         print('PUBLIC FOOTBRIDGES',count,flush=True)
         return count
 
@@ -199,6 +231,7 @@ class _Book:
 def _finance(book,rows):
     """Re-use the constructed deck, lift landing and the two real stair rests.
     There is deliberately no lift action at the closed survey shaft."""
+    book.way='Finance'
     import harbour_returns as hr
     z=hr.DECK
     name='金融街行人天橋'
@@ -275,51 +308,147 @@ def _skin(m,p,w,L,depth,key,edges='FB fascia',ends=True):
                    p(x,d*h),p(x,-d*h),edges)
 
 
+class _Passages:
+    """Analytic walking corridors used to form physical breaks in handrails.
+    Clamp the rail's parameter against each approaching path's transverse,
+    longitudinal and height intervals. Soffit posts are evaluated separately.
+    No shell geometry, measured building, step or paving is deleted here.
+    """
+    def __init__(self,paths):
+        unique=set()
+        self.frames=[]
+        lines=[]
+        for pts in paths:
+            for a,b in zip(pts,pts[1:]):
+                if _dist(a,b)<.018:
+                    continue
+                k=tuple(sorted((tuple(a),tuple(b))))
+                if k in unique:
+                    continue
+                unique.add(k)
+                length=_dist(a,b)
+                dx=(b[0]-a[0])/length
+                dy=(b[1]-a[1])/length
+                rate=(b[2]-a[2])/length
+                lines.append(_line([a,b]))
+                self.frames.append((a,length,dx,dy,rate))
+        self.index=S.STRtree(lines)
+
+    def gaps(self,p,x0,x1,y,lo,hi,r=.63):
+        x,y0,z=p(x0,y)
+        x2,y2,z2=p(x1,y)
+        L=max(.001,x1-x0)
+        ux,uy,uz=(x2-x)/L,(y2-y0)/L,(z2-z)/L
+        query=LineString([(x,y0),(x2,y2)]) if L>.001 else Point(x,y0)
+        zones=[]
+        for i in self.index.query(query,predicate='dwithin',distance=r*1.42):
+            a,d,dx,dy,rate=self.frames[i]
+            xh,yh=x-a[0],y0-a[1]
+            s=xh*dx+yh*dy
+            inc=ux*dx+uy*dy
+            left=0.
+            right=L
+            for value,speed,floor,ceil_ in ((s,inc,-r,d+r),
+                                              (yh*dx-xh*dy,uy*dx-ux*dy,-r,r),
+                                              (z-a[2]-rate*s,uz-inc*rate,.15-hi,2.306-lo)):
+                if abs(speed)<1e-9:
+                    if value<floor or value>ceil_:
+                        right=-1.
+                        break
+                else:
+                    l=(floor-value)/speed
+                    h=(ceil_-value)/speed
+                    left=max(left,min(l,h))
+                    right=min(right,max(l,h))
+                    if right<=left:
+                        break
+            if right>left:
+                zones.append((x0+left-.091,x0+right+.091))
+        return zones
+
+    @staticmethod
+    def free(x0,x1,zones):
+        p=x0
+        for a,b in sorted(zones):
+            if a>p+.225:
+                yield p,min(a,x1)
+            p=max(p,b)
+        if p<x1-.225:
+            yield p,x1
+
+    def post_ok(self,p,s,t,lo,hi):
+        return not self.gaps(p,s-.071,s+.071,t,lo,hi,.578)
+
+
 def _balustrade(m,p,L,w,start,end,close=True,stairs=False,stone=False):
     if L-start-end<.23:
         return
-    a,b=start,L-end
+    if m._book.tubes is None:
+        m._book.fittings.append((_balustrade,(m,p,L,w,start,end,close,stairs,stone)))
+        return
+    tubes=m._book.tubes
     for side in (-1,1):
         t=side*(w*.5-.121)
-        material='FB brass' if stone else 'FB nickel'
-        if close:
-            m.bar(p(a,t,.079),p(b,t,.079),.197,.16,'FB fascia')
-            m.bar(p(a,t,.2),p(b,t,.2),.046,.061,'FB reveal')
-        m.bar(p(a,t,1.101),p(b,t,1.101),.073,.078,material)
+        gaps=tubes.gaps(p,start,L-end,t,.014,1.185,.685)
         if stairs:
-            m.bar(p(a,t-side*.106,.852),p(b,t-side*.106,.852),.051,.061,material)
-        m.quad(p(a,t,.153 if close else .038),p(b,t,.153 if close else .038),
-               p(b,t,1.066),p(a,t,1.066),'FB frosted' if close else 'FB sage')
-        n=max(1,ceil((b-a)/(1.976 if close else 4.57)))
-        for j in range(n+1):
-            s=a+(b-a)*j/n
-            m.bar(p(s,t,.008),p(s,t,1.103),.057,.066,'FB reveal')
-            if stairs and j%2==0:
-                m.bar(p(s,t,.788),p(s,t-side*.106,.848),.042,.042,material)
+            gaps+=tubes.gaps(p,start,L-end,t-side*.112,.753,.941,.594)
+        for a,b in tubes.free(start,L-end,gaps):
+            material='FB brass' if stone else 'FB nickel'
+            if close:
+                m.bar(p(a,t,.079),p(b,t,.079),.197,.16,'FB fascia')
+                m.bar(p(a,t,.2),p(b,t,.2),.046,.061,'FB reveal')
+            m.bar(p(a,t,1.101),p(b,t,1.101),.073,.078,material)
+            if stairs:
+                m.bar(p(a,t-side*.106,.852),p(b,t-side*.106,.852),.051,.061,material)
+            m.quad(p(a,t,.153 if close else .038),p(b,t,.153 if close else .038),
+                   p(b,t,1.066),p(a,t,1.066),'FB frosted' if close else 'FB sage')
+            n=max(1,ceil((b-a)/(1.976 if close else 4.57)))
+            for j in range(n+1):
+                s=a+(b-a)*j/n
+                m.bar(p(s,t,.008),p(s,t,1.103),.057,.066,'FB reveal')
+                if stairs and j%2==0:
+                    m.bar(p(s,t,.788),p(s,t-side*.106,.848),.042,.042,material)
 
 
 def _cover(m,p,L,w,close,a,b,depth=3.19,ground=None):
     if L<.36:
         return
+    if m._book.tubes is None:
+        m._book.fittings.append((_cover,(m,p,L,w,close,a,b,depth,ground)))
+        return
+    tubes=m._book.tubes
+    half=w*.5+.233
+    # Leave a genuine slot where a higher walk ascends through the roof.
+    gaps=[]
+    for y in np.linspace(-half,half,max(5,ceil(half*2/.635)+1)):
+        gaps.extend(tubes.gaps(p,0,L,float(y),depth-.328,depth+.028,.58))
+    for u,v in tubes.free(0,L,gaps):
+        _continuous_cover(m,p,u,v,w,close,a,L-b,depth,ground,tubes)
+
+
+def _continuous_cover(m,p,start,end,w,close,a,b,depth,ground,tubes):
+    L=end-start
     green='FB turquoise'
     half=w/2+.233
     # Standing seam fascia, thin soffit and a recessed fixture line.
-    _skin(m,lambda s,v,h=0:p(s,v,depth+h),2*half,L,.163,'FB quartz',green)
+    _skin(m,lambda s,v,h=0:p(start+s,v,depth+h),2*half,L,.163,'FB quartz',green)
     if close:
         for v in (-half+.038,half-.038):
-            m.bar(p(0,v,depth-.197),p(L,v,depth-.197),.11,.108,green)
+            m.bar(p(start,v,depth-.197),p(end,v,depth-.197),.11,.108,green)
     n=max(1,ceil(L/4.82))
     for j in range(n):
-        s=(j+.5)*L/n
-        if s<a or s>L-b:
+        s=start+(j+.5)*L/n
+        if s<a or s>b:
             continue
         for d in (-1,1):
             t=d*(w*.5-.143)
+            if not tubes.post_ok(p,s,t,0,depth-.161):
+                continue
             if ground is not None:
                 if not ground(p(s,t),.102):
                     continue
             m.bar(p(s,t),p(s,t,depth-.161),.129,.141,green)
-            if close:
+            if close and tubes.post_ok(p,s,t-d*.657,depth-.855,depth-.246):
                 m.bar(p(s,t,depth-.844),p(s,t-d*.742,depth-.253),.085,.108,'FB sage')
                 m.bar(p(s,t),p(s,t,.17),.18,.188,'FB nickel')
         m.bar(p(s,-half+.17,depth-.242),p(s,half-.17,depth-.242),.131,.165,'FB sage')
@@ -390,6 +519,7 @@ def _pin(book,p,width,material=None):
 def _exchange(book,rows):
     """Four survey cuts on the IFC side feed the Exchange station frontage.
     EXP already owns the stair well, reception hall and rotunda."""
+    book.way='Exchange'
     from exchange_rooms import _pt,P
     def pt(x,y,z=P):
         return tuple(_pt(x,y,z))
@@ -417,9 +547,9 @@ def _exchange(book,rows):
         book.path([pt(*p) for p in pts])
     run([(-77.48,25.53),(-44.36,25.53),(-42.33,25.53),(-5.59,25.53),
          (28.17,25.53),(32.2,26.34),(42.811,26.34),(46.02,26.43),
-         (59.55,26.43),(64.27,27.718),(64.276,28.69)])
+         (59.55,26.43),(64.276,27.692)])
     run([(-44.36,25.53),(-44.36,10.979)])
-    run([(64.276,28.69),(75.564,28.69),(98.024,28.69),(112.18,28.69),
+    run([(64.276,27.692),(66.439,27.692),(69.29,28.69),(75.564,28.69),(98.024,28.69),(112.18,28.69),
          (112.18,-21.321),(114.79,-21.321)])
     # Metal portals and a cased luminous head at the two real atrium openings.
     for x in (75.564,98.024):
@@ -462,8 +592,13 @@ def _exchange(book,rows):
                     m.bar(q(offset,-1.78,.009),q(offset,1.78,.009),.066,.016,'FB reveal')
             elif j==0:
                 # The IFC hall owns the interior top face. Do not cover its sill.
-                L2,face2=_frame(mxy(start[0],-72.255,9.88),b)
-                _skin(m,face2,3.947,L2,.348,'FB granite')
+                # The four separate openings lie on a slightly curved wall.
+                # Tie the sill to its own 4.4 m hall centreline. A constant
+                # street y coordinate would leave a gap at the western portal.
+                threshold=mxy(start[0],start[1]-2.093,9.886)
+                L2,face2=_frame(threshold,b)
+                _skin(m,face2,3.794,L2,.348,'FB granite')
+                m.bar(face2(.106,-1.872,.007),face2(.106,1.872,.007),.074,.015,'FB brass')
             else:
                 _skin(m,q,3.928,L,.384,'FB granite')
             book.grade(a,b,3.557,name,'1F','HarbourView')
@@ -523,6 +658,8 @@ class _Sites:
         self.taken=[]
         self.traffic=[]
         self.build=[]
+        self.furniture=[]
+        self.paving=[]
         for row in routes.values():
             t=row['tag']
             if t.get('tunnel') not in (None,'no') or _num(t.get('layer'))<0:
@@ -558,15 +695,30 @@ class _Sites:
         path=OUT/'avenue.json'
         if path.exists():
             data=json.loads(path.read_text())
+            for loops in data.get('paths',[]):
+                if loops and len(loops[0])>=3:
+                    g=Polygon(loops[0],loops[1:])
+                    self.paving.append(g if g.is_valid else g.buffer(0))
             for v in data.get('obstacles',[]):
                 if len(v)>=4:
-                    self.taken.append(Point(*v[:2]).buffer(hypot(v[2],v[3])+.131,quad_segs=2))
+                    x,y,rx,ry=v[:4]
+                    angle=v[4] if len(v)>4 else 0.
+                    if len(v)>5 and v[5]=='circle':
+                        obj=Point(x,y).buffer(rx,quad_segs=4)
+                    else:
+                        c,s=cos(angle),sin(angle)
+                        obj=Polygon([(x+i*c-j*s,y+i*s+j*c) for i,j in
+                                     ((-rx,-ry),(rx,-ry),(rx,ry),(-rx,ry))])
+                    self.furniture.append(obj)
+                    self.taken.append(obj)
             for loop in data.get('newWalls',[]):
                 if len(loop)>=3:
                     self.build.append(Polygon(loop))
         self.road=S.STRtree(self.traffic)
         self.walls=S.STRtree(self.build)
         self.hard=S.STRtree(self.taken+self.build)
+        self.marked=S.STRtree(self.paving)
+        self.props=S.STRtree(self.furniture)
 
     def clear(self,xy,r,tree):
         return not len(tree.query(Point(*xy[:2]),predicate='dwithin',distance=r))
@@ -634,6 +786,9 @@ def _rows(rows,book):
         for x,y in row['p']:
             if not pts or _dist(pts[-1],(x,y))>.018:
                 pts.append((x,y))
+        if key in LOW_LINKS:
+            ground[key]=pts
+            continue
         if key in OWNED:
             portals.update(pts)
             continue
@@ -645,6 +800,14 @@ def _rows(rows,book):
             if _dist(pts[j],last)>.08:
                 raise ValueError('Changed pier crossing '+str(key))
             pts=pts[:j]+[tuple(last)]
+        if key in (32511528,148554992):
+            # The remaining metreage belongs to the fitted IFC lobby.
+            x=-160.4 if key==32511528 else -159.
+            a,b=pts[-2:]
+            u=ml(*a)[0]
+            v=ml(*b)[0]
+            if u<x<v:
+                pts.insert(len(pts)-1,_lerp(a,b,(x-u)/(v-u)))
         if key==107302759:
             tie=tuple(rows[728778434]['p'][0])
             if LineString(pts).distance(Point(*tie))>.03:
@@ -753,9 +916,12 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     heights={}
     anchors={}
     grounded=set()
-    for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425,107302759):
+    for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425,
+                107302759,148554927,148554992,878894209,665110070,1092047760):
         for p in elevated.get(key,()):
             anchors[p]=9.88
+    for p in elevated.get(32511528,())[-3:]:
+        anchors[p]=9.88
     for key in (907228280,907228281,174870826,907227670,913004386,913004387):
         for p in elevated.get(key,()):
             anchors[p]=15.16
@@ -831,6 +997,13 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
         mode='shared' if any(p in portals for p in group) else 'stairs' if stairset else (
              'grade' if grounded & group else 'no mapped ground tie')
         book.log['components'].append(dict(ways=groupkeys,steps=stairset,access=mode))
+        if mode=='no mapped ground tie':
+            for k in groupkeys:
+                road=elevated[k]
+                item=dict(id=k,reason=UNCONFIRMED.get(k,'unverified surface connection'),
+                          ends=[_q((*p,heights[p])) for p in (road[0],road[-1])])
+                book.out.setdefault('unlinkedBridges',[]).append(item)
+                book.log['noGradeAccess'].append(item)
     for p,z in list(heights.items()):
         heights[p]=round(z,4)
     # Resolve real landings joining successive stair ways. A node common
@@ -944,12 +1117,21 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             continue
         r=max(t[2] for t in horizontal)*.5
         if len(horizontal)>=2 and gap(p)>.115:
-            joint[p]=_pin(book,(*p,dz),2*r-.36,'FB tile')
+            # A full horizontal disk would slice across both ends of a ramp.
+            # Build the fan only where the perpendicular end sections leave a gap.
+            disk=_pin(book,(*p,dz),2*r-.36)
+            strips=[LineString([p,q]).buffer(w/2-.024,cap_style=2) for _,q,w,_ in horizontal]
+            fillet=disk.difference(S.union_all(strips))
+            if not fillet.is_empty:
+                m=book.mesh(p,'Bridge knuckles')
+                m.extrude(fillet,dz-.373,dz+.007,'FB fascia','FB tile')
+            joint[p]=disk if all(abs(heights[q]-dz)<.004 for _,q,_,_ in horizontal) else Point(*p).buffer(.392,quad_segs=3)
         elif len(horizontal)>=2:
             joint[p]=Point(*p).buffer(.48,quad_segs=2)
         if p in joint:
             book.flat(joint[p].buffer(-.139),dz,LABEL,'1F','Land')
     for k,pts in elevated.items():
+        book.way=k
         t=rows[k]['tag']
         name=_keyname(t,LABEL)
         path=[(*p,heights[p]) for p in pts]
@@ -973,7 +1155,14 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             if dz>.236 and dz/L>.226:
                 profile.extend(_flights(book,m,a,b,w,name,covered,close,sa,sb)[1:])
                 continue
+            fitted=k in (32511953,148554927,878894209,905355580) or (
+                k in (32511528,148554992) and b==path[-1])
             _skin(m,p,w,L,.498,'FB tile')
+            if fitted:
+                if not flat:
+                    book.grade(a,b,width,name,level,'Link')
+                profile.append(b)
+                continue
             if close and L>3:
                 for side in (-1,1):
                     y=side*w*.383
@@ -996,17 +1185,61 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         book.routes[k]=dict(type='covered bridge' if covered else 'open bridge',label=name,
                             grade=[round(v[2],4) for v in path],width=w,
                             mouths=[_q(path[0]),_q(path[-1])])
+    def inset(p,q,available):
+        # Determine the occupied length under the actual slab rather than
+        # turning the staircase downwards at the centre of its parent bridge.
+        # Collinear end approaches remain flush with the deck's end face.
+        d=_dist(p,q)
+        if d<.42 or available<.06:
+            return 0.
+        cut=0.
+        u=((q[0]-p[0])/d,(q[1]-p[1])/d)
+        for k,other,w,stair in axes.get(p,()):
+            if stair:
+                continue
+            run=_dist(p,other)
+            cs=(u[0]*(other[0]-p[0])+u[1]*(other[1]-p[1]))/run
+            if -.39<cs<.83:
+                cut=max(cut,.5*w/sqrt(max(.294,1-cs*cs)))
+        if p in joint and cut:
+            cut=max(cut,1.761)
+        if cut>available+.18:
+            book.log['shortLanding'].append([_q(p),round(cut,3),round(available,3)])
+        return min(d-.22,max(0.,min(cut,available)))
     for k,pts in flights.items():
+        book.way=k
         t=rows[k]['tag']
         w=widths[k]
         name=_keyname(t,'天橋樓梯')
         start,end=heights[pts[0]],heights[pts[-1]]
         length=LineString(pts).length
-        path=[(*pts[0],start)]
+        high=0 if start>end else -1
+        runleft=length
+        shape=list(pts)
+        lip=None
+        if abs(start-end)>.123:
+            a=pts[high]
+            b=pts[1 if high==0 else -2]
+            setback=inset(a,b,length-abs(start-end)/.871)
+            if setback>.015:
+                landing=_lerp(a,b,setback/_dist(a,b))
+                z=heights[a]
+                l0,l1=(*a,z),(*landing,z)
+                m=book.mesh(l0,'Bridge knuckles')
+                L,q=_frame(l0,l1)
+                # A narrow, raised nose provides the junction's finish even
+                # at a right-angle terminus where half the pad is cantilevered.
+                _skin(m,lambda s,y,h=0:q(s,y,h+.012),w,L,.271,'FB tile')
+                book.grade(l0,l1,w-.447,name,'平台','TLanding')
+                book.log['sideLandings'].append([k,_q(l0),_q(l1)])
+                shape[high]=landing
+                lip=l0
+                runleft-=setback
+        path=[(*shape[0],start)]
         pos=0.
-        for a,b in zip(pts,pts[1:]):
+        for a,b in zip(shape,shape[1:]):
             pos+=_dist(a,b)
-            z=heights.get(b,start+(end-start)*pos/length)
+            z=heights.get(b,start+(end-start)*pos/runleft)
             path.append((*b,z))
         profile=[path[0]]
         for i,(a,b) in enumerate(zip(path,path[1:])):
@@ -1032,58 +1265,121 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         for v in (path[0],path[-1]):
             if _xy(v) in grounded:
                 book.flat(Point(*v[:2]).buffer(.573,quad_segs=3),v[2],name,'G','Foot')
+        if lip:
+            if high==0:
+                profile.insert(0,lip)
+            else:
+                profile.append(lip)
         book.path(profile)
         book.routes[k]=dict(type='stair or connecting ramp',label=name,
-                            width=w,mouths=[_q(path[0]),_q(path[-1])],
-                            grade_m=round(end-start,4),run_m=round(length,3))
-        if abs(end-start)/length>.71:
-            book.log['steepStair'].append([k,round(length,3),round(end-start,3)])
+                            width=w,mouths=[_q(profile[0]),_q(profile[-1])],
+                            grade_m=round(end-start,4),run_m=round(runleft,3))
+        if abs(end-start)/runleft>.71:
+            book.log['steepStair'].append([k,round(runleft,3),round(end-start,3)])
 
 
 def _ground_covers(book,sites,ground,rows):
-    # Only add roof and free-standing posts on unoccupied stretches. The two
-    # parallel pier colonnades lie under measured gallery roofs, so they are
-    # clipped to their remaining outdoor runs just like shopfront walkways.
+    """Preserve old grades on existing walks and fill only exposed roof bays.
+    Match the western pier pavements and Pier 7 apron elevations explicitly.
+    A small contour around each real street obstacle is removed from the
+    walking polygon as well as from the proposed centreline.
+    """
+    from meshkit import pxy,pier0,pierR
     clearance=S.STRtree(sites.traffic+sites.build)
-    covered=0.
-    drawn=0.
+    cp,sp=cos(pierR),sin(pierR)
+    def pier(x,y):
+        return (x-pier0[0])*cp+(y-pier0[1])*sp,-(x-pier0[0])*sp+(y-pier0[1])*cp
+    pier_exclusion=Polygon([pxy(x,y)[:2] for x,y in
+                            ((-37.9,-39.56),(38.2,-39.56),(38.2,51.),(-37.9,51.))])
+    def lower(k,p,g):
+        x,y=p
+        a,b=pier(x,y)
+        if -30.98<a<29.98 and -58.856<=b<-39.654:
+            return 4.182
+        if len(sites.marked.query(Point(x,y),predicate='intersects')):
+            return 4.115
+        if k in (174870805,1047369147) and x<=36.116:
+            return 4.102
+        if 154<x<232 and 139<y<181:
+            return 4.117
+        return _ground(g)
+    covered=drawn=0.
     for k,pts in ground.items():
+        book.way=k
         t=rows[k]['tag']
         guide=LineString(pts)
         if guide.length<.41:
             continue
-        w=_width(t,2.893,4.71)
+        low=k in LOW_LINKS
+        label=_keyname(t,'有蓋行人道' if _covered(t) else '行人通道')
+        w=_width(t,2.762 if low else 2.893,4.71)
         half=w*.5+.163
-        no_passage=clearance.query(guide,predicate='dwithin',distance=half+.04)
-        open_runs=guide
+        no_passage=clearance.query(guide,predicate='dwithin',distance=half+.26)
+        open_runs=guide.difference(pier_exclusion)
         if len(no_passage):
             mask=S.union_all(clearance.geometries.take(no_passage),grid_size=.016)
-            open_runs=guide.difference(mask.buffer(half,quad_segs=2))
-        runlength=0.
+            # A short street shoulder terminates at an existing building
+            # reveal or crossing. Never trim away an elevated lane over it.
+            open_runs=open_runs.difference(mask.buffer(.293 if low else half+.04,quad_segs=2))
+        furniture=sites.props.query(guide,predicate='dwithin',distance=half+.34)
+        if len(furniture):
+            obstacles=S.union_all(sites.props.geometries.take(furniture),grid_size=.003)
+            open_runs=open_runs.difference(obstacles.buffer(.508,quad_segs=3))
+        runlength=rooflength=0.
+        traces=[]
         for span in S.get_parts(open_runs):
-            if span.geom_type!='LineString' or span.length<2.39:
+            if span.geom_type!='LineString' or span.length<(.63 if low else 1.68):
                 continue
-            # Follow the actual grade, leaving the original paving in roads.
-            xy=list(span.simplify(.029).segmentize(8.65).coords)
+            xy=list(span.simplify(.025).segmentize(3.615).coords)
             zs=grd(xy)
-            points=[(*p,_ground(z)) for p,z in zip(xy,zs)]
+            points=[(*p,lower(k,p,z)) for p,z in zip(xy,zs)]
             valid=[]
             for a,b in zip(points,points[1:]):
-                if _dist(a,b)<.31:
+                length=_dist(a,b)
+                if length<.045:
                     continue
-                m=book.mesh(a,'Street cover')
+                mid=_lerp(a,b,.5)
+                x,y=mid[:2]
+                u,v=pier(x,y)
+                m=book.mesh(mid,'Street cover')
                 L,p=_frame(a,b)
-                _cover(m,p,L,w,NEAR.intersects(Point(*a[:2])),.216,.216,3.111,sites.reserve)
-                if t.get('level') is not None or t['highway']=='steps':
-                    _skin(m,p,w-.11,L,.055,'FB tile',ends=False)
+                western=k in (174870805,1047369147) and x<=36.116
+                plaza=-30.98<u<29.98 and -58.856<=v<-39.654
+                if _covered(t) and not western and not plaza:
+                    _cover(m,p,L,w,NEAR.intersects(Point(x,y)),.216,.216,3.111,sites.reserve)
+                    rooflength+=L
+                if (low or t.get('level') is not None or t['highway']=='steps') and not (western or plaza):
+                    _skin(m,p,w-.119,L,.121 if low else .056,'FB tile',ends=False)
+                if not valid:
+                    valid.append(a)
+                valid.append(b)
                 runlength+=L
-                valid.extend([a,b])
-            if len(valid)>=2:
-                book.path(valid)
+            if len(valid)<2:
+                continue
+            # Only the public central strip is new. A separate walkable
+            # boundary must never cover the adjacent bollards and tree wells.
+            clear=min(w-.761,.814 if len(furniture) else 1.418)
+            if all(abs(v[2]-valid[0][2])<.0004 for v in valid):
+                region=_line(valid).buffer(clear*.5,quad_segs=2,cap_style=2)
+                if len(furniture):
+                    region=region.difference(obstacles.buffer(.214,quad_segs=2))
+                book.flat(region,valid[0][2],label,'G','Walkway')
+            else:
+                for a,b in zip(valid,valid[1:]):
+                    book.grade(a,b,clear,label,'G','Pavement')
+            book.path(valid)
+            traces.append([_q(valid[0]),_q(valid[-1])])
+            if low:
+                book.entry(valid[0])
+                book.entry(valid[-1])
         covered+=guide.length
-        drawn+=runlength
-        book.routes[k]=dict(type='street cover',available_m=round(runlength,2),
-                            sheltered_or_excluded_m=round(guide.length-runlength,2))
+        drawn+=rooflength
+        book.routes[k]=dict(type='grade tie' if low else 'street cover',
+                            walked_m=round(runlength,2),roof_m=round(rooflength,2),
+                            sheltered_or_excluded_m=round(guide.length-rooflength,2),
+                            mouths=traces)
+        if low:
+            book.log['lowLinks'].append([k,round(runlength,2),round(guide.length,2)])
     book.log['gradeCanopy']=[round(covered,2),round(drawn,2)]
 
 
