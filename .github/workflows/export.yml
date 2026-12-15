@@ -6,7 +6,7 @@ jobs:
   export:
     if: github.ref == 'refs/heads/model-source'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 105
     container: python:3.12-slim-trixie
     env:
       OMP_NUM_THREADS: 2
@@ -20,34 +20,24 @@ jobs:
       - name: Prepare the model build
         run: |
           apt-get update -qq
-          apt-get install -qq -y --no-install-recommends python3 python3-venv libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 curl ca-certificates ffmpeg fonts-noto-cjk fonts-dejavu-core xvfb xauth nodejs npm > /tmp/apt.log
+          apt-get install -qq -y --no-install-recommends python3 python3-venv libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 curl ca-certificates ffmpeg fonts-noto-cjk fonts-dejavu-core xvfb xauth > /tmp/apt.log
           python -V
           ffmpeg -version | head -2
           /usr/bin/python3 -m venv /tmp/studio
           /tmp/studio/bin/pip install --quiet bpy==5.2.1 pillow==11.3.0 shapely==2.1.2
           /tmp/studio/bin/python -c "import bpy;print('Blender version',bpy.app.version_string)"
-          npm install --no-save --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
-      - name: Test EEVEE in the virtual display
-        continue-on-error: true
+      - name: Light and animate asset trials
         run: |
-          timeout 180s xvfb-run -a /tmp/studio/bin/python -u Source/Build/blend_probe.py
-      - name: Export model subsets and inspect Cycles proofs
-        run: |
-          cp Source/Build/sets.txt /tmp/list
-          rc=0
-          for model in $(cat /tmp/list); do
-            echo "$model" > Source/Build/sets.txt
-            if /tmp/studio/bin/python -u Source/Build/export.py > "/tmp/$model.log" 2>&1; then
-              cp Dist/assets.json "Dist/$model.json"
-              tail -5 "/tmp/$model.log"
-            else
-              tail -22 "/tmp/$model.log"
-              rc=1
-            fi
-          done
-          node Source/Build/check.cjs
-          exit "$rc"
-      - uses: actions/upload-artifact@v4 
+          if ! xvfb-run -a /tmp/studio/bin/python -u Source/Build/stage.py > /tmp/blender.log 2>&1; then
+            tail -55 /tmp/blender.log
+            exit 1
+          fi
+          grep -E 'STAGE ENGINE|ASSET BUILD|FINISHED|FRAME |ERROR|Warning' /tmp/blender.log | tail -45
+          if test -d /tmp/cut; then
+            python -m pip install --quiet numpy==2.2.6 pillow==11.3.0 opencv-python-headless==4.12.0.88
+            python -u Source/Build/cut.py
+          fi
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: validated-models

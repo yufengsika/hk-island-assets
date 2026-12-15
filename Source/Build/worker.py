@@ -160,19 +160,19 @@ def pose_at(elapsed):
 # Mesh sources. Each mesh owns named material groups and at most four weights per vertex.
 MATERIALS={
 # Linear-light conversion at build time. sRGB, roughness, metallic, clearcoat.
-'Indigo':('273b53',.71,0,0),'Drill':('324b66',.69,0,0),'Raw':('1e2f43',.79,0,0),
+'Indigo':('27394a',.68,0,0),'Drill':('33485b',.65,0,0),'Raw':('1d2c3d',.73,0,0),
 'Knee':('203447',.76,0,0),'Seam':('425976',.74,0,0),'Thread':('617084',.77,0,0),
-'Inlay':('18212a',.71,0,0),'Band':('b7c5c5',.34,.12,.09),'Binding':('7d8c8d',.57,.19,0),
+'Inlay':('18212a',.71,0,0),'Band':('a9b5ac',.39,.14,.10),'Binding':('7d8c8d',.57,.19,0),
 'Warning':('e57e2a',.41,.05,.12),'Amber':('e8b455',.45,.12,0),
 'EPS':('dad8ca',.32,.025,.16),'Shell':('f2f3eb',.24,.035,.42),'Reflector':('cad7dc',.20,.6,.03),
-'Lens':('467686',.095,.79,.65),'Visor':('315868',.142,.7,.42),'Stripe':('145452',.43,.07,.09),
+'Lens':('364c50',.109,.65,.39),'Visor':('3c626e',.115,.72,.31),'Stripe':('145452',.43,.07,.09),
 'Rubber':('202428',.69,0,0),'Vinyl':('171e22',.43,.02,.08),'Sole':('1a2023',.84,.01,.01),
-'Leather':('483932',.55,0,.09),'Dust':('75685b',.82,.01,0),'Stitch':('c1af88',.69,.02,.02),
+'Leather':('45372e',.52,0,.09),'Dust':('75685b',.82,.01,0),'Stitch':('c1af88',.69,.02,.02),
 'Glove':('323b3f',.71,0,0),'Canvas':('535b5e',.76,0,0),'Palm':('272d30',.58,0,0),
 'Steel':('94a2a3',.35,.69,.03),'Nickel':('b4bdbc',.23,.79,.04),'Brass':('9e7945',.36,.59,.0),
 'Hair':('211e1a',.69,.0,.02),'Temples':('38322b',.68,.0,0),
 'Skin':('b57757',.55,.0,.02),'Ear':('a75d47',.61,.0,0),'Shadow':('673e31',.68,0,0),
-'Nose':('b87c5e',.58,0,0),'Lips':('915a4b',.59,0,0),'Filter':('414b4c',.78,0,0),
+'Nose':('b87c5e',.58,0,0),'Lips':('915a4b',.59,0,0),'Filter':('2f3736',.73,0,0),
 }
 
 def blend(a,b,t): 
@@ -354,6 +354,14 @@ def torso():
     B.form(shoulder,span(1.428,1.51,.007),'Drill',w,64,.001)
     for z,width,m in ((1.39,.031,'Band'),(1.373,.003,'Binding'),(1.407,.003,'Binding'),(1.42,.004,'Warning')):
         B.form(shoulder,span(z-width*.5,z+width*.5,.005),m,w,64,.0017,False)
+    # Padded shoulder yoke and gathered sleeve joins.
+    for side in (-1,1):
+        a=pi if side<0 else 0.
+        for d in (-.83,.79):
+            B.path([shoulder(a+d*t,z,.0024) for t,z in zip(np.linspace(1.,.16,22),np.linspace(1.387,1.482,22))],.0014,'Seam',w,6)
+        for j in range(13):
+            t=(j+.5)/13
+            B.path([shoulder(a-.83*(1-.84*(t+k)),1.386+.097*(t+k),.0027) for k in (0.,.031)],.00055,'Thread',w,5)
     # Zip, placket, elastic hem.
     B.band(shoulder,span(1.478,1.658,.035),span(1.023,1.493,.005),'Raw',w,.004,.00087)
     B.path([shoulder(1.577,z,.006) for z in span(1.034,1.493,.004)],.0016,'Inlay',w,7)
@@ -392,7 +400,7 @@ def equipment():
     for q in (.3,1.08,2.08,2.80,3.94,4.62,5.46,6.08):
         B.band(F,span(q-.054,q+.054,.035),[.97,.98,1.016,1.032],'Raw',w,.004,.0012)
     # Left rear portable radio, elastomer sheath, grille, casing screws, antenna, buttons.
-    R=fz(-.48)@fx(-.17);offset=v(-.106,-.132,.997)
+    R=fz(-.48)@fx(.127);offset=v(-.106,-.141,.997)
     def pos(x,y,z):return offset+R@v(x,y,z)
     def box(x,y,z,d,m,b=.001):B.box(pos(x,y,z),d,m,w,R,b)
     box(0,.019,0,(.071,.017,.080),'Rubber',.006)
@@ -406,6 +414,11 @@ def equipment():
     B.disk(pos(.018,0,.068),R@v(0,0,1),.009,.016,'Vinyl',w,14)
     box(0,-.021,-.030,(.069,.008,.031),'Indigo',.003)
     box(0,-.026,-.030,(.051,.002,.004),'Binding',.0005)
+    B.disk(pos(.003,0,.065),R@v(0,0,1),.006,.007,'Steel',w)
+    B.disk(pos(.018,.0,.076),R@v(0,0,1),.005,.001,'Binding',w)
+    for i in range(9):
+        theta=tau*i/9
+        B.path([pos(.018+.009*cos(theta),.009*sin(theta),k) for k in (.063,.073)],.00072,'Rubber',w,5)
     # Opposite leather tool pouch. Flat, closed and clamped to the belt.
     R=fz(.636)@fx(-.108);offset=v(.120,-.114,.948)
     box(0,.017,.011,(.089,.029,.090),'Inlay',.006)
@@ -446,7 +459,15 @@ def arms():
         applique(M,F,1.5*pi,1.135,1.61,.150,'Knee',w)
         for k,d,m in ((.970,.025,'Band'),(.992,.004,'Warning'),(1.33,.031,'Band'),(1.352,.003,'Warning')):
             M.form(F,span(k-d/2,k+d/2,.0047),m,w,42,.0022,False)
-        if s<0:applique(M,F,q,1.399,1.12,.065,'Stripe',w)
+        if s<0:
+            applique(M,F,q,1.399,1.12,.065,'Stripe',w)
+            # The stitched 07 denotes the pier team. No trade mark or logo.
+            M.path([F(q+.114+.107*cos(a),1.400+.017*sin(a),.008) for a in arc(22)],.0020,'Band',w,7,True)
+            M.path([F(q+x,1.400+z,.008) for x,z in ((-.040,.017),(-.22,.017),(-.22,.013),(-.108,-.017))],.0021,'Band',w,7)
+        # Double folded shoulder seam and cuff reinforcement.
+        for z in (1.244,1.249):
+            M.path([F(t,z+.02*sin(t+.2),.0022) for t in arc(45)],.00088,'Seam',w,6,True)
+        M.band(F,span(q-.47,q+.45,.063),span(.873,.904,.005),'Raw',w,.004,.0012)
         M.disk(F(q,.892,.003),v(s,0,0),.005,.004,'Vinyl',w,14)
         glove=Cloth([(.747,s*.295,.069,.016,.033),(.774,s*.298,.070,.022,.050),
           (.809,s*.298,.064,.023,.048),(.840,s*.291,.052,.025,.036),
@@ -464,6 +485,12 @@ def arms():
         G.path([(s*.285,.089,.824),(s*.271,.114,.795),(s*.259,.123,.769),(s*.258,.116,.751),(s*.261,.11,.748)],[.015,.016,.013,.011,.006],'Glove',h,12)
         G.form(glove,[.838,.846,.856,.861],'Vinyl',h,28,.003,False)
         G.band(glove,span(q-.45,q+.45,.15),[.844,.854],'Warning',h,.0045)
+    # Tailor the sleeve silhouette. A tapered arm cap sits inside the jacket yoke.
+    for layer in (M,G):
+        for index,p in enumerate(layer.v):
+            sign=1 if p[0]>0 else -1
+            cut=.009+.009*segment(p[2],.88,1.14)+.007*segment(p[2],1.30,1.48)
+            layer.v[index]=arr(p)-v(sign*cut,0.,0.)
     return M,G
 
 
@@ -542,7 +569,7 @@ def boots():
             for side in (-1,1):
                 radius=.028 if y<.014 else .032
                 M.box((x+side*radius-s*.004,y,.005),(.047 if y<.17 else .038,.013,.010),'Sole',w,fz(side*.14),.0018)
-        for y in (-.07,-.033,.050,.099,.146,.176):
+        for y in (-.07368,-.033,.050,.099,.146,.176):
             M.box((x,y,.005),(.022,.018,.01),'Rubber',w,b=.002)
         # Full-grain leather upper with a moulded cap and rolled ankle collar.
         upper=Cloth([(.036,x,.062,.057,.141),(.048,x,.061,.060,.140),
@@ -552,6 +579,11 @@ def boots():
         M.form(upper,span(.036,.188,.005),'Leather',w,50)
         M.band(upper,span(.70,2.44,.053),span(.037,.079,.005),'Rubber',w,.0024,.001)
         M.path([upper(q,.042,.002) for q in arc(60)],.0013,'Stitch',w,6,True)
+        for i in range(38):
+            q=i*tau/38.
+            M.path([upper(a,.046,.0024) for a in (q,q+.071)],.00072,'Dust',w,5)
+        M.band(upper,span(1.5*pi-.57,1.5*pi+.57,.077),span(.048,.108,.008),'Rubber',w,.0022,.00067)
+        M.band(upper,span(1.5*pi-.11,1.5*pi+.11,.046),span(.06,.170,.008),'Leather',w,.0040,.00054)
         M.form(upper,span(.151,.179,.005),'Vinyl',w,40,.004,False)
         for side in (-1,1):
             M.path([upper(pi/2+side*.56,z,.002) for z in span(.074,.166,.004)],.002,'Leather',w,6)
@@ -585,7 +617,7 @@ def cranium():
     N.form(skull,span(1.54,1.757,.005),'Skin',w,48)
     # Fitted hairline, close sideburns, tapered nape and ears.
     def crown(q,t,d=.004):
-        z0=1.590+.017*sin(q*2.0-.65)+.020*cos(q)**2+.055*max(0.,sin(q))
+        z0=1.591+.008*sin(q*2.0-.65)+.016*cos(q)**2+.050*max(0.,sin(q))
         z0-=.010*max(0.,-sin(q))**4
         z=z0+t*(1.753-z0)
         return skull(q,z,d+.001*sin(q*14+z*20)+.004*segment(t,.0,.32))
@@ -612,9 +644,23 @@ def cranium():
     mask=Cloth([(1.535,0,.078,.038,.040),(1.548,0,.071,.055,.065),
       (1.581,0,.054,.074,.092),(1.606,0,.049,.078,.105),(1.626,0,.048,.078,.101)],None,1.07)
     def maskface(t,z):
-        return mask(t,z-.008*(cos(t)**2)*segment(z,1.605,1.626),.001)
+        pleat=(.0009*cos(355*z)-.0005*sin(180*z))*(sin(t)**2)*segment(z,1.54,1.552)*(1-segment(z,1.603,1.621))
+        return mask(t,z-.008*(cos(t)**2)*segment(z,1.605,1.626),.001+pleat)
     N.grid([[maskface(a,z) for a in np.linspace(.226,pi-.226,40)] for z in span(1.535,1.626,.004)],'Filter',w,False,False)
     N.path([maskface(1.57,z) for z in span(1.535,1.626,.004)],.0014,'Inlay',w,6)
+    for h in (1.562,1.580,1.598):
+        ridge=[]
+        for j in range(3):
+            pts=[]
+            for t in np.linspace(.310,pi-.310,42):
+                p=maskface(t,h+.0032*j+.0028*cos(t*2))
+                pts.append(p+v(cos(t),sin(t),0.)*([.0004,.003,.0007][j]))
+            ridge.append(pts)
+        N.grid(ridge,'Filter',w,False,False)
+    for s in (-1,1):
+        for i in range(13):
+            a=1.57+s*.087*i
+            N.path([maskface(q,1.620)+v(cos(q),sin(q),0.)*.0007 for q in (a,a+s*.039)],.00048,'Canvas',w,5)
     for h in (1.544,1.624):
         N.path([maskface(a,h) for a in np.linspace(.226,pi-.226,34)],.0013,'Inlay',w,6)
     for s,end in SIDES:
@@ -657,6 +703,14 @@ def cranium():
             q=.5*pi-np.arcsin(min(1.,max(-1.,dx/(rx+.002))))
             points.append(hat(q,z,.00025))
         H.path(points,.0048 if dx else .006,'Shell',w,10)
+    # Rolled front drip lip, reflective tape and recessed safety-hat mountings.
+    for q in (.42,pi-.42):
+        H.band(hat,span(q-.17,q+.17,.029),span(1.696,1.713,.003),'Warning',w,.0014)
+        H.path([hat(t,1.716,.0014) for t in span(q-.17,q+.17,.032)],.0009,'Vinyl',w,5)
+    for i in range(12):
+        a=pi*1.21+i*.167
+        H.band(hat,span(a-.034,a+.034,.016),[1.673,1.677],'EPS',w,.0012)
+    H.path([brim(q,.93)+v(0.,0.,.0007) for q in arc(72)],.0014,'EPS',w,7,True)
     # Adjustment wheel at nape.
     H.box((0,-.073,1.640),(.085,.014,.029),'Vinyl',w,b=.004)
     H.disk((0,-.086,1.643),(0,-1,0),.018,.015,'Inlay',w,28)
@@ -676,6 +730,15 @@ def cranium():
     G.grid([[visor(t,r,-.0018) for t in np.linspace(-1,1,56)] for r in np.linspace(0,1,20)],'Lens',w,False,False)
     for edge in (R[0],R[-1],[r[0] for r in R],[r[-1] for r in R]):
         G.path(edge,.0034,'Vinyl',w,7)
+    for r in (.037,.963):
+        for t in (-.944,-.58,.58,.944):
+            q=1.23*t
+            normal=v(sin(q),cos(q)*.94,.34*cos(q))
+            G.disk(visor(t,r,.0009),normal,.00285,.0022,'Steel',w,12)
+            G.disk(visor(t,r,.0023),normal,.0012,.0018,'Vinyl',w,8)
+    for side in (-1,1):
+        for i in range(4):
+            G.path([visor(side*(.861+.021*i),r,.00053) for r in (.124,.138)],.00068,'Reflector',w,6)
     for s,end in SIDES:
         G.path([(s*.121,.020,1.680),visor(s,0.),visor(s,.29)],.008,'Vinyl',w,9)
         G.disk((s*.110,.019,1.681),(1,0,0),.020,.033,'Vinyl',w,26)
@@ -688,9 +751,152 @@ def geometry():
     return [torso(),equipment(),*arms(),trousers(),boots(),*cranium()]
 
 
+
+# Procedural, tileable physical material studies for the metre UVs.
+# Creation is deferred until Blender requests the first textured material.
+# Packed images travel in both the native file and the binary glTF export.
+_TEXTURE_CLASSES={'Indigo':'twill','Raw':'twill','Drill':'twill','Knee':'twill',
+                  'Glove':'rubber','Canvas':'twill','Filter':'twill',
+                  'Leather':'hide','Sole':'rubber','Shell':'polymer',
+                  'Visor':'shield','Lens':'shield','Band':'bead'}
+_TILE_SIZE_M={'twill':.36,'hide':.29,'rubber':.195,'polymer':.33,'shield':.295,'bead':.28}
+_TILE_DATA={}
+def _microstructure(kind,N=512):
+    """Tileable twill, hide, vulcanised rubber and polished hard surface maps."""
+    seed={'twill':305,'hide':130,'rubber':424,'polymer':77,'shield':271,'bead':910}[kind]
+    rng=np.random.default_rng(seed)
+    v,u=np.mgrid[:N,:N].astype(np.float32)/N
+    def grain(c):
+        G=rng.normal(0.,1.,(c,c)).astype(np.float32)
+        x=u*c;y=v*c
+        i,j=x.astype(int),y.astype(int)
+        i1,j1=(i+1)%c,(j+1)%c
+        x=x-i;y=y-j
+        x=x*x*(3.-2.*x);y=y*y*(3.-2.*y)
+        return ((1.-y)*((1.-x)*G[j,i]+x*G[j,i1])+y*((1.-x)*G[j1,i]+x*G[j1,i1])).astype(np.float32)
+    soft=grain(5);medium=grain(14);fine=grain(61)
+    grit=rng.normal(0.,1.,(N,N)).astype(np.float32)
+    dust=np.clip(.40*soft+.39*medium+.21*fine+.24*grit-.36,0.,1.)
+    scar=np.zeros_like(grit)
+    # Short marks across the grain with tapered, rounded ends and a readable length.
+    if kind in ('shield','polymer','hide','rubber'):
+        for i in range(245 if kind in ('polymer','hide') else 110):
+            x,y=rng.integers(0,N,size=2)
+            phi=rng.uniform(-pi,pi)
+            n=5+int((rng.random()**3)*(.15*N))
+            z=np.linspace(-1.,1.,n)
+            a=np.rint(x+cos(phi)*.5*n*z).astype(int)%N
+            b=np.rint(y+sin(phi)*.5*n*z+n*.037*z*z).astype(int)%N
+            scar[b,a]=np.maximum(scar[b,a],(1.-z*z)*rng.uniform(.15,.96))
+    if kind=='twill':
+        warp=u+.00067*medium+.0003*fine
+        weft=v+.00053*medium+.00031*fine
+        weave=np.cos(tau*149*warp)*np.cos(tau*149*weft)
+        twill=np.cos(tau*(65*warp-65*weft))
+        lift=np.maximum(0.,np.cos(tau*130*(warp+weft)))**3
+        height=.10*twill+.067*weave+.053*lift+.063*grit+.070*fine+.032*medium
+        diffuse=.021*soft+.029*medium+.026*fine+.047*grit+.052*twill+.037*weave+.023*lift
+        rough=.035*medium+.048*twill+.051*grit
+        dust*=.041
+    elif kind=='hide':
+        cracks=np.maximum(0.,1.-6.*np.abs(grain(42)+.20*fine))**2
+        height=.135*fine+.106*grit-.102*cracks-.22*scar
+        diffuse=.11*soft+.083*medium+.046*fine+.061*grit-.08*cracks+.16*scar
+        rough=.054*soft-.077*medium+.063*grit+.18*scar
+        dust=.17*dust+.11*scar
+    elif kind=='rubber':
+        height=.17*grit+.05*fine-.18*scar
+        diffuse=.031*medium+.04*fine+.069*grit+.11*scar
+        rough=.051*grit+.068*medium+.05*scar
+        dust=.074*dust
+    elif kind=='bead':
+        height=.064*grit+.017*fine
+        diffuse=.031*medium+.085*grit
+        rough=.040*grit+.026*medium
+        dust*=.034
+    elif kind=='shield':
+        wipe=np.sqrt((u-.35)**2+(v+.10)**2)
+        band=np.sin(tau*wipe*67)
+        smear=band*np.maximum(0.,np.sin(pi*u)*np.sin(pi*v))**2
+        edge=np.maximum(0.,fine+.19*grit-1.35)
+        height=.003*grit+.0018*fine-.025*scar
+        diffuse=.004*soft+.006*medium+.017*edge+.042*scar
+        rough=.010*medium+.015*smear+.055*edge+.15*scar
+        dust=.010*dust+.022*scar
+    else:
+        height=.013*grit+.003*medium-.11*scar
+        diffuse=.008*soft+.011*medium+.006*grit-.124*scar
+        rough=.021*grit+.032*medium+.069*dust+.27*scar
+        dust=.068*dust
+    dx=np.roll(height,-1,1)-np.roll(height,1,1)
+    dy=np.roll(height,-1,0)-np.roll(height,1,0)
+    normal=np.stack((-dx,-dy,np.ones_like(dx)),axis=-1)
+    normal*=.5/np.sqrt((normal*normal).sum(axis=-1,keepdims=True))
+    return (diffuse.astype(np.float32),dust.astype(np.float32),rough.astype(np.float32),
+            (.5+normal).astype(np.float32))
+
+def _map_image(id,arr,raw):
+    import bpy
+    name='HK07_'+id
+    image=bpy.data.images.get(name)
+    if image:return image
+    import tempfile,pathlib
+    data=np.clip(np.rint(arr[::-1]*255),0,255).astype(np.uint8)
+    h,w=data.shape[:2]
+    with tempfile.TemporaryDirectory(prefix='hk07-') as tmp:
+        path=pathlib.Path(tmp)/(name+'.png')
+        try:
+            from PIL import Image
+        except ImportError:
+            # Portable fallback for a Blender binary without Pillow.
+            import struct,zlib
+            def chunk(t,p):
+                return struct.pack('>I',len(p))+t+p+struct.pack('>I',zlib.crc32(t+p)&0xFFFFFFFF)
+            header=struct.pack('>IIBBBBB',w,h,8,2,0,0,0)
+            raw_rows=b''.join(b'\x00'+r.tobytes() for r in data)
+            path.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',header)+chunk(b'IDAT',zlib.compress(raw_rows,5))+chunk(b'IEND',b''))
+        else:Image.fromarray(data).save(str(path),compress_level=4)
+        image=bpy.data.images.load(str(path),check_existing=False)
+        image.name=name
+        image.colorspace_settings.name='Non-Color' if raw else 'sRGB'
+        image.pack()
+        image.filepath_raw='//Textures/'+name+'.png'
+    return image
+
+def _material_maps(m,k,base,roughness,metalness):
+    kind=_TEXTURE_CLASSES[k]
+    if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind)
+    diff,dust,rough,normal=_TILE_DATA[kind]
+    # The authored base swatches are sRGB, normal and roughness textures remain linear.
+    srgb=np.array(list(bytes.fromhex(base)),dtype=np.float32)/255.
+    grime=np.array([.595,.531,.43],np.float32)
+    color=np.clip(srgb[None,None,:]*(1+diff[:,:,None])*(1-dust[:,:,None])+grime[None,None,:]*dust[:,:,None],0.,1.)
+    packed=np.ones_like(normal)
+    packed[:,:,1]=np.clip(roughness+rough,.055,.95)
+    packed[:,:,2]=metalness
+    nodes=m.node_tree.nodes;links=m.node_tree.links
+    p=nodes.get('Principled BSDF')
+    def tex(id,data,y,raw):
+        n=nodes.new('ShaderNodeTexImage');n.location=(-885,y)
+        n.image=_map_image(id,data,raw)
+        n.interpolation='Linear'
+        return n
+    c=tex(k+'_albedo',color,390,False)
+    rm=tex(k+'_roughMetal',packed,30,True)
+    n=tex(kind+'_normal',normal,-300,True)
+    sep=nodes.new('ShaderNodeSeparateColor');sep.location=(-480,40);sep.mode='RGB'
+    links.new(rm.outputs['Color'],sep.inputs['Color'])
+    links.new(sep.outputs[1],p.inputs['Roughness'])
+    links.new(sep.outputs[2],p.inputs['Metallic'])
+    links.new(c.outputs['Color'],p.inputs['Base Color'])
+    nn=nodes.new('ShaderNodeNormalMap');nn.location=(-445,-275)
+    nn.inputs['Strength'].default_value=.90
+    links.new(n.outputs['Color'],nn.inputs['Color'])
+    links.new(nn.outputs['Normal'],p.inputs['Normal'])
+
 def _material(k,detail=True):
     import bpy
-    n='M_HK07_'+k
+    n='M_HK07_'+k+('_Lite' if not detail else '')
     m=bpy.data.materials.get(n)
     if m is not None:return m
     color,rough,metal,coat=MATERIALS[k]
@@ -706,13 +912,15 @@ def _material(k,detail=True):
     val('Metallic',metal);val('Coat Weight',coat);val('Coat Roughness',.11)
     val('IOR',1.58 if k in ('Lens','Visor') else 1.47)
     fabric=k in ('Indigo','Raw','Drill','Seam','Knee','Canvas','Glove','Inlay','Filter')
-    if fabric:val('Sheen Weight',.19);val('Sheen Roughness',.58)
+    if fabric:val('Sheen Weight',.105);val('Sheen Roughness',.58)
     if k in ('Skin','Ear','Nose'):
         val('Subsurface Weight',.15);val('Subsurface Scale',.006)
-    if detail and (fabric or k in ('Leather','Rubber','Sole','EPS','Shell','Hair')):
+    if detail and k in _TEXTURE_CLASSES:
+        _material_maps(m,k,color,rough,metal)
+    elif detail and (fabric or k in ('EPS','Hair')):
         tex=nodes.new('ShaderNodeTexCoord');tex.location=(-920,50)
         noise=nodes.new('ShaderNodeTexNoise');noise.location=(-690,50)
-        links.new(tex.outputs['Object'],noise.inputs['Vector'])
+        links.new(tex.outputs['UV'],noise.inputs['Vector'])
         noise.inputs['Scale'].default_value=925. if fabric else 400.
         noise.inputs['Detail'].default_value=2.
         bump=nodes.new('ShaderNodeBump');bump.location=(-410,50)
@@ -743,7 +951,12 @@ def _attach(part,rig,collection,prefix,detail):
     mesh.loops.foreach_get('vertex_index',indices)
     pos=arr(part.v)[indices]
     coords=np.stack((np.where(lookup==0,pos[:,1],pos[:,0]),np.where(lookup==2,pos[:,1],pos[:,2])),axis=1)
-    uv.data.foreach_set('uv',coords.astype(np.float32).ravel())
+    repeats=np.array([1./_TILE_SIZE_M.get(_TEXTURE_CLASSES.get(tag,''),1.) for tag in part.tags])
+    coords*=np.repeat(repeats,widths)[:,None]
+    if hasattr(uv,'uv'):
+        uv.uv.foreach_set('vector',coords.astype(np.float32).ravel())
+    else:
+        uv.data.foreach_set('uv',coords.astype(np.float32).ravel())
     obj=bpy.data.objects.new(label,mesh);collection.objects.link(obj)
     obj.parent=rig
     by_weight=defaultdict(list)
@@ -792,8 +1005,8 @@ def animate_worker(rig,start=1,frames=72,action_name='HK07_PierWalk'):
     if hasattr(action,'layers') and len(action.layers):
         curves=[fc for layer in action.layers for strip in layer.strips
                 for bag in getattr(strip,'channelbags',()) for fc in bag.fcurves]
-    else:
-        curves=list(getattr(action,'fcurves',()))
+    else:curves=[]
+    if not curves:curves=list(getattr(action,'fcurves',()))
     for fc in curves:
         for key in fc.keyframe_points:key.interpolation='LINEAR'
     action['FPS']=FPS;action['stride_m']=STRIDE;action['cycle_frames']=PERIOD
@@ -840,16 +1053,18 @@ def build_worker(origin=(0.,0.,0.),heading=0.,start=1,frames=72,animate=True,
     bpy.context.view_layer.update()
     return rig
 
+PROOF_CAMERAS=(
+    ('Rear',(.89,-4.54,1.27),(0.,0.,.902),43),
+    ('Lateral',(5.68,.17,1.01),(0.,0.,.910),51),
+    ('Visor',(-.73,1.33,1.767),(0.,.074,1.640),72))
+
 def test_cameras(rig,start=1,frames=72,prefix='HK07',follow=True):
     """Three reproducible review angles. Only creates cameras, never renders or activates."""
     import bpy
     from mathutils import Vector
     cameras={}
     # 16:9 proof. Side view fixes the floor horizon, close-up tests reflections.
-    for name,eye,target,lens in (
-            ('Rear',(.89,-4.18,1.27),(0.,0.,.927),43),
-            ('Lateral',(5.68,.17,1.01),(0.,0.,.910),51),
-            ('Visor',(-.73,1.28,1.767),(0.,.074,1.626),72)):
+    for name,eye,target,lens in PROOF_CAMERAS:
         data=bpy.data.cameras.new(prefix+'_'+name)
         data.lens=lens;data.sensor_width=36.;data.clip_start=.018
         ob=bpy.data.objects.new(prefix+'_'+name,data)
@@ -870,8 +1085,14 @@ def produce():
     studio.clean()
     sc=bpy.context.scene
     sc.frame_start=1;sc.frame_end=72;sc.render.fps=FPS;sc.render.fps_base=1.
-    rig=build_worker(detail=False)
+    rig=build_worker(detail=True)
     sc.frame_set(1)
+    out=studio.OUT/'Textures/Characters';out.mkdir(parents=True,exist_ok=True)
+    for image in bpy.data.images:
+        if image.name.startswith('HK07_') and image.packed_file:
+            dest=out/(image.name+'.png')
+            dest.write_bytes(image.packed_file.data)
+            image.filepath_raw=str(dest.resolve())
     id='SK_CentralPierMechanic'
     studio.export('Characters',id,'Pier mechanic / Central',
         'Original skinned worker. 72 frames at 24 fps. Root-motion gait on +Y.',
@@ -882,8 +1103,44 @@ def produce():
         use_selection=True,axis_forward='-Y',axis_up='Z',apply_unit_scale=True,
         apply_scale_options='FBX_SCALE_NONE',use_mesh_modifiers=False,add_leaf_bones=False,
         armature_nodetype='NULL',primary_bone_axis='X',secondary_bone_axis='Z',
-        object_types={'MESH','ARMATURE'},bake_anim=True,bake_anim_use_nla_strips=False,
+        object_types={'MESH','ARMATURE'},path_mode='COPY',embed_textures=True,bake_anim=True,bake_anim_use_nla_strips=False,
         bake_anim_use_all_actions=False,bake_anim_simplify_factor=0.,bake_anim_step=1.)
     studio.LOG[-1]['fbx']=True
     out=studio.OUT/'Blender/Characters';out.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str((out/(id+'.blend')).resolve()))
+
+def verify_rig(rig,start=1,frames=72,sample_every=1,tolerance=.0001):
+    """Compare evaluated Blender transforms with analytic skin targets in metres.
+    This is a depsgraph inspection only. No images are rendered. Raises on mismatch.
+    """
+    import bpy
+    sc=bpy.context.scene
+    original=sc.frame_current
+    hi=0.;slip=0.;offending=None
+    shoe=next(o for o in rig.children if o.get('asset_role')=='WorkBoots')
+    worst_floor=0.;low=1.
+    try:
+        deps=bpy.context.evaluated_depsgraph_get()
+        samples=sorted(set(range(0,frames,sample_every))|{0,frames-1})
+        for e in samples:
+            sc.frame_set(start+e)
+            arm=rig.evaluated_get(deps)
+            ref=pose_at(e)
+            for name,(parent,head,tail) in BONES.items():
+                b=arm.pose.bones[name]
+                M=arr(b.matrix @ b.bone.matrix_local.inverted())
+                for h in (head,tail):
+                    gap=norm(apply(M,h)-apply(ref[name],h))
+                    if gap>hi:hi=gap;offending=(start+e,name)
+                    if name=='Root':slip=max(slip,gap)
+            mesh=shoe.evaluated_get(deps).data
+            pos=np.empty(len(mesh.vertices)*3,dtype=np.float32)
+            mesh.vertices.foreach_get('co',pos)
+            z=float(pos[2::3].min());low=min(low,z);worst_floor=max(worst_floor,abs(z))
+    finally:sc.frame_set(original)
+    report=dict(blender=bpy.app.version_string,samples=len(samples),
+                max_joint_error_m=float(hi),max_root_error_m=float(slip),
+                worst_joint=offending,lowest_shoe_m=low,max_abs_contact_gap_m=worst_floor)
+    if max(hi,slip,worst_floor)>tolerance:
+        raise RuntimeError('Pose QA exceeded tolerance: '+str(report))
+    return report
