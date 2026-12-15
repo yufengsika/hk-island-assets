@@ -1,34 +1,48 @@
-name: Model export
-on: workflow_dispatch
+name: Central model workshop
+on:
+  workflow_dispatch:
 permissions:
   contents: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '2'
+  LIBGL_ALWAYS_SOFTWARE: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  export:
-    if: github.ref == 'refs/heads/model-source'
+  model:
+    if: github.ref == 'refs/heads/central-3d'
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      matrix:
+        asset: [hero, traffic, marine, cab, vendors]
+    defaults:
+      run:
+        working-directory: Central
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - name: Install model exporters on the runner
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare Blender and validation
         run: |
-          python -m pip install --quiet --disable-pip-version-check 'numpy==1.26.4' 'bpy==4.3.0' 'shapely==2.0.7' 'Pillow==11.3.0'
-          npm install --no-save --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
-      - name: Export in isolation
-        env:
-          OMP_NUM_THREADS: 2
-          OPENBLAS_NUM_THREADS: 1
-        run: |
-          python -u Source/Build/export.py
-          node Source/Build/check.cjs
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 xvfb xauth fonts-dejavu-core >/dev/null
+          python -m pip install --quiet bpy==5.2.1 pillow==11.3.0 numpy==2.2.6 shapely==2.1.2 fonttools mapbox-earcut
+          npm install --no-fund --no-audit --no-save --ignore-scripts three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          python -c "import bpy;print(bpy.app.version_string)"
+      - name: Build and check on Linux
+        run: bash cloud/model.sh ${{ matrix.asset }}
       - uses: actions/upload-artifact@v4
         with:
-          name: validated-models
-          path: Dist/
+          name: central-${{ matrix.asset }}
+          path: Central/delivery/
+          retention-days: 8
           if-no-files-found: error
-          retention-days: 2
-          compression-level: 3
