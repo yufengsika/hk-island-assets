@@ -149,3 +149,82 @@ jobs:
           test "$(find . -type f -name '*.blend' | wc -l)" = 7
           gh release create central-models-v1.1 -R "$GITHUB_REPOSITORY" --target "$SHA" \
             --title '逆潮  /  中環・獨立模型 v1.1' --notes 'Editable source scenes for Blender 5.2.1, GLB assets for web viewers and interaction anchors in metres. Start with Ferry, Taxi or Bus. Harbour includes Pier 7, both decks and the water rig. Traffic includes the bus and street props. Ching is an original procedural character. Please read the source and license notes in Interfaces_and_credits. This is an asset collection for the Central prototype, with separate asset revision numbers.' *
+  gallery:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'gallery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49549040075
+          name: web-models
+          path: Central/site/models
+      - name: Build standalone gallery
+        run: |
+          python -m pip install --quiet Pillow
+          python cloud/resources.py lighting
+          cp ref/Platz.hdr site/models/day.hdr
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
+          cp node_modules/three/LICENSE site/three-license.txt
+          cp gallery/{index.html,mark.svg,gallery.css,credits.html} site/
+          node_modules/.bin/esbuild gallery/view.js --bundle --format=esm --minify --outfile=site/gallery.js
+          google-chrome --version
+      - name: Check all interactive views in a real browser
+        run: node cloud/check-gallery.mjs
+      - name: Proof of the active WebGL views
+        if: always()
+        run: python cloud/proof.py desktop taxi taxi-action bus pier vendor vendor-action hero office office-action crowd mobile blue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-screen
+          path: Central/site/previews
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-web
+          path: Central/site
+          retention-days: 35
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'publish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Confirm the source was built and checked on this branch
+        env:
+          SRC: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$SRC" =~ ^[0-9]+$ ]]
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SRC" --jq 'select(.head_branch=="central-3d" and .conclusion=="success" and .event=="workflow_dispatch")|.head_sha')
+          test -n "$SHA"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: gallery-web
+          path: public
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deploy
