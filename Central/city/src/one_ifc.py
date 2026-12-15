@@ -88,8 +88,8 @@ def cut_one(k,v,f,mi,excise):
     # on their actual orientation. No check-in hall or track-level alteration.
     v=v.copy()
     v[:,:2]=(v[:,:2]-ORG)@R.T
-    for lo,hi in [((10.58,16.35,9.05),(16.60,26.03,13.36)),
-                  ((16.60,16.35,5.51),(20.65,24.8,13.36))]:
+    for lo,hi in [((10.58,16.35,9.05),(16.01,26.03,13.36)),
+                  ((16.01,16.35,5.51),(20.65,24.8,13.36))]:
         v,f,mi=excise(v,f,mi,lo,hi)
     v[:,:2]=v[:,:2]@R+ORG
     return v,f,mi
@@ -673,7 +673,9 @@ def _ground(f):
     m.done()
     return stop
 
-SX=18.57
+# The inferred stair is set 730 mm west inside its own recess to give G
+# a lateral exit, without moving either skywalk threshold or the arrival.
+SX=17.84
 STAIR0,STAIR1=32.3,19.4
 SOUTH=(SX,STAIR1,L)
 NORTH=(SX,STAIR0,ST)
@@ -687,15 +689,63 @@ def _station(f):
     c,e=_loc((ENTRY+2.934,-46.32)),_loc((ENTRY-2.934,-46.32))
     start=(SX+1.62,STAIR0)
     end=(SX-1.62,STAIR0)
-    floor=S.Polygon([a,b,c,start,end,e])
+    # Recess behind the street portal. A continuous floor follows the east
+    # cheek of the existing stair down to the station's unpaid concourse.
+    # Its east reveal stops short of the separate mall escalator and hands
+    # off on x=-100.58 between y=-51.33 and -54.65, clear width 3.32 m.
+    turn=[_loc(p) for p in ((ENTRY+2.934,-42.58),(-100.488,-42.58),
+             (-100.184,-42.632),(-99.921,-42.812),(-99.745,-43.085),
+             (-99.698,-43.362),(-99.698,-48.285),(-99.763,-48.601),
+             (-99.933,-48.861),(-100.312,-49.192),(-100.529,-49.435),
+             (-100.58,-49.821),(-100.58,-51.33),(-100.58,-54.65))]
+    rail=(start[0],start[1]+(-54.65-_street(start)[1])/cos(TURN))
+    floor=S.Polygon([a,b,*turn,rail,start,end,e])
+    assert floor.is_valid
+
     d=f.floor('ONEST','香港站 · 民祥街接駁廳','G',z,floor)
     d['note']='地面接駁口與室內樓梯按現有鋪距及高架通道中心線推定，非港鐵付費區。'
     m=f.mesh('Station G · Man Cheung public passage')
     m.extrude(floor,z-.091,z-.009,'OI_Grain')
     _tile(m,floor,z,.915,.61,['OI_Cold','OI_Cold','OI_Trav'])
     m.extrude(floor,8.243,8.328,'OI_Cloud')
-    for p,q in [(a,e),(e,end),(start,c),(c,b)]:
+    for p,q in [(a,e),(e,end),(turn[0],b),(rail,turn[-1])]:
         _wall(m,p,q,z,8.243,'OI_Pearl')
+    for i,(p,q) in enumerate(_chain(turn[:-1])):
+        _wall(m,p,q,z,8.243,'OI_Pearl' if i not in (1,8,10) else 'OI_Satin')
+        _bar(m,p,q,z+1.092,.154,.037,'OI_Gold')
+    # Fill the triangular underside of the stair. The finished return lies
+    # beyond the handrail, never in the walking run. Conceal the join with a
+    # black skirting and a series of narrow stainless-steel battens.
+    length=start[1]-rail[1]
+    m.box((start[0]+.048,start[1]-length/2,(z+8.243)/2),
+          (.076,length,8.243-z),'OI_Trav')
+    for i in range(24):
+        y=start[1]-(i+.5)*length/24
+        m.box((start[0]+.099,y,z+2.025),(.029,.038,3.897),
+              'OI_Gold' if i%6==0 else 'OI_Satin')
+    for h,t,k in ((.086,.125,'OI_Grain'),(1.105,.056,'OI_Gold'),
+                  (3.69,.083,'OI_Cove')):
+        m.box((start[0]+.119,start[1]-length/2,z+h),(.034,length,t),k)
+    # A raised transom frames the west transfer. The sill is flush.
+    p,q=turn[-2:]
+    _bar(m,p,q,7.863,.241,.752,'OI_Pearl')
+    _bar(m,p,q,7.455,.171,.037,'OI_Gold')
+    _bar(m,p,q,7.427,.104,.019,'OI_Lamp')
+    for y,x0,x1 in ((-43.672,-101.969,-100.014),(-47.247,-101.916,-99.967),
+                    (-49.851,-102.086,-100.865),(-52.521,-103.176,-100.911)):
+        _soffit(m,_loc((x0,y)),_loc((x1,y)),8.218)
+    guide=[_loc(p) for p in ((ENTRY,-44.81),(-102.098,-44.81),
+            (-101.436,-44.974),(-101.014,-45.496),(-100.983,-47.114),
+            (-101.233,-48.603),(-101.526,-49.846),(-101.843,-51.574),
+            (-101.87,-52.418),(-101.602,-52.864),(-101.256,-52.99),
+            (-100.58,-52.99))]
+    for p,q in _chain(guide):
+        _bar(m,p,q,z+.011,.06,.013,'OI_Gold')
+    for i in range(4):
+        for j in range(3):
+            s=_loc((-100.819-i*.119,-53.093+j*.103))
+            _post(m,s,z,z+.016,.024,'OI_Gold',8)
+
     ga,gb=_loc((ENTRY-2.934,-36.44)),_loc((ENTRY+2.934,-36.44))
     _portal(f,d,m,'ONE_STATION',ga,gb,z,8.243,2.77)
     for t in (.16,.49,.84):
@@ -760,6 +810,7 @@ def _station(f):
     p2=_loc((ENTRY,-44.81))
     f.out['entries'].append(f.xyz(*p0,z))
     f.path(z,p0,p1,p2,(SX,STAIR0+.65),NORTH,SOUTH,(*LAND,L))
+    f.path(z,p0,p1,*guide)
 
 def _upper(f):
     z=L

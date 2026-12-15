@@ -80,6 +80,10 @@ class Pack:
         v,f,idx=trim_market(s.key,name,attrs,v,f,idx)
         from generic_portals import trim_generic
         v,f,idx=trim_generic(s.key,name,attrs,v,f,idx)
+        if len(f)==0:return
+        from station import trim_station
+        v,f,idx=trim_station(s.key,name,attrs,v,f,idx)
+        if len(f)==0:return
         from jardine_rooms import trim_jardine
         v,f,idx=trim_jardine(s.key,name,attrs,v,f,idx)
         if len(f)==0:return

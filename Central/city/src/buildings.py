@@ -121,6 +121,10 @@ def survey_mesh(world,b,meta):
         v,f,si=excise(v,f,si,(50.,7.,-4.),(73.2,89.,15.4))
         v,f,si=excise(v,f,si,(26.,30.,4.),(50.9,43.96,19.57))
         v,f,si=excise(v,f,si,(31.,40.,126.012),(93.,102.,129.462))
+    from station import cut_station
+    v,f,si=cut_station(k,v,f,si,excise)
+    from ifc_mall import cut_mall
+    v,f,si=cut_mall(k,v,f,si,excise)
     shade_list=['Clad','Roof','Iron','Stone','BaseStone','BlueBand','BlueGlass','SkyGlass','SkyGlass','Transom','OfficeBand','Granite','PierGreen','P7White','WhiteTower','WarmOffice','Alloy','ThinGlass','WarmStone','BlueGlass']
     nrm=tri_normals(v,f)
     nrm/=np.maximum(np.linalg.norm(nrm,axis=1,keepdims=True),1e-10)

@@ -310,31 +310,19 @@ def gallery_voids():
                   B(104.86,-64.372,108.887,-62.154)])
 
 def shopping(w,out,line):
-    q=Deck('LP-IF','香港站東大堂',LOW,3.13,True)
+    # The station build now owns the L1 floor and perimeter of the
+    # measured 728778430 concourse. Never close its upper stair wells
+    # with a second strip. Retain all surveyed joins as regression legs.
     centre=Y(-103.,-65.26);y0=Y(-94.,-65.26)
     west=[centre,y0,*line[728778430][5::-1]]
-    q.lane(west,4.4)
-    q.open(centre,angle,4.44,.265)
-    for j in (-76.75,-42.30,-5.55,28.):
-        q.open(Y(j,-72.48),angle+pi/2,3.884,2.393)
-    hall=line[1374946178][:-1];q.a.append(Polygon(hall))
-    q.a.append(zone(Y,82.57,-67.414,87.286,-63.028))
-    q.lane([west[-1],Y(88.,-61.)],4.4)
-    q.open((-31.691,-102.924),angle+pi/2,6.65,11.)
-    q.open(Y(91.,-46.5),angle+pi/2,7.8,3.28)
     east=[Y(98.1,-54.17),line[101959378][0]]
-    q.lane(east,4.898);q.open(east[-1],angle,4.96,.4)
     market=line[148554978][0]
-    q.lane([line[1229261630][0],market],3.731)
-    q.open(market,angle+pi/2,3.873,1.4)
+    q=Deck('LP-EX0','康樂廣場 / 香港站',LOW,3.132,True)
+    t=Y(64.51,-73.277)
+    q.lane([t,market],3.731)
+    q.open(t,angle+pi/2,3.889,.167)
+    q.open(market,angle+pi/2,3.873,.177)
     q.build(w,out)
-    spine(w,'Hong Kong Station',west,LOW,4.4,q.h,True)
-    m=mesh(w,'Glass lobby • roof coffer, P7 sign')
-    for x in (86.,89.7,93.4,97.1,100.8):
-        m.bar(v3(Y(x,-64.92),12.934),v3(Y(x,-47.32),12.934),.193,.146,'LP root')
-        m.bar(v3(Y(x,-64.92),12.855),v3(Y(x,-47.32),12.855),.105,.019,'LP lamp')
-    badge(m,Y(98.45,-54.31),angle+pi/2,LOW+2.497,'LP jade','78')
-    m.done()
     route(out,*[v3(a,LOW) for a in west],v3(Y(93.,-54.17),LOW),v3(east[-1],LOW))
     # S=64.34, T=28.68 at the true north edge of EXP. Stop rails exactly
     # here; the court and threshold south of it belong to Exchange Square.

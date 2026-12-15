@@ -184,9 +184,14 @@ def _plan():
     y=rows[1284550058]
     add(E,1284550058,[_p(y[0],15.128),_p(y[1],16.646),_p(y[2],16.646)],1.236,'樓梯','steps')
     stair(E,1284550060,two,16.646,1.228)
-    stair(E,1284550062,one,one+.291,1.146)
-    floor(E,1284550063,one+.291,1.126)
-    stair(E,1284550064,one+.291,two,1.037,'1F–2F')
+    stair(E,1284550062,one,one+.159,1.146)
+    floor(E,1284550063,one+.159,1.126)
+    # The last bend of the oval stair is the upper landing touching the
+    # outer edge of the gallery. Stopping the risers at the fourth-last
+    # node keeps the entire circular through-walk clear of the stair void.
+    curve=rows[1284550064]
+    arc=_station(curve[:-3],one+.159,two)+[_p(q,two) for q in curve[-3:]]
+    add(E,1284550064,arc,1.037,'1F–2F','steps')
     # Standard Chartered. Four discrete parallel runs in the through-lobby
     # with an explicit half-landing, never a fifth storey. The passage climbs
     # to Queen's Road while the cross passage stays at one constant datum.
@@ -233,9 +238,10 @@ def _plan():
     surface(I,244911182,1.962,(-1,))
     u=rows[764388859]
     first=ground(u[0])
-    mid=(first+west)*.54
-    add(I,764388859,[_p(u[0],first),_p(u[1],mid),_p(u[2],mid),_p(u[3],west)],
-        1.668,'G–1F','steps',(0,))
+    mid=first+.658*(west-first)
+    add(I,764388859,[_p(u[0],first),_p(_mix(u[0],u[1],.891),mid),
+        _p(u[1],mid),_p(u[2],mid),_p(_mix(u[2],u[3],.201),mid),
+        _p(u[3],west)],1.668,'G–1F','steps',(0,))
     return anchors,paths,entries
 
 def _parts(path,w,kind):
@@ -289,6 +295,19 @@ def _sections():
             if k in (1184664283,1184664285):height=2.632
             over=min(w*.39,.78)
             span(site,a,b,w+.163,height,over if j else .31,over if j+2<len(path) else .31)
+    from meshkit import read
+    approach={r['id']:r['p'] for r in read('routes') if r['id'] in (1001937319,148461771,209792876)}
+    controls=_plan()[0]
+    market=[_p(q,controls[tuple(q)]) for q in approach[1001937319]]
+    for site in (H,M):
+        for a,b in zip(market,market[1:]):
+            span(site,a,b,3.916,2.739,.21,.21)
+    # The two measured roof returns are outside the lower footprint.
+    # Carry the packed opening across those returns without moving a wall.
+    a,b=approach[148461771][:2]
+    span(C,_p(a,13.327),_p(b,17.791),3.988,2.743,.22,.22)
+    a,b=approach[209792876][-2:]
+    span(I,_p(_mix(a,b,.883),9.88),_p(b,9.88),3.924,2.942,.21,.45)
     return cuts
 
 
@@ -447,7 +466,7 @@ def _frames(path):
     return xy,n,np.r_[0.,np.cumsum(distance)]
 
 
-def _fold(m,path,w,steps,finish,rail=True):
+def _fold(m,path,w,steps,finish,rail=True,clear=.731):
     """Compact welded flight surface. Continuous web under discrete treads.
     Inside and outside edge points differ on the curved Entertainment stair.
     """
@@ -461,7 +480,7 @@ def _fold(m,path,w,steps,finish,rail=True):
         return (float(pos[0]),float(pos[1]),float(z))
     # Draw upward to keep the risers facing the lower landing.
     if path[-1][2]<path[0][2] and steps:
-        return _fold(m,list(reversed(path)),w,steps,finish,rail)
+        return _fold(m,list(reversed(path)),w,steps,finish,rail,clear)
     rise=path[-1][2]-path[0][2]
     treads=max(1,ceil(rise/.168)) if steps else 0
     hw=w*.5
@@ -491,11 +510,16 @@ def _fold(m,path,w,steps,finish,rail=True):
             m.quad(station(c,y,-.164),station(e,y,-.164),
                    station(e,y,.071 if steps else 0.),station(c,y,.071 if steps else 0.),'ML lintel')
             if not rail:continue
-            m.bar(station(a,side*(hw-.042),.586),station(b,side*(hw-.042),.586),.032,.959,'ML sky')
-            m.bar(station(a,side*(hw-.043),1.052),station(b,side*(hw-.043),1.052),.062,.057,finish)
-            npost=max(1,round((b-a)/1.571))
-            for v in range(npost+1 if j==len(s)-2 else npost):
-                x=a+(b-a)*v/npost
+            # End the balustrade inside the flight, before a transverse
+            # floor route, rather than placing glass across that route.
+            u=max(a,clear)
+            v=min(b,length-clear)
+            if v-u<.051:continue
+            m.bar(station(u,side*(hw-.042),.586),station(v,side*(hw-.042),.586),.032,.959,'ML sky')
+            m.bar(station(u,side*(hw-.043),1.052),station(v,side*(hw-.043),1.052),.062,.057,finish)
+            npost=max(1,round((v-u)/1.571))
+            for t in range(npost+1 if v>=length-clear-.001 else npost):
+                x=u+(v-u)*t/npost
                 m.bar(station(x,side*(hw-.04),.042),station(x,side*(hw-.04),1.029),.046,.047,'ML nickel')
 
 
@@ -504,12 +528,14 @@ def _profile(book,m,site,k,path,w,level,kind):
     for a,b in zip(path,path[1:]):
         book.grade(a,b,max(.682,w-.19),site,level,'Galleria')
     if k==1284550064:
-        _fold(m,path,w,True,tone)
+        _fold(m,path[:-3],w,True,tone,True,.521)
+        _fold(m,path[-4:],w,False,tone,False)
         return
     for a,b in zip(path,path[1:]):
         step=kind in ('steps','well') and abs(b[2]-a[2])>.087
         length=_d(a,b)
-        _fold(m,[a,b],w,step,tone,step or (length>3.2 and kind=='ramp'))
+        _fold(m,[a,b],w,step,tone,step or (length>3.2 and kind=='ramp'),
+              1.474 if kind=='ramp' else (.091 if kind=='well' else .784))
     # Landings receive solid outside corner returns, not a thick
     # horizontal cap across the descending tread centreline.
     for a,b,c in zip(path,path[1:],path[2:]):

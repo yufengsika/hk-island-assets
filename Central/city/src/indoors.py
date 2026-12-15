@@ -23,6 +23,8 @@ def main():
     add(rooms,'two_office',suite)
     from one_ifc import furnish_one
     add(rooms,'one_inside',furnish_one)
+    from station import furnish_station
+    add(rooms,'hongkong_station',furnish_station)
     from ifc_mall import furnish_mall
     from pier_links import furnish_links
     add(rooms,'ifc_mall',furnish_mall)

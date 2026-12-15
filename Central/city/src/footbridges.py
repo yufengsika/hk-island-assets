@@ -29,7 +29,7 @@ try:
 except ModuleNotFoundError as problem:
     if problem.name!='generic_portals':raise
     interiors=None
-LANDINGS=getattr(interiors,'LANDINGS',frozenset())
+LANDINGS=getattr(interiors,'LANDINGS',frozenset()) | {1191427966}
 FITTED=getattr(interiors,'INDOOR',frozenset())
 # The recorded loops are paths beneath the existing station skylight.
 # Its actual roof is already modelled. Do not add a second deck or awning.
@@ -222,7 +222,7 @@ class _Book:
         risk={key:notes['audit'].get(key,[]) for key in (
             'unresolvedStair','noGradeAccess','shortLanding','steepStair',
             'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings',
-            'westFoyers','carriageways','externalOnly','riseControls','hillFlights','publicInteriors')}
+            'westFoyers','carriageways','externalOnly','riseControls','hillFlights','publicInteriors','surveyedTerraces','turnLandings')}
         risk['counts']=count
         risk['sourcePaths']=dict(self.route_ids)
         risk['steepSegments']=[]
@@ -480,7 +480,6 @@ def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0):
     rest=max(0,min((count-1)//13,int((L-count*.266)/1.24)))
     depth=min(1.64,(L-.265*count)/max(1,rest)) if rest else 0.
     run=(L-rest*depth)/count
-    theta=atan2(b[1]-a[1],b[0]-a[0])
     stair=[a]
     s=0.
     k=0
@@ -496,18 +495,33 @@ def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0):
         for j in range(n+1):
             left=s+max(0.,j-.5)*run
             right=s+min(float(n),j+.5)*run
-            x=(left+right)*.5
             surface=a[2]+z*(k+j)
-            m.box((*p(x)[:2],surface-.113),(right-left,w,.226),'FB tread',theta)
+            # Joined folded treads leave no invisible boxes between steps.
+            # Both stringers share the continuous inclined soffit below.
+            def point(s,v,dz=0.):
+                return (*p(s,v)[:2],surface+dz)
+            h=w*.5
+            m.quad(point(left,-h),point(right,-h),point(right,h),point(left,h),'FB tread')
+            if j:
+                m.quad(point(left,h,-z),point(left,-h,-z),point(left,-h),
+                       point(left,h),'FB reveal' if close else 'FB stone')
+            for y in (-h,h):
+                x0,x1=(left,right) if y<0 else (right,left)
+                m.quad(p(x0,y,-.274),p(x1,y,-.274),point(x1,y),point(x0,y),'FB stone')
             if j and (close or j==1 or j==n):
-                m.box((*p(left+min(.042,run*.124))[:2],surface+.003),
-                      (min(.048,run*.17),w-.287,.006),
-                      'FB tactile' if j in (1,n) else 'FB nickel',theta)
+                u=left+min(.024,.052*run)
+                v=u+min(.048,.154*run)
+                d=h-.134
+                m.quad(point(u,-d,.003),point(v,-d,.003),point(v,d,.003),
+                       point(u,d,.003),'FB tactile' if j in (1,n) else 'FB nickel')
         k+=n
         s+=n*run
         stair.append(high)
         d,q=_frame(low,high)
-        _skin(m,lambda x,v,h=0:q(x,v,h-.14),w-.142,d,.224,'FB stone')
+        m.quad(q(0,w*.5,-.274),q(d,w*.5,-.274),
+               q(d,-w*.5,-.274),q(0,-w*.5,-.274),'FB stone')
+        m.quad(q(0,w*.5,-.274),q(0,-w*.5,-.274),q(0,-w*.5),q(0,w*.5),'FB fascia')
+        m.quad(q(d,-w*.5,-.274),q(d,w*.5,-.274),q(d,w*.5),q(d,-w*.5),'FB fascia')
         if group<rest:
             s+=depth
             end=(*p(s)[:2],high[2])
@@ -855,6 +869,12 @@ def _rows(rows,book):
                 grade_ties[p].add(key)
             if _covered(t):
                 ground[key]=pts
+    # Alexandra's descending upper passage ends in a transverse 1/F
+    # aisle shared by two other routes. The last two metres are level.
+    if 728778440 in elevated:
+        pts=elevated[728778440]
+        a,b=pts[-2:]
+        pts.insert(-1,_lerp(b,a,min(.412,2.356/_dist(a,b))))
     # One plain continuation at the west end is directly connected to the
     # ramp and to the lower public footpath. Use its existing alignment.
     if 728925102 in elevated and 728925103 in rows:
@@ -932,7 +952,7 @@ def _fit_rises(book,sites,elevated,flights,heights,grounded,anchors):
     deck=defaultdict(list)
     for pts in elevated.values():
         for p,q in zip(pts,pts[1:]):
-            cost=.132*_dist(p,q)
+            cost=.083*_dist(p,q)
             links[p].append((q,cost))
             links[q].append((p,cost))
             deck[p].append(q)
@@ -993,6 +1013,44 @@ def _fit_rises(book,sites,elevated,flights,heights,grounded,anchors):
     heights.update(changed)
 
 
+def _register_terraces(book,rows,elevated,anchors):
+    """Prefer nearby surface controls to a nominal OSM layer in a hill district.
+
+    The connected Garden Road terraces use the upper triangles of surveyed
+    3453715595, sheet 11-SW-14A. Preserve the actual change of level between
+    the roof of the landing and the next platform, with a 40 mm finish.
+    The independent Garden Road crossings have no shared OSM node. Keep
+    their centre lines apart in elevation instead of creating a false joint.
+    """
+    def level(k,z):
+        q=elevated.get(k,())
+        for p in q:anchors[p]=z
+    top=22.735
+    lower=20.282
+    for k in (295407408,295407448):
+        level(k,top)
+    a=tuple(rows[94093938]['p'][-1])
+    anchors[a]=lower
+    book.log['surveyedTerraces'].append(dict(source='11-SW-14A / 3453715595',
+        stairs=94093938,rawSurface=[20.242,22.695],finish=.04))
+    # Exterior landing 1191427966 is shared by the two short lower flights
+    # returning underneath the higher covered arcade. Heights interpolated
+    # from the DTM and the number and length of those actual OSM flights.
+    for k,z in ((1191427960,17.791),(1191427962,17.043),
+                (1191427964,16.294),(1191427966,14.271)):
+        level(k,z)
+    # Separate mapped walk and escalator running above Cochrane Street.
+    for p in elevated.get(817778724,()):
+        anchors[p]=round(book.bases[p]+3.684,4)
+    for p in elevated.get(862975970,())[:3]:
+        anchors[p]=16.994
+    for p in elevated.get(107361333,())[-2:]:
+        anchors[p]=20.627
+    for p in elevated.get(1267787213,()):
+        anchors[p]=7.453
+    book.log['gradeReturns']=[1191427966,817778724,862975970,107361333,1267787213]
+
+
 def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     """Estimate section controls once per *node*, including mid-way forks."""
     xy=sorted({p for group in (elevated,steps,ground) for line in group.values() for p in line})
@@ -1021,10 +1079,14 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     for key in (907228280,907228281,174870826,907227670,913004386,913004387):
         for p in elevated.get(key,()):
             anchors[p]=15.16
+    _register_terraces(book,rows,elevated,anchors)
     controls=market.anchors_for_public()
     if interiors is not None:
         controls.update(interiors.anchors_for_public(rows))
     anchors.update({tuple(p):float(v) for p,v in controls.items() if tuple(p) in adjacency})
+    if 728778440 in elevated:
+        a,b=elevated[728778440][-2:]
+        anchors[a]=anchors.get(b,11.045)
     before=set(anchors)
     _crossing_heights(elevated,anchors,surface,book)
     # Carry elevated clearance profiles into short neighbouring landings
@@ -1034,7 +1096,7 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     while queue:
         neg,p=heapq.heappop(queue)
         for q in sorted(adjacency[p]):
-            value=round(-neg-.128*_dist(p,q),4)
+            value=round(-neg-.082*_dist(p,q),4)
             if q not in before and value>max(surface[q]+5.942,anchors.get(q,0))+.001:
                 anchors[q]=value
                 heapq.heappush(queue,(-value,q))
@@ -1166,6 +1228,11 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
         elif _covered(t):
             ground[k]=pts
     _fit_rises(book,sites,elevated,flights,heights,grounded,anchors)
+    # Two intermediate landings on this particular flight are surveyed
+    # separately. They are not road-level entrances.
+    if 94093938 in flights:
+        for p in flights[94093938][1:-1]:
+            heights[p]=22.735
     return heights,flights,grounded
 
 
@@ -1215,6 +1282,72 @@ def _hillside(book,k,pts,heights):
     return path
 
 
+def _bend(a,b,c):
+    l=max(.001,_dist(a,b))
+    r=max(.001,_dist(b,c))
+    x,y=(b[0]-a[0])/l,(b[1]-a[1])/l
+    u,v=(c[0]-b[0])/r,(c[1]-b[1])/r
+    return (x*v-y*u)/max(.114,1.+x*u+y*v)
+
+
+def _landing_profile(book,k,path,w):
+    """Lay out the flat treads of a return stair before fitting its rise.
+
+    A centre-line corner denotes a landing, not a pair of diagonal risers.
+    The actual overlapping strut widths determine the flight setback.
+    Preserve fixed interior junctions by working between adjacent anchors.
+    """
+    if len(path)<3:
+        return path
+    left=[0.]*len(path)
+    right=[0.]*len(path)
+    for j in range(1,len(path)-1):
+        b=abs(_bend(path[j-1],path[j],path[j+1]))
+        if b<.281:continue
+        left[j]=right[j]=min(w*.641,w*.51*b+.089)
+    if not any(left):return path
+    pairs=list(zip(path,path[1:]))
+    d=[_dist(a,b) for a,b in pairs]
+    for j,length in enumerate(d):
+        a,b=right[j],left[j+1]
+        rest=a+b
+        if not rest:continue
+        if rest>length-.406 or (a*b and length<w*1.827):
+            left[j+1]=length*b/rest
+            right[j]=length*a/rest
+    available=sum(d)-sum(left)-sum(right)
+    if available<max(.562,abs(path[0][2]-path[-1][2])/.925):
+        # Compact turns still retain a resting pad. The exposed grade
+        # remains explicitly reported when there is no room to lengthen.
+        fraction=max(.22,min(1.,(sum(d)-abs(path[0][2]-path[-1][2])/.885)/
+                                max(.01,sum(left)+sum(right))))
+        left=[q*fraction for q in left]
+        right=[q*fraction for q in right]
+        available=sum(d)-sum(left)-sum(right)
+    if available<.246:return path
+    poly=[path[0]]
+    h=path[0][2]
+    rate=(path[-1][2]-h)/available
+    def append(p,z):
+        xyz=(*p[:2],round(z,4))
+        if _dist(poly[-1],xyz)>.045:
+            poly.append(xyz)
+        else:
+            poly[-1]=xyz
+    for j,(a,b) in enumerate(pairs):
+        x=right[j]
+        y=left[j+1]
+        if x>.055 and _dist(a,b)-x>.065:
+            append(_lerp(a,b,x/d[j]),h)
+        h+=max(0.,d[j]-x-y)*rate
+        if y>.055 and d[j]-x-y>.09:
+            append(_lerp(a,b,1.-y/d[j]),h)
+        append(b,h)
+    poly[0],poly[-1]=path[0],path[-1]
+    book.log['turnLandings'].append([k,len(path),len(poly),round(sum(d)-available,3)])
+    return poly
+
+
 def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
     # Each junction has a shared height. Rail returns end before a joining
     # path, including a stair that meets the side of a way at a middle vertex.
@@ -1224,6 +1357,19 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         for k,pts in source.items():
             t=rows[k]['tag']
             w=_width(t,2.41 if stairs else 3.88,4.575 if stairs else 7.656)
+            # Closely paired runs cannot share a generic deck width.
+            # Keep the centre lines measured and allow space for the rail.
+            if stairs and len(pts)>3:
+                for j in range(1,len(pts)-2):
+                    turn0=_bend(*pts[j-1:j+2])
+                    turn1=_bend(*pts[j:j+3])
+                    if turn0*turn1>.41:
+                        w=min(w,max(1.324,_dist(pts[j],pts[j+1])-.168))
+            w={107361340:2.209,1203095260:1.364,1267787213:2.012,
+               817778729:2.632,817778728:1.548,862975970:2.017,
+               1191427966:1.593,1191427964:1.667,1191427962:1.667,
+               1191427961:1.612,1191427963:1.612,1191427965:1.612,
+               1191427967:1.612,148784108:2.104,94093938:2.262}.get(k,w)
             if k==west.SHUN[0]:
                 w=3.968
             widths[k]=w
@@ -1247,6 +1393,30 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             c=min(1.,max(-1.,c))
             return min(2.4,max(a[2],b[2])*.5*sqrt((1+c)/max(.14,1-c))+.025)
         return .104
+    # Miter the top section of ordinary two-way joints. Independent square
+    # ends overlap on the inside of a sloping turn, where the player should
+    # see a single fascia. Three-way branches keep a separate fan instead.
+    mitres={}
+    for p,links in axes.items():
+        if len(links)!=2 or any(t[3] for t in links) or p in portals:continue
+        (_,a,w,_),(_,b,v,_)=links
+        if abs(v-w)>.01:continue
+        if any(abs(heights[p]-heights[t])>.206*_dist(p,t) for t in (a,b)):continue
+        shift=_bend(a,p,b)
+        cap=.902*min(_dist(a,p),_dist(b,p))/(w+.49)
+        if abs(shift)>.051 and abs(shift)<min(1.82,cap):
+            mitres[p,b]=shift
+            mitres[p,a]=-shift
+    def mitre(a,b,L,p):
+        start=mitres.get((a,b),0.)
+        end=mitres.get((b,a),0.)
+        if not (start or end):return p
+        dx,dy=(b[0]-a[0])/L,(b[1]-a[1])/L
+        def q(s,y=0,h=0):
+            x0,y0,z=p(s,y,h)
+            offset=y*(start+(end-start)*s/L)
+            return x0+dx*offset,y0+dy*offset,z
+        return q
     # Only the platform side of a stair mouth is extended. A full landing
     # disk extending down a flight would float above the lower few treads.
     joint={}
@@ -1258,7 +1428,9 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         r=max(t[2] for t in horizontal)*.5
         if all(k==west.SHUN[0] for k,_,_,_ in horizontal):
             continue
-        if len(horizontal)>=2 and gap(p)>.115:
+        if any((p,q) in mitres for _,q,_,_ in horizontal):
+            joint[p]=Point(*p).buffer(.491,quad_segs=2)
+        elif len(horizontal)>=2 and gap(p)>.115:
             # A full horizontal disk would slice across both ends of a ramp.
             # Build the fan only where the perpendicular end sections leave a gap.
             disk=_pin(book,(*p,dz),2*r-.36)
@@ -1292,9 +1464,11 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             mid=_lerp(a,b,.5)
             u,v=_xy(a),_xy(b)
             L,p=_frame(a,b)
+            p=mitre(u,v,L,p)
             m=book.mesh(mid,'Covered walkway' if covered else 'Public footbridge')
             close=NEAR.intersects(Point(*mid[:2]))
-            sa,sb=gap(u),gap(v)
+            sa=.041 if (u,v) in mitres else gap(u)
+            sb=.041 if (v,u) in mitres else gap(v)
             dz=abs(a[2]-b[2])
             if dz>.236 and dz/L>.226:
                 profile.extend(_flights(book,m,a,b,w,name,covered,close,sa,sb)[1:])
@@ -1391,6 +1565,24 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             path.append((*b,z))
         if not lip and pts[0] in grounded and pts[-1] in grounded and not _bridge(t):
             path=_hillside(book,k,pts,heights)
+        elif k==148784108:
+            # HF50 on Queensway has one continuous helical stair, not a
+            # stack of tiny straight flights. Its section follows the OSM
+            # arc and keeps a continuous inner and outer nosing line.
+            # https://fpf.ccidahk.gov.hk/en/location/detail.php?id=754
+            m=book.mesh(path[0],'HF50 · Queensway spiral')
+            market._fold(m,path,w,True,'FB nickel',True)
+            for u,v in zip(path,path[1:]):
+                book.grade(u,v,w-.281,name,'樓梯','Helix')
+            if lip:
+                path=([lip]+path) if high==0 else [*path,lip]
+            book.path(path)
+            book.routes[k]=dict(type='spiral stair',label=name,width=w,
+                    mouths=[_q(path[0]),_q(path[-1])],grade_m=round(end-start,4))
+            continue
+        elif not any(p in axes and any(not step for _,_,_,step in axes[p])
+                     for p in pts[1:-1]):
+            path=_landing_profile(book,k,path,w)
         profile=[path[0]]
         for i,(a,b) in enumerate(zip(path,path[1:])):
             mid=_lerp(a,b,.5)
@@ -1414,7 +1606,7 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
                 # Mould only the outside of the bend. An uncut disk projects
                 # over the downhill treads and hides the first three risers.
                 c=path[i+2]
-                disk=_pin(book,b,w-.157)
+                disk=_pin(book,b,min(w-.157,1.62*_dist(a,b),1.62*_dist(b,c)))
                 arms=S.union_all([_line(segment).buffer(w*.5-.016,cap_style=2)
                                   for segment in ((a,b),(b,c))])
                 fillet=disk.difference(arms)

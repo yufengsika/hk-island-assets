@@ -155,6 +155,7 @@ def build():
     dock=AF.rotate(AF.translate(box(-15.4,-39.8,15.4,40),*pier0[:2]),math.degrees(pierR),origin=pier0[:2])
     for r in read('routes'):
         if r['id'] in public_piers.WALK_IDS:continue
+        if r['id'] in (1243711375,1243711378):continue  # station skylight, neither a crosswalk nor a ramp
         spec=road_info(r['tag'])
         if not spec:continue
         k,small,height,w,count=spec

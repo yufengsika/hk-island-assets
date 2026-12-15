@@ -194,12 +194,12 @@ def _canopy(m,i,a,b,v,d):
     for side in (-1,1):m.box(p(a+side*.068,4.970,.123),(.026,.188,.154),'Steel')
     m.pipe((a-.122,v-d*4.959,8.161),(a+.122,v-d*4.959,8.161),.037,'Chrome',8)
     if 75.27<a<98.23:return
-    if d>0 and -104.38<a< -98.30:
+    if -120.29<a< -85.09:
         # West bridge: the existing tie is re-anchored under its crossbeam.
-        m.pipe((a,20.761,9.014),(a,21.142,9.103),.064,'MC_Satin',9,.082)
-        m.pipe((a-.146,20.976,9.067),(a+.146,20.976,9.067),.049,'Chrome',10)
+        m.pipe((a,v-1.079*d,9.014),(a,v-.698*d,9.103),.064,'MC_Satin',9,.082)
+        m.pipe((a-.146,v-.864*d,9.067),(a+.146,v-.864*d,9.067),.049,'Chrome',10)
         for side in (-1,1):
-            m.box((a+.082*side,21.044,9.109),(.031,.222,.169),'MC_Ink')
+            m.box((a+.082*side,v-.796*d,9.109),(.031,.222,.169),'MC_Ink')
         return
     m.pipe((a,v-.312*d,10.755),(a,v+.068*d,10.968),.066,'MC_Satin',8,.088)
     m.bar((a,v+d*.027,10.947),(a,v+d*(.742 if d>0 else .347),10.97),.096,.126,'MC_Ink')
@@ -344,7 +344,7 @@ def _shops(world,group,grid):
             a=start+i*gap;b=a+gap
             if d>0 and a<SKIP_B and b>SKIP_A:continue
             if a<LOW or b>HIGH:continue
-            if i in ((22,23) if d>0 else (2,)):continue
+            if d<0 and i==2:continue
             _fittings(lower,i,a,b,v,d)
             _dress(contents,i,(a+b)*.5,v,d)
             _canopy(roof,i,a,b,v,d)
@@ -496,14 +496,14 @@ def _ifc(world,group):
              (-11.641,at(24)-.052),(at(30)+.052,42.372),(98.368,107.691)]
     for j,(a,b) in enumerate(screens,1):
         m=_batch(world,group,'IFC | return ventilation and fritted end walls',j)
-        _airside(m,a,b)
+        if b> -85.08:_airside(m,max(a,-85.16),b)
         m.done()
     for slot,i0 in enumerate(range(7,n,5),1):
         g=_batch(world,group,'IFC | raked truss and mezzanine return',slot)
         m=_batch(world,group,'IFC | coping, jambs and glazed roof rail',slot)
         for i in range(i0,min(n,i0+5)):
             a=at(i);b=at(i+1)
-            if i in (22,23) or min(b,-97.65)>max(a,-104.4):continue
+            if min(b,-85.15)>max(a,-120.25):continue
             if a<LOW or b>HIGH:continue
             if not any(min(b,hi)-max(a,lo)>.243 for lo,hi in solid+screens):
                 _rake(g,i,a,b)
@@ -647,6 +647,7 @@ def _station(world,group):
         for i in range(i0,min(i0+5,n)):
             a=start+i*gap;b=a+gap
             if a<LOW or b>HIGH or min(b,98.25)-max(a,75.46)>.10:continue
+            if min(b,-85.25)>max(a,-120.22):continue
             if i==2:continue
             _hall(m,i,a,b)
         m.done()

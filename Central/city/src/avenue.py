@@ -214,7 +214,7 @@ def shop(world,points,north):
     for i in range(count):
         a=begin+i*gap;b=a+gap;x=.5*(a+b)
         if north and a<hall[1] and b>hall[0]:continue
-        if i in ((22,23) if north else (2,)):continue
+        if not north and i==2:continue
         tile(m,a,b,min(v,v+6*d),max(v,v+6*d),K+.004,'WarmTile')
         m.box((x,v+d*3.085,8.436),(gap-.023,6.19,.194),'Sand')
         m.box((x,v+.58*d,7.975),(gap-.054,1.09,.17),'AmberTrim')
@@ -254,7 +254,7 @@ def shop(world,points,north):
         if i%3==0:
             # Under the western crossing the tension rod terminates in
             # a transverse shoe below the bridge, not inside its passage.
-            shoe=(u,21.142,9.103) if north and -104.38<u< -98.30 else (u,v+.059*d,10.965)
+            shoe=(u,v-.698*d,9.103) if -120.15<u< -85.02 or 75.73<u<98.19 else (u,v+.059*d,10.965)
             m.pipe((u,outer+.47*d,8.117),shoe,.038,'Steel',8)
             m.pipe((u,outer+.47*d,8.117),(u,outer+.892*d,8.365),.061,'Clad',8)
         for m0 in [1.25,4.65]:
@@ -268,32 +268,32 @@ def shop(world,points,north):
         if not north and deck>2:break
         y=v+d*((z-8.48)*.29 if north else .336)
         yn=y+d*(1.2615 if north else 0.)
-        w=abs(v+12*d-y)
+        # The occupied HK Station and harbour galleries carry their own
+        # slabs. Return the outer spandrel without an extra floor in either.
+        w=(4.716 if north else .504) if deck<=3 else abs(v+12*d-y)
         spans=[(begin,50.682),(72.71,end)] if north and deck<2 else [(begin,end)]
         for head,tail in spans:
             # Occupied bridge junctions need uninterrupted vertical clearance at both ends.
-            voids=([(-104.38,-97.46),(-14.13,-1.01),(76.,97.85)] if north else
-                   [(-108.28,-100.51),(76.,97.85)])
-            for left,right in (voids if deck<2 else []):
+            voids=([(-120.26,-85.11),(76.,97.85)] if north else
+                   [(-120.26,-85.11),(76.,97.85)])
+            for left,right in (voids if deck<=3 else []):
                 if head<left<tail:m.box(((head+left)/2,y+d*w/2,z+.106),(left-head,w,.297),'Roof')
                 if left<tail:head=max(head,min(tail,right))
             if tail-head>.001:m.box(((head+tail)/2,y+d*w/2,z+.106),(tail-head,w,.297),'Roof')
         for i in range(count):
             a=begin+i*gap;x=a+.5*gap
             if north and deck<2 and 47.8<x<75.66:continue
-            if deck<2 and min(a+gap,97.8)>max(a,76.05):continue
-            if deck==0 and not north and i==2:continue
-            if deck==0 and north and -105.2<x< -97.05:continue
-            if north and deck<2 and i in (22,23):continue
-            if i%2==0:
+            if deck<=3 and min(a+gap,97.8)>max(a,76.05):continue
+            if deck<=3 and min(a+gap,-85.11)>max(a,-120.26):continue
+            if north and i%2==0:
                 m.box((a,y+4*d,z+2.16),(.42,.52,4.35),'Stone')
-            if i%5!=1:
+            if north and i%5!=1:
                 m.box((x,y+d*3.1,z+4.092),(3.15,.159,.05),'Lightbox' if (i+deck)%3 else 'LightCool')
-            if (i%4==2 or not north) and deck<=2:
+            if north and i%4==2 and deck<=2:
                 for j in range(3):
                     m.box((a+1.12+j*1.92,y+d*(3.51 if north else 2.18),z+.631),(1.54,.557,.716),'Walnut')
                     m.box((a+1.12+j*1.92,y+d*(3.51 if north else 2.18),z+1.407),(.66,.041,.41),'ShadowWall')
-            if not ((not north and deck==0 and i==1) or (north and deck<=3 and -128<x<105)):
+            if deck>3 or (north and not -151.<x<108.):
                 m.box((x,y+8*d,z+2.21),(gap,.092,4.355),'Transom' if i%3 else 'BaseStone')
             for j in range(3):
                 p=a+j*gap/3;q=p+gap/3
@@ -307,19 +307,21 @@ def shop(world,points,north):
                     m.bar((p,y+d*.58,z),(p,yn+d*.58,z+4.36),.28,.395,'Porcelain')
                     for e in [.25,.81]:
                         m.bar((p,y+(yn-y)*e,z+4.35*e),(p,y+(yn-y)*e+.57*d,z+4.35*e),.075,.1,'Steel')
-        if deck==1:
-            # At the two station crosswalk portals the transom rises over
-            # the opening with two returns, leaving 2.797 m to the floor.
-            head=z+1.054;rear=y-d*.29
-            left,right=87.713,92.199
-            for u,v1 in ((begin,left),(right,end)):
+        rear=y-d*.29
+        if 1<=deck<=3:
+            # The two measured circulation spines pass through all three
+            # levels. Recess the spandrel at both mouths of each crossing.
+            for left,right,walk in ((-110.16,-98.12,(9.88,14.31,18.74)[deck-1]),
+                                    (86.84,93.15,(10.934,15.808,20.682)[deck-1])):
+                head=walk+2.95
+                for u in (left,right):
+                    m.box((u,rear,.5*(head+z+.087)),(.143,.39,abs(head-z-.087)),'Steel')
+                m.box(((left+right)/2,rear,head),(right-left+.143,.39,.249),'Steel')
+                m.box(((left+right)/2,rear,head-.139),(right-left-.251,.105,.027),'LampLine')
+            for u,v1 in ((begin,-110.16),(-98.12,86.84),(93.15,end)):
                 m.box(((u+v1)*.5,rear,z+.087),(v1-u,.39,.249),'Steel')
-            for u in (left,right):
-                m.box((u,rear,.5*(head+z+.087)),(.143,.39,head-z-.087),'Steel')
-            m.box(((left+right)/2,rear,head),(right-left+.143,.39,.249),'Steel')
-            m.box(((left+right)/2,rear,head-.139),(right-left-.251,.105,.027),'LampLine')
         else:
-            m.box(((begin+end)*.5,y-d*.29,z+.087),(end-begin,.39,.249),'Steel')
+            m.box(((begin+end)*.5,rear,z+.087),(end-begin,.39,.249),'Steel')
         if len(m.v)>100000:m.chunksubmit()
     if north:
         for x,w in [(-148.,5.2),(-93.,9.86),(-15.181,2.37),(45.48,5.6),(75.012,1.54),(109.44,2.87)]:
