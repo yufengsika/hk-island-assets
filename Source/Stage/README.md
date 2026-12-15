@@ -4,3 +4,6 @@ The original environment materials are adaptations based on the [Central registe
 
 Scenic projections are intended for the supplied camera moves only. They do not specify physical street dimensions. Foreground geometry and joints use metres, with Z up.
 Action_A.wav is an original motion-synchronized composition and effects mix using [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) CC0 instrumental recordings. The first edition features individual transit, wind, calls, clothing movement, vehicle and harbour cues. Available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+pickup is a wet-weather approach angle adapted from the same Man Cheung Street references as mancheung and curb, under the same licence.
+

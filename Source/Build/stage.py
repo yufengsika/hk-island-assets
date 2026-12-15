@@ -196,6 +196,7 @@ def render_batch(s,shot,frames,folder):
             print('FRAME',shot,j,'elapsed',round(time.time()-starts,2),flush=True)
     print('FINISHED',shot,'elapsed',round(time.time()-starts,2),flush=True)
 if __name__=='__main__':
+    OUT.mkdir(parents=True,exist_ok=True)
     req=json.loads(Path('Source/Stage/take.json').read_text())
     for shot in req['shots']:
         s=build(shot,req['width'],req['samples'],req.get('ray',False),req.get('blur',False))

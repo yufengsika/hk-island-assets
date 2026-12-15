@@ -1,4 +1,4 @@
-"""HK07 | Harbour mechanic. Original metric, articulated character asset.
+"""HK07 | Central civilian. Original metric, articulated character asset.
 
 Import from Blender with NumPy. Do not reset the current scene or initiate renders.
 Local coordinates: X right, Y forward, Z up in metres. The armature stays put,
@@ -159,21 +159,22 @@ def pose_at(elapsed):
 
 # Mesh sources. Each mesh owns named material groups and at most four weights per vertex.
 MATERIALS={
-# Linear-light conversion at build time. sRGB, roughness, metallic, clearcoat.
-'Indigo':('27394a',.68,0,0),'Drill':('33485b',.65,0,0),'Raw':('1d2c3d',.73,0,0),
-'Knee':('203447',.76,0,0),'Seam':('425976',.74,0,0),'Thread':('617084',.77,0,0),
-'Inlay':('18212a',.71,0,0),'Band':('a9b5ac',.39,.14,.10),'Binding':('7d8c8d',.57,.19,0),
-'Warning':('e57e2a',.41,.05,.12),'Amber':('e8b455',.45,.12,0),
-'EPS':('dad8ca',.32,.025,.16),'Shell':('f2f3eb',.24,.035,.42),'Reflector':('cad7dc',.20,.6,.03),
-'Lens':('364c50',.109,.65,.39),'Visor':('3c626e',.115,.72,.31),'Stripe':('145452',.43,.07,.09),
-'Rubber':('202428',.69,0,0),'Vinyl':('171e22',.43,.02,.08),'Sole':('1a2023',.84,.01,.01),
-'Leather':('45372e',.52,0,.09),'Dust':('75685b',.82,.01,0),'Stitch':('c1af88',.69,.02,.02),
-'Glove':('323b3f',.71,0,0),'Canvas':('535b5e',.76,0,0),'Palm':('272d30',.58,0,0),
-'Steel':('94a2a3',.35,.69,.03),'Nickel':('b4bdbc',.23,.79,.04),'Brass':('9e7945',.36,.59,.0),
-'Hair':('211e1a',.69,.0,.02),'Temples':('38322b',.68,.0,0),
-'Skin':('b57757',.55,.0,.02),'Ear':('a75d47',.61,.0,0),'Shadow':('673e31',.68,0,0),
-'Nose':('b87c5e',.58,0,0),'Lips':('915a4b',.59,0,0),'Filter':('2f3736',.73,0,0),
-}
+'Indigo':('075159',.57,.0,.06),'Drill':('0d5c61',.56,.0,.05),'Raw':('30343a',.77,.0,.0),
+'Seam':('185e61',.64,.0,.02),'Thread':('377275',.65,.0,.0),'PantsSeam':('414347',.76,.0,.0),
+'Inlay':('172327',.65,.0,.0),'Stripe':('1b3638',.63,.0,.0),'Binding':('777e7b',.52,.12,.0),
+'Leather':('363531',.55,.0,.05),'Strap':('292e31',.68,.0,.0),'Wax':('554c41',.53,.0,.06),
+'Vinyl':('1d2429',.42,.02,.09),'Rubber':('292c2f',.73,.0,.0),
+'EPS':('deddd3',.38,.0,.05),'Shell':('f7f5e9',.33,.0,.1),
+'Steel':('879496',.43,.62,.03),'Nickel':('c2cccd',.18,.8,.07),'Brass':('ba9b62',.35,.60,.08),
+'Amber':('e2a134',.49,.07,.05),'Warning':('cb7b28',.43,.08,.0),'Lens':('304458',.13,.52,.37),
+'Tread':('c9c7ba',.77,.02,.0),'Foam':('e6e5dc',.66,.0,.0),'Trainer':('f3f1e9',.65,.0,.0),
+'Cut':('d3d4d0',.61,.0,.0),'Lace':('f3f2ed',.80,.0,.0),
+'Skin':('cb8d6d',.49,.0,.018),'Ear':('b27358',.56,.0,.0),'Nose':('c88867',.59,.0,.0),
+'Lips':('ac6656',.52,.0,.06),'Crease':('714235',.7,.0,.0),'Cuticle':('db9d83',.45,.0,.04),
+'Hair':('191615',.43,.0,.05),'Under':('100f0f',.55,.0,.0),'Tuft':('241f1c',.46,.0,.03),
+'Glint':('352b25',.44,.0,.04),'Brow':('302520',.64,.0,.0),'Iris':('34251f',.23,.0,.21),
+'Pupil':('151516',.19,.0,.19),'Lid':('a76951',.61,.0,.0),'Sclera':('c7b6a5',.34,.0,.15),
+'Clear':('aec9cf',.085,.04,.28),'Silver':('dce3e3',.19,.78,.15)}
 
 def blend(a,b,t): 
     if t<1e-5:return a
@@ -335,7 +336,7 @@ def trunk_weight(x,y,z):
     return blend('Chest','Clavicle.R' if x>0 else 'Clavicle.L',segment(abs(x),.095,.218)*segment(z,1.36,1.49)*.73)
 
 def torso():
-    B=Parts('01_Jacket')
+    B=Parts('01_SeaGlassJacket')
     w=trunk_weight
     wr=folds([
       (1.052,4.8,.032,.020,.012,2),(1.088,3.95,-.045,.016,.015,3),
@@ -345,94 +346,71 @@ def torso():
       (1.322,.35,.050,.022,.009,8),(1.357,4.95,.035,.021,.006,5),
       (1.433,4.9,-.035,.013,.006,4),(1.46,1.77,.015,.012,.004,6)])
     shoulder=Cloth([
-      (.998,0.,.0,.170,.128),(1.024,0.,.0,.171,.132),(1.065,.0,-.006,.186,.144),
-      (1.099,.0,-.003,.190,.151),(1.17,.0,-.004,.170,.135),
-      (1.255,.0,-.003,.178,.132),(1.322,.0,.001,.198,.142),(1.38,.0,.006,.209,.141),
-      (1.437,.0,.008,.224,.129),(1.461,.0,.009,.209,.116),(1.486,.0,.014,.145,.098),
+      (.998,0.,.0,.170,.128),(1.024,0.,.0,.171,.132),(1.065,.0,-.006,.176,.136),
+      (1.099,.0,-.003,.177,.139),(1.17,.0,-.004,.170,.135),
+      (1.255,.0,-.003,.178,.132),(1.322,.0,.001,.198,.142),(1.38,.0,.006,.196,.133),
+      (1.437,.0,.008,.207,.121),(1.461,.0,.009,.209,.116),(1.486,.0,.014,.145,.098),
       (1.507,.0,.014,.092,.086),(1.514,.0,.013,.070,.069)],wr,.94)
     B.form(shoulder,span(.998,1.514,.0052),'Indigo',w,64)
-    B.form(shoulder,span(1.428,1.51,.007),'Drill',w,64,.001)
-    for z,width,m in ((1.39,.031,'Band'),(1.373,.003,'Binding'),(1.407,.003,'Binding'),(1.42,.004,'Warning')):
-        B.form(shoulder,span(z-width*.5,z+width*.5,.005),m,w,64,.0017,False)
-    # Padded shoulder yoke and gathered sleeve joins.
+    # Front centre placket, welt pockets and elasticated ribbed hems.
+    B.form(shoulder,span(.997,1.044,.006),'Stripe',w,64,.002,False)
     for side in (-1,1):
-        a=pi if side<0 else 0.
-        for d in (-.83,.79):
-            B.path([shoulder(a+d*t,z,.0024) for t,z in zip(np.linspace(1.,.16,22),np.linspace(1.387,1.482,22))],.0014,'Seam',w,6)
-        for j in range(13):
-            t=(j+.5)/13
-            B.path([shoulder(a-.83*(1-.84*(t+k)),1.386+.097*(t+k),.0027) for k in (0.,.031)],.00055,'Thread',w,5)
-    # Zip, placket, elastic hem.
-    B.band(shoulder,span(1.478,1.658,.035),span(1.023,1.493,.005),'Raw',w,.004,.00087)
-    B.path([shoulder(1.577,z,.006) for z in span(1.034,1.493,.004)],.0016,'Inlay',w,7)
-    for z in span(1.04,1.478,.009):
-        B.box(shoulder(1.574,z,.0068),(.005,.002,.003),'Binding',w)
-    B.box(shoulder(1.566,1.473,.011),(.009,.004,.028),'Steel',w,fx(-.1),.0011)
-    for side,angle in SIDES:
-        q=pi/2+side*.560
-        applique(B,shoulder,q,1.305,.610,.110,'Drill',w)
-        applique(B,shoulder,q,1.342,.635,.036,'Indigo',w,.009,True)
-        B.ell(shoulder(q,1.339,.012),(.005,.005,.005),'Vinyl',w,12,5)
-        B.path([shoulder(3*pi/2+side*.683,z,.0025) for z in span(1.014,1.44,.006)],.0014,'Seam',w,6)
-        B.path([shoulder(pi/2+side*1.10,z,.0025) for z in span(1.014,1.412,.006)],.0012,'Raw',w,6)
-    # Tailored back yoke, embroidered harbour service mark. No brand artwork.
-    for s,_ in SIDES:
-        for j,m in enumerate(('Band','Warning')):
-            a0=1.295-.017*j
-            B.grid([[shoulder(1.5*pi+s*(.016+.215*t),a0+.024*t+h,.002) for t in np.linspace(0,1,16)] for h in (0.,.009)],m,w,False,False,s<0)
-    for z in (1.397,1.438):
-        B.path([shoulder(q,z,.0023) for q in span(pi,2*pi,.027)],.00085,'Seam',w,5)
-    collar=Cloth([(1.466,0,.02,.128,.105),(1.505,0,.02,.101,.090),(1.536,0,.023,.095,.086)],None,.93,
-        lambda q,z,p:p-v(0,0,.045*max(0,sin(q))**5))
-    B.form(collar,span(1.466,1.536,.008),'Raw',w,56)
-    B.path([collar(q,1.536,.001) for q in arc(64)],.003,'Seam',w,8,True)
-    return B
-
-def equipment():
-    B=Parts('02_Utility')
-    w='Pelvis'
-    F=Cloth([(.970,0,-.011,.179,.130),(1.010,0,-.006,.178,.136),(1.032,0,-.006,.177,.138)],None,.90)
-    B.form(F,[.976,.979,1.015,1.019],'Vinyl',w,60)
-    for z in (.979,1.015):
-        B.path([F(q,z,.001) for q in arc(60)],.001,'Glove',w,5,True)
-    B.box((0,.132,.998),(.075,.012,.042),'Steel',w,b=.003)
-    B.box((0,.139,.998),(.063,.004,.032),'Vinyl',w,b=.0011)
-    for q in (.3,1.08,2.08,2.80,3.94,4.62,5.46,6.08):
-        B.band(F,span(q-.054,q+.054,.035),[.97,.98,1.016,1.032],'Raw',w,.004,.0012)
-    # Left rear portable radio, elastomer sheath, grille, casing screws, antenna, buttons.
-    R=fz(-.48)@fx(.127);offset=v(-.106,-.141,.997)
-    def pos(x,y,z):return offset+R@v(x,y,z)
-    def box(x,y,z,d,m,b=.001):B.box(pos(x,y,z),d,m,w,R,b)
-    box(0,.019,0,(.071,.017,.080),'Rubber',.006)
-    box(0,0,.002,(.064,.034,.123),'Inlay',.005)
-    box(0,-.017,.016,(.051,.006,.063),'Vinyl',.002)
-    for i in range(8):box(0,-.021,.036-.0048*i,(.040,.0027,.00175),'Glove',.0006)
-    box(.031,-.002,.030,(.005,.021,.015),'Warning',.001)
-    for x in (-.024,.024):
-        for z in (-.049,.054):B.disk(pos(x,-.0175,z),R@v(0,-1,0),.0024,.0018,'Steel',w,10)
-    B.path([pos(-.019,0,z) for z in (.061,.070,.090,.176,.179)],[.007,.007,.004,.0036,.002],'Rubber',w,12)
-    B.disk(pos(.018,0,.068),R@v(0,0,1),.009,.016,'Vinyl',w,14)
-    box(0,-.021,-.030,(.069,.008,.031),'Indigo',.003)
-    box(0,-.026,-.030,(.051,.002,.004),'Binding',.0005)
-    B.disk(pos(.003,0,.065),R@v(0,0,1),.006,.007,'Steel',w)
-    B.disk(pos(.018,.0,.076),R@v(0,0,1),.005,.001,'Binding',w)
-    for i in range(9):
-        theta=tau*i/9
-        B.path([pos(.018+.009*cos(theta),.009*sin(theta),k) for k in (.063,.073)],.00072,'Rubber',w,5)
-    # Opposite leather tool pouch. Flat, closed and clamped to the belt.
-    R=fz(.636)@fx(-.108);offset=v(.120,-.114,.948)
-    box(0,.017,.011,(.089,.029,.090),'Inlay',.006)
-    box(0,-.005,0,(.102,.046,.119),'Leather',.012)
-    box(0,-.030,.031,(.103,.015,.056),'Leather',.006)
-    for x in (-.042,.042):
-        B.path([pos(x,-.029,z) for z in (-.046,.042)],.00074,'Stitch',w,6)
-    box(.0,-.038,.018,(.020,.004,.049),'Vinyl',.0014)
-    B.disk(pos(0,-.041,.002),R@v(0,-1,0),.005,.002,'Brass',w)
-    return B
+        B.path([shoulder(pi/2+.035*side,z,.0032) for z in span(1.017,1.465,.004)],.0043,'Inlay',w,8)
+        B.path([shoulder(pi/2+.020*side,z,.005) for z in span(1.017,1.465,.004)],.0011,'Nickel',w,6)
+        B.path([shoulder(pi/2+side*(1.048-.448*t),1.049+.147*t,.0026) for t in np.linspace(0,1,30)],.0062,'Inlay',w,8)
+        B.path([shoulder(pi/2+side*(1.101-.448*t),1.049+.147*t,.0027) for t in np.linspace(0,1,30)],.001,'Seam',w,6)
+        B.path([shoulder(pi*1.5+side*(.756+.11*t),1.047+.384*t,.0022) for t in np.linspace(0,1,50)],.0012,'Seam',w,6)
+    B.box(shoulder(pi/2,1.427,.006),(.011,.006,.022),'Nickel',w,b=.002)
+    neck=Cloth([(1.439,0,.025,.117,.104),(1.474,0,.026,.101,.092),(1.497,0,.023,.075,.073),(1.516,0,.020,.065,.069)])
+    B.form(neck,span(1.439,1.516,.004),'Inlay',w,58)
+    collar=Cloth([(1.448,0,.018,.127,.107),(1.471,0,.014,.101,.096),
+       (1.501,0,.015,.087,.084),(1.525,0,.017,.079,.077)],None,.97,
+       lambda q,z,p:p-v(0.,0.,.068*max(0.,sin(q))**5))
+    Q=span(1.721,pi*2+1.418,.034)
+    B.band(collar,Q,span(1.452,1.525,.004),'Stripe',w,.0016,.0012)
+    for i in range(20):
+        z=1.453+.00367*i
+        B.path([collar(q,z,.00165) for q in Q[::2]],.00065,'Seam',w,5)
+    B.path([collar(q,1.525,.00156) for q in Q],.003,'Inlay',w,7)
+    # Diagonal cross-body webbing. The woven strips wrap over the right shoulder.
+    C=Parts('02_Crossbody')
+    def strap(t,h,side):
+        z=1.003+t*.464
+        x=-.133+.268*t+h
+        _,_,r,b=shoulder.section(z)
+        q=side*acos(max(-.99,min(.99,x/r)))
+        return shoulder(q,z,.0085)+v(0,side*.006,0)
+    for side in (-1,1):
+        T=np.linspace(0.,1.,97)
+        rows=[[strap(t,h,side) for h in np.linspace(-.022,.022,9)] for t in T]
+        C.grid(rows,'Strap',w,False,False,side>0)
+        for h in (-.022,.022):
+            C.path([strap(t,h,side) for t in T],.0016,'Vinyl',w,7)
+            C.path([strap(t,h*.86,side)+v(0.,side*.0008,0.) for t in T],.00061,'Wax',w,6)
+    def over(t,h):
+        a=strap(1,h,-1);b=strap(1,h,1)
+        return a+(b-a)*t+v(.008,0.,.041)*sin(pi*t)**.72
+    C.grid([[over(t,h) for h in np.linspace(-.022,.022,7)] for t in np.linspace(0.,1.,25)],'Strap',w,False,False)
+    for h in (-.022,.022):
+        C.path([over(t,h) for t in np.linspace(0.,1.,28)],.0015,'Vinyl',w)
+    a=strap(.678,.0,1)
+    C.box(a,(.055,.011,.045),'Vinyl',w,fy(.51),.003)
+    C.box(a+v(0,.007,.0),(.051,.004,.013),'Steel',w,fy(.51),.0012)
+    R=fz(-.45)@fy(.130);center=v(-.128,-.140,.932)
+    def at(x,y,z):return center+R@v(x,y,z)
+    for d,size,m,r in ((0.,(.186,.066,.194),'Leather',.022),(-.036,(.172,.030,.15),'Strap',.013)):
+        C.box(at(0,d,0),size,m,'Pelvis',R,r)
+    for z in (.034,.078):
+        path=[at(t,-.052 if z<.05 else -.036,z) for t in np.linspace(-.07,.07,13)]
+        C.path(path,.0030,'Vinyl','Pelvis')
+        C.box(path[3],(.011,.009,.023),'Steel','Pelvis',R,.002)
+    for side in (-1,1):
+        C.path([at(side*.094,0.,.064),at(side*.084,.0,.092),strap(.018,.0,side)],.011,'Strap','Pelvis',10)
+    return B,C
 
 def arms():
     M=Parts('03_Sleeves')
-    G=Parts('04_Gloves')
+    G=Parts('04_Hands')
     for s,end in SIDES:
         u='UpperArm'+end;f='Forearm'+end;h='Hand'+end
         def w(x,y,z):
@@ -450,49 +428,34 @@ def arms():
           (.942,s*.284,.026,.062,.065),(1.017,s*.279,.002,.065,.068),
           (1.094,s*.269,-.022,.069,.072),(1.145,s*.267,-.030,.065,.070),
           (1.211,s*.253,-.022,.068,.074),(1.279,s*.245,-.015,.079,.082),
-          (1.369,s*.226,-.002,.084,.089),(1.424,s*.211,.003,.085,.091),
+          (1.369,s*.226,-.002,.076,.079),(1.424,s*.211,.003,.077,.081),
           (1.458,s*.204,.005,.071,.078),(1.482,s*.191,.005,.047,.054),
           (1.49,s*.187,.006,.021,.027)],wr,.95)
         M.form(F,span(.864,1.49,.0051),'Indigo',w,42)
-        M.form(F,span(.867,.915,.006),'Drill',w,42,.002,False)
-        M.path([F(q,z,.002) for z in span(.917,1.443,.0057)],.0014,'Seam',w,6)
-        applique(M,F,1.5*pi,1.135,1.61,.150,'Knee',w)
-        for k,d,m in ((.970,.025,'Band'),(.992,.004,'Warning'),(1.33,.031,'Band'),(1.352,.003,'Warning')):
-            M.form(F,span(k-d/2,k+d/2,.0047),m,w,42,.0022,False)
-        if s<0:
-            applique(M,F,q,1.399,1.12,.065,'Stripe',w)
-            # The stitched 07 denotes the pier team. No trade mark or logo.
-            M.path([F(q+.114+.107*cos(a),1.400+.017*sin(a),.008) for a in arc(22)],.0020,'Band',w,7,True)
-            M.path([F(q+x,1.400+z,.008) for x,z in ((-.040,.017),(-.22,.017),(-.22,.013),(-.108,-.017))],.0021,'Band',w,7)
-        # Double folded shoulder seam and cuff reinforcement.
-        for z in (1.244,1.249):
-            M.path([F(t,z+.02*sin(t+.2),.0022) for t in arc(45)],.00088,'Seam',w,6,True)
-        M.band(F,span(q-.47,q+.45,.063),span(.873,.904,.005),'Raw',w,.004,.0012)
-        M.disk(F(q,.892,.003),v(s,0,0),.005,.004,'Vinyl',w,14)
-        glove=Cloth([(.747,s*.295,.069,.016,.033),(.774,s*.298,.070,.022,.050),
-          (.809,s*.298,.064,.023,.048),(.840,s*.291,.052,.025,.036),
-          (.86,s*.290,.046,.026,.037),(.882,s*.288,.041,.027,.038)],None,.8)
-        G.form(glove,span(.747,.882,.006),'Glove',h,32)
-        G.band(glove,span(q-.82,q+.82,.13),span(.777,.833,.0055),'Canvas',h,.002,.001)
+        M.form(F,span(.865,.913,.0045),'Stripe',w,42,.001,False)
+        for h0 in np.linspace(.872,.909,8):
+            M.path([F(t,h0,.0014) for t in arc(38)],.00066,'Seam',w,5,True)
+        M.path([F(q+.62,z,.0015) for z in span(.916,1.37,.007)],.00116,'Seam',w,6)
+        palm=Cloth([(.747,s*.295,.069,.015,.033),(.774,s*.298,.070,.021,.049),
+          (.809,s*.297,.064,.020,.045),(.839,s*.291,.052,.024,.036),
+          (.861,s*.290,.046,.025,.035),(.887,s*.288,.041,.028,.038)],None,.89)
+        G.form(palm,span(.747,.887,.0045),'Skin',h,30)
         for j in range(4):
-            y=.106-j*.023
+            y=.106-j*.0223
             t=[.695,.691,.700,.713][j]
-            G.path([v(s*x,y+off,z) for x,off,z in (
-                (.296,0,.785),(.296,.002,.755),(.289,.004,(t+.755)*.50),
-                (.276,.008,t+.004),(.265,.009,t),(.260,.009,t+.002))],
-                [.012,.013,.0118,.011,.010,.007],'Palm',h,12)
-            G.ell((s*.313,y,.765),(.008,.011,.018),'Canvas',h,12,6)
-        G.path([(s*.285,.089,.824),(s*.271,.114,.795),(s*.259,.123,.769),(s*.258,.116,.751),(s*.261,.11,.748)],[.015,.016,.013,.011,.006],'Glove',h,12)
-        G.form(glove,[.838,.846,.856,.861],'Vinyl',h,28,.003,False)
-        G.band(glove,span(q-.45,q+.45,.15),[.844,.854],'Warning',h,.0045)
-    # Tailor the sleeve silhouette. A tapered arm cap sits inside the jacket yoke.
+            centers=[v(s*x,y+off,z) for x,off,z in (
+                (.296,0,.777),(.296,.002,.755),(.294,.003,.742),(.289,.004,(t+.755)*.50),
+                (.282,.007,t+.010),(.276,.008,t+.004),(.265,.009,t),(.260,.009,t+.002))]
+            G.path(centers,[.0115,.0114,.0109,.0105,.0095,.0092,.0086,.0052],'Skin',h,14)
+            G.ell((s*.269,y+.009,t-.0078),(.0072,.0058,.00128),'Cuticle',h,14,7,fy(-s*.12))
+            G.ell((s*.310,y,.769),(.006,.008,.010),'Skin',h,10,6)
+        G.path([(s*.285,.089,.824),(s*.271,.114,.795),(s*.259,.123,.769),(s*.258,.116,.751),(s*.261,.11,.748)],[.014,.015,.013,.011,.006],'Skin',h,12)
     for layer in (M,G):
-        for index,p in enumerate(layer.v):
-            sign=1 if p[0]>0 else -1
-            cut=.009+.009*segment(p[2],.88,1.14)+.007*segment(p[2],1.30,1.48)
-            layer.v[index]=arr(p)-v(sign*cut,0.,0.)
+        for index,p0 in enumerate(layer.v):
+            sign=1 if p0[0]>0 else -1
+            cut=.009+.009*segment(p0[2],.88,1.14)+.007*segment(p0[2],1.30,1.48)
+            layer.v[index]=arr(p0)-v(sign*cut,0.,0.)
     return M,G
-
 
 def trousers():
     B=Parts('05_Trousers')
@@ -516,27 +479,17 @@ def trousers():
                 x,y,h=p
                 return v(s*max(.002,abs(x) if abs(x)>.010 else .002+.008*segment(s*x,0,.01)),y,z)
             return p
-        F=Cloth([(.161,s*.084,-.009,.065,.076),(.190,s*.084,-.007,.070,.078),
-          (.222,s*.083,-.006,.079,.086),(.269,s*.085,-.011,.070,.079),
-          (.36,s*.086,-.008,.076,.090),(.423,s*.087,.0,.073,.085),
+        F=Cloth([(.096,s*.084,-.009,.058,.067),(.190,s*.084,-.007,.063,.071),
+          (.222,s*.083,-.006,.066,.069),(.269,s*.085,-.011,.070,.079),
+          (.36,s*.086,-.008,.068,.080),(.423,s*.087,.0,.073,.085),
           (.492,s*.089,.018,.072,.085),(.539,s*.089,.023,.073,.085),(.595,s*.089,.018,.078,.089),
           (.70,s*.09,.012,.087,.099),(.765,s*.090,.010,.087,.109),
           (.832,s*.090,.007,.092,.114),(.907,s*.083,-.005,.101,.127),
           (.95,s*.080,-.007,.096,.122),(1.002,s*.085,-.007,.083,.095)],wr,.92)
-        B.form(F,span(.161,1.002,.0051),'Raw',w,44)
-        B.path([F(q,z,.0015) for z in span(.167,.995,.005)],.0015,'Seam',w,6)
-        B.path([F(q+s*.046,z,.0014) for z in span(.167,.995,.005)],.0006,'Thread',w,6)
-        applique(B,F,1.57,.524,1.74,.147,'Knee',w,.0018)
-        for h in (.488,.557):
-            B.path([F(a,h,.006) for a in span(.865,2.275,.079)],.00104,'Seam',w,6)
-        applique(B,F,q,.744,1.38,.166,'Indigo',w,.010)
-        applique(B,F,q,.800,1.45,.047,'Raw',w,.014,True)
-        B.path([F(q,z,.015) for z in span(.675,.78,.006)],.002,'Seam',w,6)
-        for t in (-.43,.43):
-            B.ell(F(q+t,.789,.017),(.0045,.0045,.0045),'Vinyl',w,10,6)
-        B.form(F,[.164,.175,.182],'Knee',w,44,.002,False)
-        for z,d,m in ((.297,.021,'Binding'),(.313,.005,'Warning')):
-            B.form(F,span(z-d/2,z+d/2,.004),m,w,44,.002,False)
+        B.form(F,span(.096,1.002,.0051),'Raw',w,44)
+        B.path([F(q,z,.0015) for z in span(.100,.995,.005)],.0015,'PantsSeam',w,6)
+        B.path([F(q+s*.046,z,.0014) for z in span(.100,.995,.005)],.0006,'PantsSeam',w,6)
+        B.form(F,[.097,.109,.115],'PantsSeam',w,44,.0012,False)
     def pelvis_skin(x,y,z):
         f=segment(abs(x),.012,.075)*(1-segment(z,.818,.991))
         return blend('Pelvis','Thigh.L' if x<0 else 'Thigh.R',f)
@@ -546,12 +499,12 @@ def trousers():
     B.form(P,span(.826,1.018,.006),'Raw',pelvis_skin,56)
     for s,_ in SIDES:
         a=1.5*pi+s*.575
-        applique(B,P,a,.908,.610,.090,'Knee',pelvis_skin,.005)
+        applique(B,P,a,.908,.610,.090,'Raw',pelvis_skin,.005)
         B.path([P(t,.944,.007) for t in span(a-.29,a+.29,.039)],.001,'Seam',pelvis_skin,6)
     return B
 
 def boots():
-    M=Parts('06_WorkBoots')
+    M=Parts('06_Sneakers')
     for s,end in SIDES:
         foot='Foot'+end; toe='Ball'+end
         x=s*.084
@@ -563,202 +516,340 @@ def boots():
             y=.064+(.144+d)*cap(t,.755)
             hw=.055+.013*segment(y,.019,.118)-.009*segment(y,.149,.209)
             return v(x+cap(cos(q),.67)*(hw+d)-s*.005*segment(y,.10,.195),y,z)
-        M.grid([[outline(q,z,d) for q in arc(52)] for z,d in ((.007,-.002),(.011,.0),(.031,.0),(.038,-.001),(.043,-.004))],'Sole',w)
-        M.grid([[outline(q,z,d) for q in arc(52)] for z,d in ((.031,.0005),(.036,.0006),(.039,.0004))],'Dust',w,caps=False)
+        M.grid([[outline(q,z,d) for q in arc(52)] for z,d in ((.007,-.002),(.011,.0),(.031,.0),(.038,-.001),(.043,-.004))],'Tread',w)
+        M.grid([[outline(q,z,d) for q in arc(52)] for z,d in ((.031,.0005),(.036,.0006),(.039,.0004))],'Foam',w,caps=False)
         for y in (-.066,-.041,-.016,.042,.065,.088,.108,.144,.164,.183):
             for side in (-1,1):
                 radius=.028 if y<.014 else .032
-                M.box((x+side*radius-s*.004,y,.005),(.047 if y<.17 else .038,.013,.010),'Sole',w,fz(side*.14),.0018)
+                M.box((x+side*radius-s*.004,y,.005),(.047 if y<.17 else .038,.013,.010),'Tread',w,fz(side*.14),.0018)
         for y in (-.07368,-.033,.050,.099,.146,.176):
-            M.box((x,y,.005),(.022,.018,.01),'Rubber',w,b=.002)
+            M.box((x,y,.005),(.022,.018,.01),'Foam',w,b=.002)
         # Full-grain leather upper with a moulded cap and rolled ankle collar.
         upper=Cloth([(.036,x,.062,.057,.141),(.048,x,.061,.060,.140),
           (.064,x,.056,.060,.137),(.078,x,.043,.059,.122),
           (.086,x,.022,.057,.097),(.11,x,.004,.056,.067),
-          (.153,x,-.003,.056,.061),(.188,x,-.004,.055,.059)],None,.77)
-        M.form(upper,span(.036,.188,.005),'Leather',w,50)
-        M.band(upper,span(.70,2.44,.053),span(.037,.079,.005),'Rubber',w,.0024,.001)
-        M.path([upper(q,.042,.002) for q in arc(60)],.0013,'Stitch',w,6,True)
-        for i in range(38):
-            q=i*tau/38.
-            M.path([upper(a,.046,.0024) for a in (q,q+.071)],.00072,'Dust',w,5)
-        M.band(upper,span(1.5*pi-.57,1.5*pi+.57,.077),span(.048,.108,.008),'Rubber',w,.0022,.00067)
-        M.band(upper,span(1.5*pi-.11,1.5*pi+.11,.046),span(.06,.170,.008),'Leather',w,.0040,.00054)
-        M.form(upper,span(.151,.179,.005),'Vinyl',w,40,.004,False)
-        for side in (-1,1):
-            M.path([upper(pi/2+side*.56,z,.002) for z in span(.074,.166,.004)],.002,'Leather',w,6)
-            for z in (.090,.106,.123,.140,.154):
-                q=pi/2+side*.44
-                M.ell(upper(q,z,.005),(.0048,.0038,.0048),'Brass',w,10,6)
-                if z<.15:
-                    M.path([upper(pi/2+side*.44*(1.-2*t),z+.016*t,.008) for t in np.linspace(0.,1.,8)],.00165,'Vinyl',w,6)
-        for side in (-1,1):
-            M.path([upper(pi*1.5+side*.512,z,.002) for z in span(.046,.159,.008)],.001,'Stitch',w,6)
+          (.124,x,-.003,.056,.061),(.132,x,-.004,.055,.059)],None,.77)
+        M.form(upper,span(.036,.129,.005),'Trainer',w,50)
+        M.band(upper,span(.645,2.495,.065),span(.037,.067,.005),'Cut',w,.0019,.0007)
+        M.path([upper(q,.041,.002) for q in arc(56)],.0012,'Lace',w,6,True)
+        M.band(upper,span(3.71,5.72,.056),span(.042,.118,.008),'Cut',w,.0017)
+        for j in (-1,1):
+            for i in range(6):
+                z=.073+i*.0092
+                q=pi/2+j*.464
+                M.ell(upper(q,z,.005),(.0038,.0035,.004),'Foam',w,9,5)
+                if i<5:
+                    M.path([upper(pi/2+j*.466*(1.-2*t),z+.0092*t,.007) for t in np.linspace(0,1,9)],.00198,'Lace',w,8)
+            M.path([upper((0. if j>0 else pi)+j*(-.61+.87*t),.103-.044*t,.0032) for t in np.linspace(0,1,13)],.0025,'Cut',w)
+        M.form(upper,[.109,.114,.121,.127],'Foam',w,32,.002,False)
+        M.path([upper(q,.127,.002) for q in arc(42)],.002,'Lace',w,8,True)
     return M
 
 
 def cranium():
-    N=Parts('07_NeckAndHead')
-    H=Parts('08_HardHat')
-    G=Parts('09_FaceShield')
+    N=Parts('07_Portrait')
+    A=Parts('08_OpticalFrame')
     w='Head'
-    def nape(x,y,z):
-        if z<1.541:return blend('Chest','Neck',segment(z,1.467,1.533))
-        return blend('Neck','Head',segment(z,1.541,1.591))
-    neck=Cloth([(1.456,0,.018,.079,.084),(1.496,0,.019,.069,.074),
-       (1.535,0,.020,.057,.064),(1.590,0,.018,.055,.066),(1.621,0,.012,.067,.069)])
-    N.form(neck,span(1.456,1.621,.009),'Skin',nape,40)
-    skull=Cloth([(1.540,0,.095,.023,.018),(1.548,0,.083,.040,.037),
-       (1.558,0,.062,.052,.058),(1.580,0,.048,.067,.076),
-       (1.605,0,.037,.073,.089),(1.631,0,.033,.076,.095),
-       (1.661,0,.031,.078,.095),(1.682,0,.027,.079,.100),
-       (1.703,0,.026,.078,.100),(1.728,0,.023,.068,.089),
-       (1.744,0,.022,.050,.060),(1.757,0,.022,.022,.030)],None,.93)
-    N.form(skull,span(1.54,1.757,.005),'Skin',w,48)
-    # Fitted hairline, close sideburns, tapered nape and ears.
-    def crown(q,t,d=.004):
-        z0=1.591+.008*sin(q*2.0-.65)+.016*cos(q)**2+.050*max(0.,sin(q))
-        z0-=.010*max(0.,-sin(q))**4
-        z=z0+t*(1.753-z0)
-        return skull(q,z,d+.001*sin(q*14+z*20)+.004*segment(t,.0,.32))
-    Q=arc(72)
-    N.grid([[crown(q,t) for q in Q] for t in np.linspace(0,1,22)],'Hair',w,caps=False)
-    for i in range(56):
-        a=pi*(1.+i/56)
-        N.path([crown(a+.035*sin(t*3+a),t,.0047) for t in np.linspace(0,.58,9)],.00043,'Temples',w,4)
-    for s,end in SIDES:
-        N.ell((.075*s,.023,1.611),(.014,.018,.033),'Skin',w,20,16,fx(.15))
-        N.ell((.087*s,.021,1.614),(.0035,.011,.021),'Ear',w,16,9,fx(.15))
-        N.path([(s*.088,.022+.012*cos(q),1.614+.024*sin(q)) for q in np.linspace(-1.8,2.6,19)],.0027,'Skin',w,7)
-        N.path([(s*.086,.024,1.603),(s*.090,.018,1.613),(s*.090,.021,1.624),(s*.085,.026,1.629)],.002,'Skin',w,6)
-        N.ell((s*.067,.076,1.639),(.009,.011,.028),'Hair',w,12,9)
-    # Compact tinted safety glasses and a pleated dark work mask.
-    N.ell((0,.125,1.619),(.013,.020,.029),'Nose',w,18,12,fx(.34))
-    for s,end in SIDES:
-        c=v(s*.038,.119,1.642)
-        R=fz(-s*.32)
-        N.ell(c,(.038,.012,.024),'Vinyl',w,26,15,R)
-        N.ell(c+v(0,.003,0),(.035,.012,.021),'Lens',w,28,14,R)
-        N.path([(s*.068,.105,1.650),(s*.080,.081,1.65),(s*.084,.021,1.635),(s*.083,.008,1.619)],.0035,'Vinyl',w,8)
-    N.box((0,.13,1.646),(.021,.008,.006),'Vinyl',w,b=.0013)
-    mask=Cloth([(1.535,0,.078,.038,.040),(1.548,0,.071,.055,.065),
-      (1.581,0,.054,.074,.092),(1.606,0,.049,.078,.105),(1.626,0,.048,.078,.101)],None,1.07)
-    def maskface(t,z):
-        pleat=(.0009*cos(355*z)-.0005*sin(180*z))*(sin(t)**2)*segment(z,1.54,1.552)*(1-segment(z,1.603,1.621))
-        return mask(t,z-.008*(cos(t)**2)*segment(z,1.605,1.626),.001+pleat)
-    N.grid([[maskface(a,z) for a in np.linspace(.226,pi-.226,40)] for z in span(1.535,1.626,.004)],'Filter',w,False,False)
-    N.path([maskface(1.57,z) for z in span(1.535,1.626,.004)],.0014,'Inlay',w,6)
-    for h in (1.562,1.580,1.598):
-        ridge=[]
-        for j in range(3):
-            pts=[]
-            for t in np.linspace(.310,pi-.310,42):
-                p=maskface(t,h+.0032*j+.0028*cos(t*2))
-                pts.append(p+v(cos(t),sin(t),0.)*([.0004,.003,.0007][j]))
-            ridge.append(pts)
-        N.grid(ridge,'Filter',w,False,False)
+    def neck_weights(x,y,z):
+        return blend('Chest','Neck',segment(z,1.460,1.530)) if z<1.535 else blend('Neck','Head',segment(z,1.535,1.599))
+    neck=Cloth([(1.45,0,.018,.072,.080),(1.48,0,.019,.063,.069),
+       (1.509,0,.019,.054,.067),(1.547,0,.022,.049,.061),(1.58,0,.019,.052,.063),(1.618,0,.018,.062,.067)])
+    N.form(neck,span(1.450,1.618,.006),'Skin',neck_weights,52)
+    # Rest surface in anatomical planes. Cheeks, temples, philtrum and bridge are
+    # continuous with the face, including through the nasolabial transition.
+    skull=Cloth([(1.543,0,.100,.010,.014),(1.546,0,.098,.020,.021),
+       (1.552,0,.085,.031,.038),(1.563,0,.068,.047,.056),
+       (1.579,0,.052,.056,.0735),(1.594,0,.045,.061,.082),
+       (1.611,0,.039,.065,.088),(1.635,0,.034,.071,.0935),
+       (1.654,0,.033,.072,.094),(1.670,0,.032,.0719,.095),
+       (1.698,0,.032,.074,.097),(1.726,0,.029,.072,.091),
+       (1.750,0,.022,.064,.075),(1.766,0,.022,.039,.050),(1.77,0,.022,.015,.023)],None,.98)
+    def relief(x,z):
+        a=abs(x)
+        def blob(i,j,rx,rz):
+            return exp(-((a-i)/rx)**2-((z-j)/rz)**2)
+        return (.0049*blob(.038,1.633,.020,.016)
+            +.0037*blob(.048,1.644,.018,.015)
+            +.0041*blob(.032,1.674,.021,.012)
+            -.0062*blob(.031,1.657,.019,.009)
+            -.0018*blob(.032,1.646,.020,.0048)
+            -.0028*blob(.061,1.668,.009,.021)
+            +.0126*blob(0,1.638,.0104,.025)
+            +.0206*blob(0,1.616,.0101,.0101)
+            +.0122*blob(.0113,1.611,.0061,.0074)
+            -.0023*blob(.017,1.606,.0031,.009)
+            +.0022*blob(.0039,1.598,.0026,.008)
+            +.0032*blob(0,1.588,.022,.009)
+            -.0027*blob(.024,1.589,.0056,.0038)
+            +.0030*blob(0,1.560,.020,.008))
+    def contour(q,z,d):
+        a=skull(q,z,d)
+        if sin(q)>0:a[1]+=relief(a[0],z)*segment(sin(q),.11,.60)
+        return a
+    def front(x,z,off=0.):
+        _,_,a,d=skull.section(z)
+        q=acos(cap(max(-.999,min(.999,x/a)),1/.98))
+        p=contour(q,z,0.)
+        return v(x,p[1]+off,z)
+    zz=sorted(set(list(span(1.543,1.552,.0015))+list(span(1.552,1.68,.00115))+list(span(1.68,1.77,.003))))
+    Q=np.r_[np.linspace(0,pi,128,endpoint=False),np.linspace(pi,tau,48,endpoint=False)]
+    N.grid([[contour(q,z,0.) for q in Q] for z in zz],'Skin',w)
     for s in (-1,1):
-        for i in range(13):
-            a=1.57+s*.087*i
-            N.path([maskface(q,1.620)+v(cos(q),sin(q),0.)*.0007 for q in (a,a+s*.039)],.00048,'Canvas',w,5)
-    for h in (1.544,1.624):
-        N.path([maskface(a,h) for a in np.linspace(.226,pi-.226,34)],.0013,'Inlay',w,6)
-    for s,end in SIDES:
-        q=.226 if s>0 else pi-.226
-        N.path([maskface(q,1.552),(s*.077,.028,1.579),(s*.082,.007,1.608),(s*.082,.013,1.637),maskface(q,1.612)],.00165,'Inlay',w,6)
-        N.path([(s*.084,-.001,1.665),(s*.080,.002,1.596),(s*.065,.032,1.554),(s*.042,.064,1.535),(0,.080,1.529)],.005,'Vinyl',w,9)
-    # Injection-moulded hard hat. The crown, brim and stiffening ribs are separate.
-    def tilt(q,z,p):return p+v(0,.012*max(0,sin(q))**2*(1-segment(z,1.662,1.707)),.009*sin(q)*(1-segment(z,1.662,1.73)))
-    hat=Cloth([(1.663,0,.020,.098,.117),(1.668,0,.020,.100,.119),
-       (1.688,0,.020,.099,.120),(1.725,0,.019,.094,.116),(1.749,0,.020,.087,.109),
-       (1.772,0,.022,.075,.094),(1.789,0,.022,.052,.074),(1.797,0,.022,.030,.044),
-       (1.799,0,.022,.009,.016)],None,.92,tilt)
-    H.form(hat,span(1.663,1.799,.0034),'Shell',w,64)
-    def brim(t,k):
-        return hat(t,1.664)+v((.001+k*.015)*cos(t),sin(t)*(.001+k*(.016+.030*max(0.,sin(t))**5)),-.002-k*.006)
-    rim=[[brim(q,k) for q in Q] for k in (0.,.5,1.)]
-    H.grid(rim,'Shell',w,caps=False,flip=True)
-    H.grid([[p-v(0,0,.004) for p in row] for row in rim],'EPS',w,caps=False)
-    H.path([p-v(0,0,.002) for p in rim[-1]],.00255,'Shell',w,8,True)
-    H.path([hat(t,1.665,.0002) for t in Q],.0023,'Vinyl',w,6,True)
-    H.form(hat,[1.681,1.686,1.692],'Stripe',w,64,.00074,False)
-    for i in range(-2,3):
-        ang=pi*1.5+.315*i
-        H.band(hat,span(ang-.109,ang+.109,.021),[1.704,1.717],'Reflector',w,.0007)
-    for s,end in SIDES:
-        q=pi if s<0 else 0
-        for j in range(4):
-            a=q+s*(j*.125-.22)
-            H.band(hat,span(a-.035,a+.035,.018),[1.719,1.731],'Vinyl',w,.0009)
-        H.path([hat(q-s*.40,z,.0004) for z in span(1.713,1.772,.005)],.0025,'Shell',w)
-    # Crown ribs start on the rear of the shell and crest toward the front.
-    for dx in (-.029,0.,.029):
-        points=[]
-        for z in span(1.703,1.797,.003):
-            _,_,rx,_=hat.section(z)
-            q=1.5*pi+np.arcsin(min(1.,max(-1.,dx/(rx+.002))))
-            points.append(hat(q,z,.00025))
-        for z in span(1.796,1.703,.003):
-            _,_,rx,_=hat.section(z)
-            q=.5*pi-np.arcsin(min(1.,max(-1.,dx/(rx+.002))))
-            points.append(hat(q,z,.00025))
-        H.path(points,.0048 if dx else .006,'Shell',w,10)
-    # Rolled front drip lip, reflective tape and recessed safety-hat mountings.
-    for q in (.42,pi-.42):
-        H.band(hat,span(q-.17,q+.17,.029),span(1.696,1.713,.003),'Warning',w,.0014)
-        H.path([hat(t,1.716,.0014) for t in span(q-.17,q+.17,.032)],.0009,'Vinyl',w,5)
-    for i in range(12):
-        a=pi*1.21+i*.167
-        H.band(hat,span(a-.034,a+.034,.016),[1.673,1.677],'EPS',w,.0012)
-    H.path([brim(q,.93)+v(0.,0.,.0007) for q in arc(72)],.0014,'EPS',w,7,True)
-    # Adjustment wheel at nape.
-    H.box((0,-.073,1.640),(.085,.014,.029),'Vinyl',w,b=.004)
-    H.disk((0,-.086,1.643),(0,-1,0),.018,.015,'Inlay',w,28)
-    H.disk((0,-.094,1.643),(0,-1,0),.011,.003,'Binding',w,22)
-    for i in range(18):
-        a=tau*i/18
-        H.box((.018*cos(a),-.086,1.643+.018*sin(a)),(.003,.012,.002),'Rubber',w,fy(-a))
-    for s,end in SIDES:
-        H.path([(s*.083,-.014,1.661),(s*.080,-.051,1.645),(s*.043,-.072,1.639)],.006,'Inlay',w,8)
-    # Raised curved polycarbonate visor. True specular response in the active world.
-    def visor(t,r,d=.0):
-        phi=1.23*t
-        return v((.126+d)*sin(phi),.037+(.134+d)*cos(phi)-.047*r+.021*(1-r*r),
-                 1.692+(.125-.030*t*t)*r+.005*cos(phi))
-    R=[[visor(t,r) for t in np.linspace(-1,1,56)] for r in np.linspace(0,1,20)]
-    G.grid(R,'Visor',w,False,False,True)
-    G.grid([[visor(t,r,-.0018) for t in np.linspace(-1,1,56)] for r in np.linspace(0,1,20)],'Lens',w,False,False)
-    for edge in (R[0],R[-1],[r[0] for r in R],[r[-1] for r in R]):
-        G.path(edge,.0034,'Vinyl',w,7)
-    for r in (.037,.963):
-        for t in (-.944,-.58,.58,.944):
-            q=1.23*t
-            normal=v(sin(q),cos(q)*.94,.34*cos(q))
-            G.disk(visor(t,r,.0009),normal,.00285,.0022,'Steel',w,12)
-            G.disk(visor(t,r,.0023),normal,.0012,.0018,'Vinyl',w,8)
+        # Ear lobe, helix, antihelix and concha.
+        N.ell((.074*s,.023,1.631),(.0128,.0149,.0265),'Skin',w,24,14,fx(-.078))
+        N.ell((.081*s,.033,1.629),(.0064,.0062,.0162),'Ear',w,16,10)
+        N.ell((.077*s,.037,1.628),(.003,.0024,.0065),'Crease',w,16,10)
+        N.ell((.073*s,.030,1.609),(.0086,.0094,.0077),'Skin',w,16,10)
+        N.path([(s*x,y,z) for x,y,z in ((.072,.033,1.646),(.079,.034,1.655),(.086,.032,1.655),
+            (.090,.028,1.648),(.089,.027,1.635),(.086,.028,1.621),(.080,.031,1.609),(.075,.033,1.606))],
+            [.0021,.0029,.0028,.0027,.0024,.0025,.0028,.0026],'Skin',w,10)
+        N.path([(s*.080,.038,1.619),(s*.084,.039,1.629),(s*.082,.038,1.640),(s*.079,.037,1.643)],.00155,'Skin',w,7)
+        N.ell(front(s*.0091,1.6084,.00053),(.00325,.0016,.00109),'Crease',w,18,8,fy(s*.22))
+        # Narrow almond-shaped eyes. The iris is clipped by both eyelids.
+        def center(t):return 1.65625+.0012*t+.00024*s
+        def bounds(t):
+            r=max(.00001,1.-t*t)**.76
+            return (center(t)-.00358*r,center(t)+.00477*r)
+        def eye(t,z,d=0.):
+            x=s*(.0322+.0164*t)
+            return front(x,z,d+.00045+.00275*max(.0,1-t*t)-.00030*((z-center(t))/.0048)**2)
+        def edge(t,top,off=.0):
+            z=bounds(t)[int(top)]
+            return eye(t,z,off)
+        N.grid([[eye(t,lerp0(*bounds(t),u)) for t in np.linspace(-.998,.998,42)] for u in np.linspace(.0,1.,10)],'Sclera',w,False,False,s>0)
+        for radius,ink,off in ((.00565,'Iris',.00019),(.00335,'Pupil',.00041)):
+            def iris(k,u):
+                t=k*radius/.0164-.042*s
+                lo,hi=bounds(t)
+                wide=radius*sqrt(max(.00001,1-k*k))
+                z=lerp0(max(lo,1.657-wide),min(hi,1.657+wide),u)
+                return eye(t,z,off)
+            N.grid([[iris(k,u) for k in np.linspace(-.999,.999,29)] for u in np.linspace(0,1,10)],ink,w,False,False,s>0)
+        N.ell(eye(-.15*s,1.6588,.00078),(.00075,.00045,.00055),'EPS',w,10,6)
+        for top in (0,1):
+            ar=np.linspace(-.997,.997,39)
+            def eyelid(t,u):
+                a=edge(t,top,.00008)
+                b=front(s*(.0322+.0164*t),a[2]+(.00615 if top else -.0053),.00015)
+                return a+(b-a)*u+v(0,.0009*sin(pi*u),0)
+            N.grid([[eyelid(t,u) for t in ar] for u in np.linspace(.0,1.,7)],'Skin',w,False,False,(s>0)==bool(top))
+            N.path([edge(t,top,.00037) for t in ar],[(.00057 if top else .00019)*max(.32,(1-t*t)**.31) for t in ar],'Brow' if top else 'Lid',w,6)
+        N.path([eyelid(t,.46)+v(0,.00021,0) for t in np.linspace(-.78,.86,30)],.00024,'Lid',w,5)
+        # Arched brows with individually tapered outer strokes.
+        def brow(t):return front(s*(.012+.043*t),1.6720+.0039*sin(t*pi)-.00185*t,.0006)
+        ts=np.linspace(.0,1.,39)
+        N.path([brow(t) for t in ts],[.00048+.00235*(sin(t*pi)**.55)*(1.-.36*t) for t in ts],'Brow',w,9)
+        for t in np.linspace(0.,.967,26):
+            N.path([brow(t)+v(0,.0014,-.0022*(1-t)),brow(t+.02)+v(0,.00186,.00155),brow(t+.033)+v(0,.00108,.00246*(1-t))],[.00019,.00023,.00007],'Under',w,5)
+    X=np.linspace(-.996,.996,54)
+    def mouth(t,j,b):
+        fall=max(.0001,(1.-t*t))**.85
+        base=1.5880+.0011*t*t-.00046*cos(3*pi*t)
+        h=(.0054+.0011*sin(3*pi*abs(t))) if j else -.007
+        return front(.0259*t,base+b*h*fall,.00045+.00221*fall*(.31+.69*sin(pi*b)))
+    for upper in (0,1):
+        N.grid([[mouth(t,upper,b) for t in X] for b in np.linspace(0.,1.,8)],'Lips',w,False,False,bool(upper))
+    N.path([mouth(t,1,0)+v(0,.00030,0) for t in X],.00042,'Crease',w,6)
+    # Fine circular metal rims and curved temples. Open centre bridge.
+    for s in (-1,1):
+        def lens(t,k=1.):
+            xp=.0345+.0257*cap(cos(t),.91)*k
+            z=1.6479+.0222*cap(sin(t),.92)*k+.00084*cos(t)*k
+            return v(s*xp,.142-.0087*segment(xp,.008,.068)+.0011*(1-k*k),z)
+        ring=arc(68)
+        A.path([lens(t) for t in ring],.00077,'Silver',w,9,True)
+        A.grid([[lens(t,k) for t in ring] for k in (.012,.27,.54,.79,.988)],'Clear',w,caps=False,flip=s<0)
+        hinge=lens(.30)
+        A.path([hinge,(s*.067,.131,1.656),(s*.073,.10,1.658),(s*.077,.060,1.659),(s*.079,.027,1.656),(s*.081,.008,1.647)],.00109,'Nickel',w,9)
+        A.box((s*.063,.133,1.655),(.008,.003,.0034),'Brass',w,b=.0009)
+        A.disk((s*.063,.1349,1.655),(0,1,0),.00085,.0005,'Silver',w,10)
+        A.path([(s*.077,.052,1.659),(s*.079,.026,1.656),(s*.081,.008,1.647),(s*.080,.005,1.642)],.00145,'Under',w)
+        A.ell((s*.010,.139,1.643),(.00136,.00249,.00445),'Clear',w,14,8,fy(-s*.42))
+    A.path([(.0105*t,.142+.00125*(1-t*t),1.655+.0030*(1.-t*t)) for t in np.linspace(-1,1,26)],.00096,'Brass',w,9)
+    return N,A
+
+def lerp0(a,b,t):return a+(b-a)*t
+
+
+def hair():
+    """Swept centre part, layered temple waves, feathered crown and nape."""
+    H=Parts('09_WavedHair')
+    rng=np.random.default_rng(29)
+    head='Head'
+    core=v(0,.022,1.678)
+    def sample(points,u):
+        x=min(len(points)-1.000001,u*(len(points)-1));i=int(x);t=x-i
+        a,b,c,d=points[max(0,i-1)],points[i],points[i+1],points[min(i+2,len(points)-1)]
+        return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(-a+3*b-3*c+d)))
+    def lock(path,r,h,m,lines=3,res=18):
+        points=[arr(p) for p in path]
+        T=np.linspace(.0,1.,res)
+        rows=[];frames=[];last=None
+        for t in T:
+            p=sample(points,t)
+            axis0=unit(sample(points,min(t+.007,1.))-sample(points,max(t-.007,0.)))
+            normal=unit(p-core)
+            x=unit(np.cross(normal,axis0))
+            if last is not None and x@last<0.:x=-x
+            last=x
+            y=unit(np.cross(axis0,x))
+            w=(.23+.77*segment(t,.0,.24))*(1.-.984*segment(t,.59,1.))
+            r1=r*w*(1+.12*sin(t*10))
+            r2=h*w
+            rows.append([p+x*r1*cos(a)+y*r2*sin(a) for a in arc(10)])
+            frames.append((p,x,y,r1,r2))
+        H.grid(rows,m,head)
+        for j in range(lines):
+            shift0=rng.uniform(-1.,1.)
+            spread=-.90+1.8*(j+.48)/lines
+            stroke=[]
+            for i,(p,x,y,r1,r2) in enumerate(frames):
+                t=T[i];a=spread+.099*sin(t*6.3+shift0)
+                stroke.append(p+x*r1*sin(a)+y*(r2*cos(a)+.00039))
+            H.path(stroke,[.000075+.000245*(sin(pi*t)**.55) for t in T],
+              'Glint' if j%4==1 else ('Tuft' if j%3==0 else 'Under'),head,4)
+    def base(q,u):
+        front=max(0.,sin(q))
+        k=1.570+.053*cos(q)**2+.075*front+.059*front**12
+        phi=acos(max(-.998,min(.998,(k-1.673)/.115)))
+        a=(1.-u)*phi+.0009
+        x=.094*cos(q)*sin(a)
+        y=.023+.113*sin(q)*sin(a)
+        z=1.673+.111*cos(a)-.007*exp(-(x/.014)**2)*segment(u,.54,.94)
+        return v(x,y,z)
+    H.grid([[base(q,t) for q in arc(72)] for t in np.linspace(0.,1.,26)],'Under',head)
+    # Overlapping, independently tapered locks. The centre line alternates direction.
+    for s in (-1,1):
+        for j in range(10):
+            t=j/9.
+            jitter=rng.normal(0,.0025)
+            a=.104-.162*t
+            lock([(s*.004,a,1.741+.034*sin(pi*t)),
+                  (s*.023,a+.006,1.773+.019*sin(pi*t)),
+                  (s*.052,a+.006,1.776+.002*s+.007*sin(pi*t)),
+                  (s*(.072+.007*sin(t*8)),a-.002,1.750+jitter),
+                  (s*(.088+.010*sin(pi*t)),a-.006,1.727+.011*cos(t*11)),
+                  (s*(.099+.007*sin(t*11)),a-.013,1.714+.009*sin(t*18)),
+                  (s*(.099+.009*sin(t*14)),a-.026,1.690+.008*cos(t*16))],
+                  .0156,.0098,'Hair' if j%3 else 'Tuft',4,19)
+        # Front curtain strands curve away from the part and turn back at the temple.
+        for j in range(11):
+            t=j/10.;size=.013-.005*t
+            xx=lambda a:s*a
+            path=[(xx(.004+.010*t),.089+.033*t,1.738+.013*(1-t)),
+                  (xx(.024+.009*t),.097+.034*t,1.777-.044*t+.005*s),
+                  (xx(.047+.001*t),.105+.039*t,1.770-.068*t),
+                  (xx(.067-.015*t),.098+.045*t,1.748-.065*t),
+                  (xx(.081-.014*t),.089+.039*t,1.728-.056*t),
+                  (xx(.102-.024*t),.079+.027*t,1.716-.051*t+.004*sin(14*t)),
+                  (xx(.099-.025*t),.066+.025*t,1.710-.049*t+.007*cos(20*t))]
+            lock(path,size,.0075,'Hair' if j%4 else 'Tuft',4,20)
+        for j in range(6):
+            t=j/5
+            lock([(s*(.002+.011*t),.126,1.739+.017*t),
+                (s*(.011+.023*t),.138,1.719+.014*t),
+                (s*(.020+.028*t),.142,1.685+.012*t),
+                (s*(.030+.033*t),.136,1.670+.006*sin(10*t)),
+                (s*(.043+.030*t),.128,1.663+.007*t)],
+                .003+.002*t,.0033,'Hair',2,14)
+        for j in range(13):
+            t=j/12
+            y=-.062+.144*t
+            # Hair above and behind the ear, leaving the front temple free.
+            lock([(s*.067,y+.019,1.729+.012*cos(t*5)),
+                 (s*.086,y+.006,1.718),
+                 (s*.093,y+.002,1.692+.011*cos(t*8)),
+                 (s*.099,y-.011,1.674+.008*sin(t*14)),
+                 (s*.102,y-.027,1.672+.005*sin(t*15)),
+                 (s*.093,y-.043,1.654+.015*t)],
+                 .013,.008,'Hair' if j%2 else 'Under',3,16)
+        for j in range(6):
+            t=j/5
+            lock([(s*.073,.047+.029*t,1.695),
+                 (s*.085,.044+.029*t,1.666),
+                 (s*.078,.044+.014*t,1.649),
+                 (s*.072,.047+.012*t,1.626+.011*t)],
+                 .006,.004,'Hair',2,13)
+    # Back view is the primary playable angle; vary lengths, wave and nape direction.
+    for layer in range(3):
+        for j in range(25):
+            q=pi+.109+.121*j+.052*(layer%2)
+            dx=.009*(rng.random()-.5)
+            finish=1.561+.039*cos(q)**2+.034*layer+.006*sin(q*11)+dx
+            path=[]
+            for i in range(7):
+                t=i/6
+                a=q+.118*sin(5*t+q*4+layer)
+                top=1.726+.024*layer+.017*sin(q*2.1)
+                z=lerp0(top,finish,t)
+                rx=.093-.032*segment(t,.55,1.)+.001*layer+.005*sin(8.0*t+q)
+                ry=.111-.041*segment(t,.72,1.)+.004*layer+.0045*sin(8*t+q)
+                if t<.34:rx*=.71+.29*t/.34;ry*=.77+.23*t/.34
+                x=rx*cos(a)
+                y=.017+ry*sin(a)
+                path.append((x,y,z))
+            lock(path,.0105 if layer else .008,.0058+.00065*layer,'Hair' if j%5 else 'Tuft',3,16)
+    return H
+
+
+def tape(torso_mesh,arm_mesh):
+    """Follow both garment meshes and transfer the underlying skin weights."""
+    tables=[]
+    for m in (torso_mesh,arm_mesh):
+        faces=[(f[0],f[i],f[i+1]) for f,k in zip(m.f,m.tags)
+                   if k=='Indigo' and m.v[f[0]][2]>1.213 for i in range(1,len(f)-1)]
+        F=np.array(faces)
+        tables.append((m,F,arr(m.v)[F]))
     for side in (-1,1):
-        for i in range(4):
-            G.path([visor(side*(.861+.021*i),r,.00053) for r in (.124,.138)],.00068,'Reflector',w,6)
-    for s,end in SIDES:
-        G.path([(s*.121,.020,1.680),visor(s,0.),visor(s,.29)],.008,'Vinyl',w,9)
-        G.disk((s*.110,.019,1.681),(1,0,0),.020,.033,'Vinyl',w,26)
-        G.disk((s*.129,.019,1.681),(1,0,0),.015,.008,'Steel',w,26)
-        G.disk((s*.134,.019,1.681),(1,0,0),.009,.004,'Rubber',w,12)
-        G.disk((s*.137,.019,1.681),(1,0,0),.004,.003,'Brass',w,6)
-    return N,H,G
+        for y0 in (.020,.044):
+            rows=[];bindings=[]
+            for y in np.linspace(y0-.006,y0+.006,5):
+                pieces=[]
+                for m,F,U in tables:
+                    eligible=(np.min(side*U[:,:,0],axis=1)>.008)&(U[:,:,1].min(axis=1)<y)&(U[:,:,1].max(axis=1)>=y)
+                    for tri,ids in zip(U[eligible],F[eligible]):
+                        pair=[]
+                        for i,j in ((0,1),(1,2),(2,0)):
+                            p,r=tri[i],tri[j]
+                            if (p[1]<y)==(r[1]<y):continue
+                            h=(y-p[1])/(r[1]-p[1])
+                            a=p+(r-p)*h
+                            pair.append((side*a[0]-.131,a[2]-1.346,m.w[ids[i]],m.w[ids[j]],h))
+                        if len(pair)==2:pieces.append(pair)
+                grid=[]
+                for theta in np.linspace(-.292,2.16,93):
+                    dx,dz=sin(theta),cos(theta)
+                    best=0;pick=None
+                    for a,b in pieces:
+                        x,z=a[0],a[1];u,v0=b[0]-x,b[1]-z
+                        den=dx*v0-dz*u
+                        if abs(den)<1.e-12:continue
+                        radius=(x*v0-z*u)/den
+                        k=(x*dz-z*dx)/den
+                        if -.00001<=k<=1.00001 and radius>best:
+                            best=radius;pick=(a,b,max(0,min(1,k)))
+                    if pick is None:raise ValueError(('tape',side,y,theta))
+                    a,b,h=pick
+                    weights0=defaultdict(float)
+                    for c,w0 in ((a,1-h),(b,h)):
+                        for row,w1 in ((c[2],1-c[4]),(c[3],c[4])):
+                            for bone,value in row:weights0[bone]+=w0*w1*value
+                    total=sum(weights0.values())
+                    bindings.append(tuple((n,x/total) for n,x in weights0.items() if x>1.e-9))
+                    radius=best+.00165
+                    grid.append(v(side*(.131+radius*dx),y,1.346+radius*dz))
+                rows.append(grid)
+            start=len(arm_mesh.v)
+            arm_mesh.grid(rows,'Amber','Chest',False,False,side<0)
+            arm_mesh.w[start:]=bindings
 
 def geometry():
-    return [torso(),equipment(),*arms(),trousers(),boots(),*cranium()]
+    coat,bag=torso()
+    sleeves,hands=arms()
+    tape(coat,sleeves)
+    return [coat,bag,sleeves,hands,trousers(),boots(),*cranium(),hair()]
 
-
-
-# Procedural, tileable physical material studies for the metre UVs.
-# Creation is deferred until Blender requests the first textured material.
-# Packed images travel in both the native file and the binary glTF export.
-_TEXTURE_CLASSES={'Indigo':'twill','Raw':'twill','Drill':'twill','Knee':'twill',
-                  'Glove':'rubber','Canvas':'twill','Filter':'twill',
-                  'Leather':'hide','Sole':'rubber','Shell':'polymer',
-                  'Visor':'shield','Lens':'shield','Band':'bead'}
+_TEXTURE_CLASSES={'Indigo':'twill','Raw':'twill','Drill':'twill','Leather':'hide','Trainer':'twill','Tread':'rubber','Strap':'twill'}
 _TILE_SIZE_M={'twill':.36,'hide':.29,'rubber':.195,'polymer':.33,'shield':.295,'bead':.28}
 _TILE_DATA={}
 def _microstructure(kind,N=512):
@@ -896,7 +987,7 @@ def _material_maps(m,k,base,roughness,metalness):
 
 def _material(k,detail=True):
     import bpy
-    n='M_HK07_'+k+('_Lite' if not detail else '')
+    n='M_HKC_'+k+('_Lite' if not detail else '')
     m=bpy.data.materials.get(n)
     if m is not None:return m
     color,rough,metal,coat=MATERIALS[k]
@@ -913,11 +1004,19 @@ def _material(k,detail=True):
     val('IOR',1.58 if k in ('Lens','Visor') else 1.47)
     fabric=k in ('Indigo','Raw','Drill','Seam','Knee','Canvas','Glove','Inlay','Filter')
     if fabric:val('Sheen Weight',.105);val('Sheen Roughness',.58)
-    if k in ('Skin','Ear','Nose'):
+    if k in ('Skin','Ear','Nose','Lips'):
         val('Subsurface Weight',.15);val('Subsurface Scale',.006)
+    if k in ('Hair','Under','Tuft','Glint'):
+        val('Anisotropic IOR Level',.40)
+        val('Sheen Weight',.095)
+        val('Sheen Roughness',.34)
+    if k=='Clear':
+        val('Alpha',.087)
+        if hasattr(m,'surface_render_method'):m.surface_render_method='BLENDED'
+        m.diffuse_color=(*rgb,.087)
     if detail and k in _TEXTURE_CLASSES:
         _material_maps(m,k,color,rough,metal)
-    elif detail and (fabric or k in ('EPS','Hair')):
+    elif detail and fabric:
         tex=nodes.new('ShaderNodeTexCoord');tex.location=(-920,50)
         noise=nodes.new('ShaderNodeTexNoise');noise.location=(-690,50)
         links.new(tex.outputs['UV'],noise.inputs['Vector'])
@@ -925,7 +1024,7 @@ def _material(k,detail=True):
         noise.inputs['Detail'].default_value=2.
         bump=nodes.new('ShaderNodeBump');bump.location=(-410,50)
         bump.inputs['Strength'].default_value=.22 if fabric else .095
-        bump.inputs['Distance'].default_value=.00027 if k!='Shell' else .000065
+        bump.inputs['Distance'].default_value=.00027 if fabric else .000065
         links.new(noise.outputs['Fac'],bump.inputs['Height'])
         links.new(bump.outputs['Normal'],p.inputs['Normal'])
     return m
@@ -1013,7 +1112,7 @@ def animate_worker(rig,start=1,frames=72,action_name='HK07_PierWalk'):
     return action
 
 def build_worker(origin=(0.,0.,0.),heading=0.,start=1,frames=72,animate=True,
-                 prefix='HK07',detail=True,collection=None):
+                 prefix='HKC',detail=True,collection=None):
     """Return a skinned armature, without changing lens, lights, frame range or world.
 
     Set the scene to 24 fps. Positive heading is radians about +Z, so -pi/2
@@ -1026,7 +1125,7 @@ def build_worker(origin=(0.,0.,0.),heading=0.,start=1,frames=72,animate=True,
     if bpy.context.mode!='OBJECT':bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.select_all(action='DESELECT')
     if collection is None:
-        collection=bpy.data.collections.new(prefix+'_HarbourMechanic')
+        collection=bpy.data.collections.new(prefix+'_Traveller')
         scene.collection.children.link(collection)
     data=bpy.data.armatures.new(prefix+'_Skeleton')
     rig=bpy.data.objects.new(prefix+'_Rig',data)
@@ -1058,7 +1157,7 @@ PROOF_CAMERAS=(
     ('Lateral',(5.68,.17,1.01),(0.,0.,.910),51),
     ('Visor',(-.73,1.33,1.767),(0.,.074,1.640),72))
 
-def test_cameras(rig,start=1,frames=72,prefix='HK07',follow=True):
+def test_cameras(rig,start=1,frames=72,prefix='HKC',follow=True):
     """Three reproducible review angles. Only creates cameras, never renders or activates."""
     import bpy
     from mathutils import Vector
@@ -1093,9 +1192,9 @@ def produce():
             dest=out/(image.name+'.png')
             dest.write_bytes(image.packed_file.data)
             image.filepath_raw=str(dest.resolve())
-    id='SK_CentralPierMechanic'
-    studio.export('Characters',id,'Pier mechanic / Central',
-        'Original skinned worker. 72 frames at 24 fps. Root-motion gait on +Y.',
+    id='SK_CentralTraveller'
+    studio.export('Characters',id,'Civilian / Central',
+        'Original skinned civilian. 72 frames at 24 fps. Root-motion gait on +Y.',
         fbx=False,rig=True,animated=True,
         extras={'bones':len(BONES),'clip_frames':72,'fps':24,'advance_m':rig['advance_m']})
     folder=studio.OUT/'FBX/Characters';folder.mkdir(parents=True,exist_ok=True)
@@ -1117,7 +1216,7 @@ def verify_rig(rig,start=1,frames=72,sample_every=1,tolerance=.0001):
     sc=bpy.context.scene
     original=sc.frame_current
     hi=0.;slip=0.;offending=None
-    shoe=next(o for o in rig.children if o.get('asset_role')=='WorkBoots')
+    shoe=next(o for o in rig.children if o.get('asset_role')=='Sneakers')
     worst_floor=0.;low=1.
     try:
         deps=bpy.context.evaluated_depsgraph_get()

@@ -1,6 +1,5 @@
 import math
 from studio import *
-from piers import cjk
 # X forward. Right hand drive. All lengths in metres.
 R=.311; ax1=1.339;ax2=-1.34
 # Monotone cubic sections give continuous reflections across the door skins.
@@ -644,6 +643,44 @@ def _roof_lamp(c):
         text3('Taxi_Light','TAXI',(-.284+side*.106,0,1.58),.126,'Cherry',
               (pi*.5-.184,0,side*pi*.5),None,.0016)
 
+def _steering():
+    """Rotating rim and horn. The wheel axis points aft, up the column."""
+    m=Mesh('Steering_Wheel')
+    centre=V((.31,-.41,.947));normal=V((-.82,0,.56)).normalized()
+    up=V((.56,0,.82)).normalized();lateral=V((0,1,0))
+    def q(y,z,d=0):
+        return centre+lateral*y+up*z+normal*d
+    m.ring(centre,normal,.174,.0178,'Moulding',64,14)
+    m.ring(centre+normal*.012,normal,.173,.0033,'Wiper',64,7)
+    for s in (-1,1):
+        # Padded wings, rolled fingertip grips and thumb recesses.
+        for ang in np.linspace(-.26,.28,7):
+            a=.174*cos(ang)*s;b=.174*sin(ang)
+            m.tube(q(a,b,-.013),q(a,b,.006),.0152,'Moulding',9)
+        spoke=[]
+        for t in np.linspace(0.,1.,13):
+            y=s*(.047+.117*t)
+            width=.034-.013*t+.004*sin(t*pi)
+            spoke.append([q(y,width*cos(a)-.004,-.0126+.009*t+.014*sin(a))
+                          for a in np.linspace(0,tau,11)[:-1]])
+        capped(m,spoke,'Graphite')
+        m.tube(q(.114*s,.013,.003),q(.133*s,.014,.006),.0033,'Rim',8)
+        spoke=[]
+        for t in np.linspace(0.,1.,9):
+            spoke.append([q(s*(.039+.028*t)+.013*cos(a),-.014-.144*t,-.017+.012*t+.01*sin(a))
+                          for a in np.linspace(0,tau,11)[:-1]])
+        capped(m,spoke,'Moulding')
+    pad=[]
+    for dy,w,h in [(-.039,.072,.052),(-.036,.079,.061),(-.013,.084,.062),
+                  (.004,.078,.057),(.009,.064,.049),(.012,.053,.04)]:
+        pad.append([q(w*math.copysign(abs(cos(t))**.681,cos(t)),h*math.copysign(abs(sin(t))**.827,sin(t)),dy)
+                    for t in np.linspace(0,tau,33)[:-1]])
+    capped(m,pad,'Wiper')
+    m.ring(centre+normal*.014,normal,.0192,.0019,'WindowChrome',34,7)
+    m.tube(q(0,-.012,.016),q(0,.009,.016),.0017,'WindowChrome',6)
+    m.tube(q(.011,.009,.016),q(-.011,.009,.016),.0017,'WindowChrome',6)
+    return m.finish(0,pivot=tuple(centre))
+
 def build(reset=True):
     if reset:clean()
     _taxi_materials()
@@ -670,9 +707,7 @@ def build(reset=True):
     dash.box((.556,.1,.955),(.119,.226,.103),'Black')
     dash.box((.494,.1,.96),(.018,.202,.073),'Panel')
     dash.tube((.544,-.41,.717),(.31,-.41,.947),.035,'Black')
-    dash.ring((.31,-.41,.947),(-.82,0,.56),.174,.0178,'Seal',40,12)
-    dash.box((.31,-.41,.947),(.061,.161,.109),'Graphite',(0,.513,0))
-    dash.tube((.309,-.571,.947),(.309,-.245,.947),.0148,'Black',12)
+    _steering()
     for y in (-.398,.398):
         cush.box((-.119,y,.363),(.489,.502,.141),'Fabric')
         cush.box((-.414,y,.766),(.142,.485,.627),'Fabric',(0,-.12,0))

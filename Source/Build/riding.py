@@ -69,7 +69,7 @@ _HIPS=(
 (1,-.197,-1.229,.919,-13),(6,-.174,-1.235,.894,-15),
 (10,-.169,-1.352,.881,-17),(15,-.132,-1.616,.879,-23),
 (19,-.039,-1.705,.907,-32),(23,.034,-1.627,.9,-41),
-(27,.078,-1.481,.851,-49),(31,.121,-1.282,.771,-57),
+(27,.059,-1.481,.851,-49),(31,.121,-1.282,.771,-57),
 (35,.096,-1.021,.652,-67),(38,.066,-.757,.606,-77),
 (41,.027,-.575,.58,-84),(45,-.034,-.474,.562,-88),
 (50,-.097,-.412,.551,-90),(57,-.144,-.407,.549,-90),
@@ -222,7 +222,7 @@ def solve(shot,frame):
         wrist=target-handbase@delta
         epole=fz(rad(cy))@v(.511*s,-.796,-.719)
         if s<0:
-            epole=_mix(epole,v(-.133,-.493,-.97),_step(t,21,31)*(1.-_step(t,35,43)))
+            epole=_mix(epole,v(-.133,-.493,-.97),_step(t,21,31)*(1.-_step(t,32,47)))
         else:
             epole=_mix(epole,v(-.88,.15,-.91),_step(t,41,52))
         elbow,end,stretch=_chain(shoulder,wrist,epole,norm(e0-arm0),norm(wr0-e0))
@@ -248,16 +248,17 @@ def _linear(ob):
     for curve in curves:
         for key in curve.keyframe_points:key.interpolation='LINEAR'
 
-def _bake(rig,shot):
+def _bake(rig,shot,solver=None):
     import bpy
     from mathutils import Matrix
     refs={bone.name:bone.matrix_local.copy() for bone in rig.data.bones}
     inv={name:mat.inverted() for name,mat in refs.items()}
-    action=bpy.data.actions.new('HKI_02_DriverBoards' if shot==2 else 'HKI_04_DriverExits')
+    solver=solver or solve
+    action=bpy.data.actions.new({2:'HKI_02_DriverBoards',3:'HKI_03_PullAway',4:'HKI_04_DriverExits'}[shot])
     rig.animation_data_create().action=action
     prev={}
     for frame in range(1,73):
-        pose,info=solve(shot,frame)
+        pose,info=solver(shot,frame)
         D={name:Matrix(mat.tolist()) for name,mat in pose.items()}
         invpose={name:mat.inverted() for name,mat in D.items()}
         for name,(parent,_,_) in BONES.items():
@@ -277,6 +278,24 @@ def _bake(rig,shot):
     action['fps']=24;action['frames']=72;action['motion']='Kinematic solution, driver side'
     return action
 
+def _seat_yield(assets,shot):
+    """About 20 mm of compliant foam travel on the driver cushion."""
+    seat=next((o for o in assets if o.name.startswith('Seat_Leather')),None)
+    if not seat:return
+    seat.shape_key_add(name='Seat_at_rest',from_mix=False)
+    key=seat.shape_key_add(name='Seat_load',from_mix=False)
+    for p in key.data:
+        x,y,z=p.co
+        if -.368<x<.131 and -.651<y<-.141 and .432<z<.436:
+            p.co.z-=.021
+    if shot==3:
+        key.value=1.
+        return
+    for frame in range(1,73):
+        key.value=_step(phase(shot,frame),42,51)
+        key.keyframe_insert(data_path='value',frame=frame)
+    _linear(seat.data.shape_keys)
+
 def perform(shot):
     """Populate an existing clean studio scene. Preserve existing lamps and scenery.
 
@@ -295,6 +314,7 @@ def perform(shot):
     for ob in assets:
         if ob.parent is None:ob.parent=path
     active=doors['Door_FR']
+    _seat_yield(assets,shot)
     # Keep skin components separate. Joining the vehicle would also swallow
     # unrelated props in a composed city scene.
     rig=w.build_worker(animate=False,prefix=f'Driver_{shot:02}',detail=True)

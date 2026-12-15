@@ -9,8 +9,8 @@ from_types=(worker.BONES,worker.v,worker.fx,worker.fy,worker.fz,worker.apply,wor
 B,V,RX,RY,RZ,pt,link,move,length,unit,turn,ease=from_types
 native=worker.pose_at
 I=np.eye(3)
-EAR=V(.110,.044,1.570)
-PHONE_GRIP=V(.261,.068,.756)
+EAR=V(.104,.016,1.565)
+PHONE_GRIP=V(.2305,.068,.722)
 PINCH=V(.248446,.093312,.686616)
 FINGER=V(.272,.106,.694)
 RAIL=V(.23193008,.072,.74608242)
@@ -123,7 +123,7 @@ def phone(D,t):
     start=point(D,'Hand.R',PHONE_GRIP)
     goal=point(D,'Head',EAR)
     p=lerp(start,goal,t)+V(.103,.265,.042)*sin(pi*t)
-    R=mixrot(D['Hand.R'][:3,:3],D['Head'][:3,:3],t)@RX(TURN_UP*t)
+    R=mixrot(D['Hand.R'][:3,:3],D['Head'][:3,:3]@RZ(-.241),t)@RX(TURN_UP*t)
     if t<=.0001:return
     arm(D,p,PHONE_GRIP,R,V(.35,lerp(-.95,.48,ease(t,.41,.91)),-.82),ease(t,0,.27))
 
@@ -162,7 +162,7 @@ def pose(shot,f):
 
 def _prop(D,shot):
     if shot in (1,8):
-        return D['Hand.R']@link(RX(-TURN_UP-.075),V(0,0,0),PHONE_GRIP)
+        return D['Hand.R']@link(RX(-TURN_UP+.124),V(0,0,0),PHONE_GRIP)
     return D['Hand.R']@link(CARD_R.T,V(0,-TICKET_EXTENT,.00065),PINCH)
 
 def _mesh(shot,rig):
@@ -170,15 +170,28 @@ def _mesh(shot,rig):
     p=worker.Parts('10_Phone' if shot in (1,8) else '10_PaperTicket')
     h='Hand.R'
     if shot in (1,8):
-        p.box((0.,0.,0.),(.010,.073,.151),'Vinyl',h,b=.0034)
-        p.box((.004,.0,.0),(.002,.069,.147),'Graphite' if 'Graphite' in worker.MATERIALS else 'Inlay',h,b=.0008)
-        p.box((-.0052,0.,0.),(.001,.067,.143),'Lens',h,b=.00035)
-        p.box((.0055,.014,.052),(.0028,.031,.033),'Rubber',h,b=.0010)
-        for y,z in ((.021,.059),(.009,.048)):
-            p.disk((.0070,y,z),(1.,0.,0.),.0066,.0021,'Steel',h,20)
-            p.disk((.0081,y,z),(1.,0.,0.),.0055,.0018,'Lens',h,20)
-        p.disk((.007,.022,.046),(1,0,0),.0028,.0011,'Shell',h,16)
-        p.box((.001,-.0368,.020),(.003,.0015,.018),'Nickel',h,b=.0004)
+        worker.MATERIALS.update({
+            'PhoneEdge':('d2e6ef',.18,.45,.32),
+            'PhoneCase':('78bcdc',.23,.33,.43),
+            'PhoneSide':('1886cf',.20,.24,.29),
+            'PhoneLens':('10212b',.078,.67,.49)})
+        p.box((0.,0.,0.),(.0128,.080,.157),'PhoneEdge',h,b=.004)
+        p.box((.0057,.0,.0),(.0028,.075,.152),'PhoneCase',h,b=.0010)
+        p.box((-.00628,0.,0.),(.00135,.073,.151),'PhoneLens',h,b=.00039)
+        for sign in (-1.,1.):
+            p.box((.00015,sign*.0400,.0),(.0068,.0014,.146),'PhoneSide',h,b=.00055)
+            p.box((.00020,0.,sign*.0783),(.0062,.069,.0014),'PhoneSide',h,b=.00046)
+            for z in (-.056,.057):
+                p.box((.0001,sign*.0403,z),(.0112,.0018,.0020),'PhoneEdge',h,b=.00041)
+        p.box((.0078,.000,.054),(.0038,.069,.039),'PhoneEdge',h,b=.00135)
+        for y,z in ((-.022,.055),(.001,.055)):
+            p.disk((.0106,y,z),(1.,0.,0.),.0103,.0028,'Steel',h,28)
+            p.disk((.0122,y,z),(1.,0.,0.),.0086,.0026,'PhoneLens',h,28)
+            p.disk((.0138,y,z),(1.,0.,0.),.0045,.0009,'Lens',h,24)
+        p.disk((.0103,.022,.057),(1,0,0),.0045,.0017,'Shell',h,18)
+        p.disk((.0103,.023,.046),(1,0,0),.0022,.0017,'Rubber',h,16)
+        p.box((.001,-.0413,.020),(.004,.0018,.022),'Nickel',h,b=.00062)
+        p.box((.000,-.0413,-.012),(.004,.0018,.015),'PhoneEdge',h,b=.00062)
     else:
         p.box((0,0,0),(.054,.086,.0013),'EPS',h,b=.00036)
         p.box((0,.031,.00072),(.053,.009,.00012),'Stripe',h)
@@ -221,11 +234,18 @@ def perform(shot,origin=(0.,0.,0.),heading=0.,detail=True):
         prop.parent=rig
         prop.rotation_mode='QUATERNION'
         if shot!=5:
-            # A literal bone parent. The object follows even after shot retargeting.
-            bone=rig.data.bones['Hand.R']
-            local=bone.matrix_local@Matrix.Translation((0.,bone.length,0.))
-            prop.parent_type='BONE';prop.parent_bone='Hand.R'
-            prop.matrix_basis=local.inverted()@Matrix(_prop({'Hand.R':np.eye(4)},shot).tolist())
+            # Use exactly the same bind convention and deformation matrix as the glove.
+            # Uniform one-bone skinning is rigid; no parent-tail or Euler correction.
+            bind=Matrix(_prop({'Hand.R':np.eye(4)},shot).tolist())
+            prop.data.transform(bind)
+            prop.data.update()
+            group=prop.vertex_groups.new(name='Hand.R')
+            group.add(list(range(len(prop.data.vertices))),1.0,'REPLACE')
+            mod=prop.modifiers.new('Rigid right-hand grip','ARMATURE')
+            mod.object=rig
+            mod.use_deform_preserve_volume=False
+            prop['rig_attachment']='Hand.R'
+            prop['bind_center_m']=list(bind.translation)
         else:
             # Transfer from slot to hand. The two transforms coincide on frame 47.
             prev=None
