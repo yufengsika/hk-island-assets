@@ -1,0 +1,87 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:2326"
+    }
+  },
+  "attribution": "Lands Department, Government of the HKSAR. CSDI Portal / Building, via milleleaf/hk-buildings. Elevations in mPD.",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                834654.263,
+                816430.164
+              ],
+              [
+                834645.039,
+                816425.747
+              ],
+              [
+                834631.684,
+                816431.318
+              ],
+              [
+                834631.066,
+                816433.057
+              ],
+              [
+                834629.366,
+                816437.83
+              ],
+              [
+                834628.995,
+                816438.849
+              ],
+              [
+                834628.294,
+                816440.809
+              ],
+              [
+                834655.353,
+                816505.608
+              ],
+              [
+                834676.426,
+                816497.046
+              ],
+              [
+                834681.249,
+                816495.063
+              ],
+              [
+                834654.263,
+                816430.164
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "P7",
+        "cn": "中环7号码头",
+        "csuid": "3465316464T20050430",
+        "name": "中環７號碼頭",
+        "en": "Central Pier No.7",
+        "part": "Tower",
+        "e": 834653.67,
+        "n": 816465.22,
+        "lon": 114.1612093,
+        "lat": 22.2870807,
+        "base": 4.1,
+        "top": 17.1,
+        "dz": 13.0,
+        "length": 77.91,
+        "width": 28.07,
+        "area": 2128.6,
+        "count": 3
+      }
+    }
+  ]
+}
