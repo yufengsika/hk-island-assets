@@ -38,7 +38,7 @@ fmt=sc.render.image_settings
 def configure_exr(fmt):
     if hasattr(fmt,'media_type'):
         note("Media",list(fmt.bl_rna.properties['media_type'].enum_items.keys()))
-        try:fmt.media_type='MULTILAYER'
+        try:fmt.media_type='MULTI_LAYER_IMAGE'
         except Exception as e:note('media fallback',e)
     try:fmt.file_format='OPEN_EXR_MULTILAYER'
     except TypeError:fmt.file_format='OPEN_EXR'
@@ -234,7 +234,7 @@ def loadgroup(path,keys=None):
     assert (ROOT/path).is_file(),path
     with bpy.data.libraries.load(str(ROOT/path),link=False) as (old,new):
         names=list(old.collections)
-        assert names,path
+        if keys is None:new.objects=list(old.objects)
         if keys is None:
             selection=names
             new.collections=selection[:]
@@ -243,7 +243,17 @@ def loadgroup(path,keys=None):
             new.collections=selection[:]
         if path.endswith('Hero.blend'):new.actions=old.actions
     out={n:v for n,v in zip(selection,new.collections) if v}
-    note('imported',path,len(out),list(out)[:4])
+    if keys is None:
+        linked={o.as_pointer() for g in out.values() for o in g.all_objects}
+        roots=[o for o in new.objects if o and o.as_pointer() not in linked]
+        if roots:
+            name=Path(path).stem+'_roots'
+            more=bpy.data.collections.new(name)
+            for o in roots:more.objects.link(o)
+            out[name]=more
+            note('roots',path,len(roots),[o.name for o in roots][:6])
+    assert out,path
+    note('imported',path,len(out),list(out)[:6])
     return out
 def pack(path,dest,lab,pt,ang=0):
     cols=loadgroup(path)
@@ -255,7 +265,7 @@ def pack(path,dest,lab,pt,ang=0):
     root=entity(lab,c,None,pt,ang)
     for o in named:
         if not o.parent:o.parent=root
-        if o.type=='CAMERA':o.hide_set(True)
+        if o.type=='CAMERA':o.hide_render=True
         if o.type=='LIGHT' and not path.endswith('Office.blend'):o.hide_render=True
         if o.type=='MESH':o.pass_index={'Harbour master':31,'Coffee table':36,'Crown 0729':33,'Ching / walk':32,'28 F':34,'Vending':35}.get(lab,29)
     note('mounted',lab,len(named),'parents',[o.name for o in named if o.parent==root][:8])
