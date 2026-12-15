@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -675,3 +675,35 @@ jobs:
           path: Central/city/qa/*.json
           retention-days: 28
           if-no-files-found: error
+
+  atlas:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'atlas'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49589700391
+          name: building-register
+          path: Central/city/qa
+      - name: Convert the twelve overlapping GLTF0 sheets on the worker
+        run: |
+          python -m pip install -q numpy==2.2.6 scipy==1.15.3
+          python -u cloud/atlas.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: district-survey
+          path: Central/atlas/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 27
