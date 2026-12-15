@@ -220,6 +220,13 @@ def build():
         f.box((-2.225,sy*.806,.709),(.115,.009,.07),'Amber')
     l.tube((-1.564,.546,.918),(-1.564,.546,.973),.032,'Seal',18,.017)
     l.tube((-1.564,.546,.97),(-1.634,.546,1.366),.006,'Black',10,.003)
+    # A recessed boot panel and moulded body-colour lower valance.
+    body.box((-2.279,0,.787),(.044,1.094,.046),'Red')
+    f.box((-2.308,0,.798),(.012,1.015,.009),'RedDark')
+    for s in [-1,1]:
+        l.box((-2.321,.635*s,.808),(.048,.214,.013),'RedDark',(0,0,s*.16))
+        f.box((-2.279,.772*s,.478),(.126,.044,.083),'RedDark')
+        edge.path([(-2.172,.801*s,.472),(-2.11,.808*s,.475),(-2.021,.826*s,.479),(-1.95,.828*s,.48)],.0043,'Chrome',6)
     # Roof light is lit, with legible rear and front markings
     c.box((-.278,0,1.534),(.242,.44,.032),'Black')
     c.box((-.278,0,1.607),(.211,.401,.137),'LED')
@@ -297,4 +304,30 @@ def produce():
     for k,a in [('Door_RL',-55),('Door_FR',53),('Wheel_FL',19),('Wheel_FR',21)]:
         bone=obj.pose.bones[k];p=bone.head.copy();bone.matrix=Mat.Translation(p)@Mat.Rotation(radians(a),4,'Z')@Mat.Translation(-p)@bone.matrix
     bpy.context.view_layer.update()
-    render('SK_HK_UrbanTaxi_Open',(2.827,7.01,2.771),(-.18,0,.674),46,1104,1.72,env='motor',samples=10)
+    render('SK_HK_UrbanTaxi_Open',(2.827,7.01,2.771),(-.18,0,.674),46,1104,1.72,env='motor',samples=10,inspect=turntable)
+def turntable(scene,cam):
+    import shutil,subprocess,sys
+    exe=shutil.which('ffmpeg')
+    if not exe:
+        subprocess.run([sys.executable,'-m','pip','install','--quiet','imageio-ffmpeg==0.6.0'],check=True)
+        import imageio_ffmpeg
+        exe=imageio_ffmpeg.get_ffmpeg_exe()
+    obj=bpy.data.objects['Armature']
+    scene.cycles.samples=3;scene.render.resolution_x=624;scene.render.resolution_y=352
+    scene.render.image_settings.file_format='PNG'
+    cam.data.lens=47
+    folder=Path('/tmp/doorcheck');folder.mkdir(exist_ok=True)
+    for j in range(32):
+        t=tau*j/32
+        a=1.56-1.043*cos(t)
+        cam.location=(8*cos(a),8*sin(a),2.03+.56*sin(t+.31))
+        cam.rotation_euler=(V((0,0,.767))-cam.location).to_track_quat('-Z','Y').to_euler()
+        amt=sin(t/2)**4
+        for k,u in [('Door_RL',-63*amt),('Door_FR',0),('Wheel_FL',23*sin(t)),('Wheel_FR',21*sin(t))]:
+            bone=obj.pose.bones[k];q=bone.bone.head_local
+            bone.matrix=Mat.Translation(q)@Mat.Rotation(radians(u),4,'Z')@Mat.Translation(-q)@bone.bone.matrix_local
+        bpy.context.view_layer.update()
+        scene.render.filepath=str(folder/f'{j:03d}.png')
+        bpy.ops.render.render(write_still=True)
+    subprocess.run([exe,'-loglevel','warning','-framerate','9','-i',str(folder/'%03d.png'),'-filter_complex','[0:v]split[i][q];[q]palettegen=stats_mode=diff[p];[i][p]paletteuse=dither=bayer:bayer_scale=3','-loop','0','-y',str(OUT/'Previews/SK_HK_UrbanTaxi_Hinge.gif')],check=True)
+

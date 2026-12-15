@@ -212,7 +212,7 @@ def light(name,kind,at,energy,color,target=(0,0,0),radius=2):
     o=bpy.data.objects.new(name,l);bpy.context.scene.collection.objects.link(o)
     o.location=at;o.rotation_euler=(V(target)-V(at)).to_track_quat('-Z','Y').to_euler()
     return o
-def render(id,eye,focus,lens=48,size=1060,ratio=1.72,floor_z=-.008,env='cool',samples=5,back=True):
+def render(id,eye,focus,lens=48,size=1060,ratio=1.72,floor_z=-.008,env='cool',samples=5,back=True,inspect=None):
     import contextlib
     scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.use_denoising=True;scene.cycles.samples=samples
     scene.cycles.max_bounces=4;scene.cycles.diffuse_bounces=2;scene.cycles.glossy_bounces=2;scene.cycles.transparent_max_bounces=5
@@ -223,7 +223,12 @@ def render(id,eye,focus,lens=48,size=1060,ratio=1.72,floor_z=-.008,env='cool',sa
     cam.location=eye;cam.rotation_euler=(V(focus)-V(eye)).to_track_quat('-Z','Y').to_euler();scene.camera=cam
     world=bpy.data.worlds.new('Harbour sky');scene.world=world;world.use_nodes=True
     nodes=world.node_tree.nodes;links=world.node_tree.links;bg=nodes['Background']
-    sky=nodes.new('ShaderNodeTexSky');sky.sky_type='NISHITA';sky.sun_elevation=radians(33);sky.sun_rotation=radians(223);sky.sun_disc=False;sky.altitude=7;sky.air_density=1.1;sky.dust_density=1.9
+    sky=nodes.new('ShaderNodeTexSky')
+    for kind in ('NISHITA','MULTIPLE_SCATTERING','SINGLE_SCATTERING'):
+        try:sky.sky_type=kind;break
+        except:pass
+    for key,val in [('sun_elevation',radians(33)),('sun_rotation',radians(223)),('sun_disc',False),('altitude',7.),('air_density',1.1),('dust_density',1.9),('aerosol_density',1.9)]:
+        if hasattr(sky,key):setattr(sky,key,val)
     links.new(sky.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.37
     outdoors=env in ['motor','day','build','glass']
     if outdoors:
@@ -254,14 +259,22 @@ def render(id,eye,focus,lens=48,size=1060,ratio=1.72,floor_z=-.008,env='cool',sa
     if scale<35 and not outdoors:
         light('Softbox','AREA',cen+V((.4,-.5,.75))*scale,scale*scale*24,(1,.915,.82),cen,scale*.9)
         light('Blue rim','AREA',cen+V((-.7,.7,.5))*scale,scale*scale*32,(.7,.89,1),cen,scale*.8)
+    if env=='motor':
+        v=(V(eye)-cen).normalized();p0=cen+V((v.x,v.y,.38))*scale*1.13
+        light('Broad_Reflector','AREA',p0,scale*scale*18.8,(.79,.882,1),cen,scale*1.39)
+        light('Studio_Strip','AREA',cen+V((0,1.125,.663))*scale,scale*scale*14.82,(1,.919,.8),cen,scale*.693)
+        light('Edge_Strip','AREA',cen+V((1.16,-.283,.31))*scale,scale*scale*8.56,(1,.906,.794),cen,scale*.89)
+        try:scene.view_settings.look='AgX - Medium High Contrast'
+        except:pass
     if env=='arcade':
         for y in (-32.4,-29.2,-26,-21,-17,-11,-6):
             light('Warm_tube','AREA',(9.17,y,3.02),92,(1,.915,.82),(8,y,0),2.67)
         light('Counterlight','AREA',(7,-28,2.33),38,(1,.82,.59),(7,-31,1.2),1.65)
-    scene.view_settings.exposure=.33 if env=='arcade' else (-.56 if outdoors else -.04)
+    scene.view_settings.exposure=.33 if env=='arcade' else (-.27 if env=='motor' else -.47 if outdoors else -.04)
     folder=OUT/'Previews';folder.mkdir(exist_ok=True);scene.render.filepath=str((folder/(id+'.png')).resolve())
     print('Studio proof',id,flush=True)
     bpy.ops.render.render(write_still=True)
+    if inspect:inspect(scene,cam)
     for o in list(scene.objects):
         if o.type in ('CAMERA','LIGHT') or o.name=='Stage':bpy.data.objects.remove(o,do_unlink=True)
 def finish():
