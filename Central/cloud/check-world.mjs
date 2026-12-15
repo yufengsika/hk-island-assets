@@ -22,12 +22,56 @@ try{
  await page.goto('http://127.0.0.1:8686/central/?check=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.ready||window.problem,null,{timeout:180000});
  if(await page.evaluate(()=>window.problem))throw Error(await page.evaluate(()=>window.problem));
- for(let [k,s] of [["street",0],["lobby",0],["lift",0],["desk",0],["counter",0],["ferry",0],["entrance",0],["quay",0],["street",3]]){
-  let id=k+(s===3?'-night':'');
-  let data=await page.evaluate(([k,s])=>k==='street'&&!s?window.sampleReport:window.justView(k,s),[k,s]);
-  console.log('shot',id,JSON.stringify(data));frames[id]=data;
-  const b=await page.screenshot({path:dir+id+'.jpg',type:'jpeg',quality:95,timeout:120000});
-  if(b.length<19000){console.warn('blank '+id);err.push('blank '+id)}
+ const cmd=async (...series)=>page.evaluate(series=>{let f=window.tour;let ret;for(let [name,...args]of series)ret=f[name](...args);return ret},series);
+ const snap=async(id,draw=true)=>{
+   let v=await cmd([draw?'show':'snap']);frames[id]=v;
+   const b=await page.screenshot({path:dir+id+'.jpg',type:'jpeg',quality:93,timeout:180000});
+   console.log('shot',id,v.where,v.target,v.modal,v.cash,v.rig,b.length);
+   if(b.length<19000)err.push('blank '+id)
+ };
+ const check=async (id,expected,...series)=>{
+    const v=await cmd(...series,['snap']);let bad=Object.keys(expected).filter(k=>JSON.stringify(expected[k])!==JSON.stringify(v[k]));
+    console.log('CHECK',id,JSON.stringify(!bad.length?'pass':{bad,v}));
+    if(bad.length)err.push(id+' '+JSON.stringify({bad,v}));return v
+ };
+ const key=k=>['act',k],go=k=>['jump',k],wait=t=>['tick',t],click=k=>['choose',k];
+ console.log('DETAIL',JSON.stringify(await cmd(['inspect'])));
+ await page.evaluate(()=>document.fonts.ready);
+ await snap('arrival',false);
+ await check('enter cab',{cab:true,modal:'fare'},key('F'),wait(6.82));
+ await check('taxi to pier',{ratio:1},click('pier'),wait(51.1));
+ await check('exit cab',{cab:false},key('Q'),wait(2.1));
+ await check('buy',{modal:'ticket'},go('counter'),key('E'));
+ await snap('purchase');
+ await check('paid',{issued:0},click('pay'),wait(1.32));
+ await check('collect',{ticket:1},key('E'),wait(1.03));
+ await check('pass',{gate:1,ticket:0},go('gate'),key('E'),wait(1.521),wait(2.55));
+ await check('boarding',{where:'boat'},key('N'),wait(.104),key('E'),wait(16.1));
+ await check('boat seat',{board:true},key('N'),wait(1.14));
+ await check('sail',{moving:true},key('E'),click('sail'),wait(14));
+ await snap('passage');
+ await check('back',{travel:0},wait(28));
+ await check('machine',{modal:'vending'},go('vendor'),key('E'));
+ await check('drop',{drinks:'Tea'},click('Tea'),wait(1.62));
+ await check('collect tea',{bag:{Tea:1,Soda:0,Water:0}},key('E'),click('collect'),wait(.82));
+ await check('unticketed gate',{gate:0},go('gate'),key('E'),wait(1.441));
+ await check('atrium',{where:'lobby'},go('lobby'),['walk','W',6.23],wait(.1));
+ await snap('foyer');
+ await check('up',{modal:'lift'},go('lift'),key('E'),wait(1.036));
+ await check('office',{where:'office',above:1},click('28'),wait(10.433));
+ await check('seat',{chair:'Chair_Work'},go('desk'),key('E'),wait(1.23));
+ await check('power',{modal:'terminal'},key('E'),wait(.05),key('E'));
+ if(await page.evaluate(()=>!!document.querySelector('.terminal-glass canvas'))){
+   const monitor=page.locator('.terminal-glass canvas');
+   const hit=async(x,y)=>{let r=await monitor.boundingBox();await page.mouse.click(r.x+r.width*x/1536,r.y+r.height*y/864)};
+   await page.waitForTimeout(263);await hit(123,411);await hit(1106,387);await hit(473,718);await hit(826,710);
+   await snap('archive');
+   const v=await cmd(['snap']);console.log('ARCHIVE',JSON.stringify(v.computer));if(!v.quest.record)err.push('record not archived')
  }
- assert.equal(err.length,0,err[0]);fs.writeFileSync('site/central/checks.json',JSON.stringify({err,frames},null,2))
+ await check('return to G',{above:0,where:'lobby'},go('office'),key('E'),wait(1.032),click('G'),wait(10.33));
+ await check('upper stairs',{where:'pier'},go('stairs'),['walk','W',7.52]);
+ const climb=await cmd(['snap']);if(climb.pos[1]<7.41)err.push('stairs '+JSON.stringify(climb));
+ await cmd(go('street'),key('M'));await snap('central-map');
+ console.log('VERDICT',JSON.stringify(err).slice(0,3108));fs.writeFileSync('site/central/checks.json',JSON.stringify({err,frames},null,2));
+ assert.equal(err.length,0,err[0]);
 }finally{await browser.close();server.close()}

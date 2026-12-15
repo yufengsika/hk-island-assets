@@ -316,12 +316,15 @@ jobs:
       - name: Package the same geometry for WebGL
         run: |
           mkdir -p site/central site/geo
-          find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
+          find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' -o -name 'coast.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
           ls -lh site/geo
           python -m pip install -q Pillow fonttools brotli
           python cloud/materials.py
           cp city/web/index.html site/central/
           cp city/web/city.css site/
+          sed -i 's@id="world" class="world" href="../" hidden@id="world" class="world" href="./central/"@' site/index.html
+          cp gallery/credits.html site/credits.html
+          ls -l site/models/*.json
           python cloud/resources.py traffic
           python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html
           npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
@@ -330,7 +333,7 @@ jobs:
         run: node cloud/check-world.mjs
       - name: Review geometry, lighting and camera composition
         if: always()
-        run: python cloud/proof.py street lobby lift desk counter ferry entrance quay street-night
+        run: python cloud/proof.py arrival purchase passage foyer archive central-map
       - uses: actions/upload-artifact@v4
         if: always()
         with:

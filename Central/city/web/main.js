@@ -1,3 +1,4 @@
+import {play} from './walk.js';
 import {occlusion} from './ambient.js';
 import {mergeHarbour} from './batch.js';
 import * as T from 'three';
@@ -168,7 +169,7 @@ async function boot(){
  progress(.04,'香港島　／　1 : 1');
  Object.assign(assets,await readJSON('models/index.json'));
  const mats=lightStage(scene,renderer,low);
- await Promise.all(['avenue','interior','footprints','roads'].map(async k=>zones[k]=await getTown(k)));
+ await Promise.all(['avenue','interior','footprints','roads','coast'].map(async k=>zones[k]=await getTown(k)));
  await Promise.all(['marine','office','taxi','vending'].map(async k=>zones[k]=await readJSON('models/'+k+'_points.json')));
  const sources=['pier','taxi','hero','crowd','traffic','vendor','office'];
  const g=Promise.all(sources.map(k=>load(k)));
@@ -186,10 +187,20 @@ async function boot(){
  const d=cloneSkin(model.crowd.scene.getObjectByName('Crowd_Driver')),seat=new T.Group();seat.add(d);place(seat,vec(-.144,0,.401),-Math.PI/2,1,taxi);paint(seat);
  const drv=new T.AnimationMixer(d);drv.clipAction(model.crowd.animations.find(c=>c.name==='Driver_Idle')).play();mixers.push(drv);items.driver=seat;
  mixers.forEach(m=>m.update(.115));scene.updateMatrixWorld(true);progress(.89,'日光與反射');
- figureCam(q.get('view')||'street',Number(q.get('light'))||0);
- window.justView=figureCam;window.ready=true;ready=1;$('load').hidden=true;
+ const params={scene,cam,view,renderer,stage,items,folks,model,assets,mixers,rigs,zones,low,test,render};
+ let sim=null;
+ const inspect=q.get('view');
+ if(inspect){figureCam(cameraList[inspect]?inspect:'street',Number(q.get('light'))||0);ctl.enabled=true}
+ else {
+    stage.grade(Math.max(0,Math.min(3,Number(q.get('light'))||0)));
+    sim=play(params);render(true);
+ }
+ window.justView=(a,b)=>{if($('hud'))$('hud').style.display='none';return figureCam(a,b)};
+ window.ready=true;ready=1;$('load').hidden=true;
  if(test)return;
- ctl.enabled=true;let last=0;renderer.setAnimationLoop(t=>{let dt=Math.min(.08,(t-last)/1000);last=t;stage.props.uClock.value=t*.001;ctl.update();
- mixers.forEach(m=>m.update(dt));render()})
+ let last=performance.now();renderer.setAnimationLoop(t=>{
+   let dt=Math.min(.08,(t-last)/1000);last=t;if(document.hidden)return;
+   if(sim)sim.tick(dt);else{stage.props.uClock.value=t*.001;ctl.update();mixers.forEach(m=>m.update(dt));render()}
+ })
 }
 boot().catch(e=>{console.error(e.stack||e);$('phase').textContent=e.message;window.problem=e.message})
