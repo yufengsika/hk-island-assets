@@ -8,10 +8,11 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {ave,pier,zone,vec,RAD,A,H,readJSON,getTown,loadTown} from './mesh.js';
 import {lightStage,materials} from './surfaces.js';
 const $=id=>document.getElementById(id);
-const q=new URLSearchParams(location.search),test=q.has('check'),low=q.has('eco')&&!test;
+const q=new URLSearchParams(location.search),test=q.has('check'),low=false;
+if(q.has('eco')){q.delete('eco');history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+location.hash)}
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.055,5800),view=$('viewport');
 const renderer=new T.WebGLRenderer({canvas:view,alpha:false,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:test});
-renderer.setPixelRatio(test?1:Math.min(devicePixelRatio,low?1.22:1.65));renderer.setSize(innerWidth,innerHeight,false);
+renderer.setPixelRatio(devicePixelRatio || 1);renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 renderer.debug.onShaderError=(gl,program,vs,fs)=>{let err=gl.getShaderInfoLog(vs)+' '+gl.getShaderInfoLog(fs);console.error('GLSL '+err);window.problem=err};
@@ -19,7 +20,7 @@ const ctl=new OrbitControls(cam,view);ctl.enabled=false;ctl.enableDamping=true;
 const gltf=new GLTFLoader(),assets={},model={},rigs={},items={},zones={},mixers=[],folks=[],dirty={};
 let stage,mt,shot='',mobile=low,ready=0,report={},cameramode=0;
 const progress=(value,label)=>{$('phase').textContent=label;$('gauge').value=value};
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)}
+function resize(){if(renderer.getPixelRatio()!==devicePixelRatio)renderer.setPixelRatio(devicePixelRatio);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)}
 addEventListener('resize',resize);resize();
 function place(obj,pos,a=0,scale=1,parent=scene){
  obj.position.copy(pos);obj.rotation.y=a;
@@ -197,7 +198,7 @@ async function boot(){
     sim=play(params);render(true);
  }
  window.justView=(a,b)=>{if($('hud'))$('hud').style.display='none';return figureCam(a,b)};
- window.ready=true;ready=1;$('load').hidden=true;
+ window.ready=true;ready=1;window.centralResolution=()=>({screen:[view.clientWidth,view.clientHeight],pixels:[view.width,view.height],scale:renderer.getPixelRatio(),batches:renderer.info.render.calls,drawn:renderer.info.render.triangles});$('load').hidden=true;
  if(test)return;
  let last=performance.now();renderer.setAnimationLoop(t=>{
    let dt=Math.min(.08,(t-last)/1000);last=t;if(document.hidden)return;

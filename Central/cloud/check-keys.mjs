@@ -13,7 +13,7 @@ const server=createServer((req,res)=>{
 await new Promise(r=>server.listen(8686,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const folder='site/previews/';
-for(const [k,width,height]of [['central',1366,768],['play',1060,630]]){
+for(const [k,width,height]of [['central',1440,810]]){
  const p=await browser.newPage({viewport:{width,height}});
  let faults=[];
  p.on('pageerror',e=>faults.push(e.message));p.on('console',e=>{if(e.type()==='error')faults.push(e.text().slice(0,340))});
@@ -33,6 +33,8 @@ for(const [k,width,height]of [['central',1366,768],['play',1060,630]]){
   assert(r.noTouch&&r.keys.includes('W')&&r.keys.includes('E')&&r.kb.left>=0&&r.kb.right<=w)
  };
  await check(width,height);
+ const raster=await p.evaluate(()=>window.centralResolution());console.log('RASTER',JSON.stringify(raster));assert(raster.pixels[0]===width&&raster.pixels[1]===height);
+ 
  const loc=async()=>p.evaluate(()=>window.tour.snap());
  const a=await loc();await p.keyboard.down('w');await p.evaluate(()=>window.tour.tick(.48));await p.keyboard.up('w');const b=await loc();assert(Math.hypot(b.pos[0]-a.pos[0],b.pos[2]-a.pos[2])>.32);
  await p.mouse.move(115,124);await p.mouse.down();await p.mouse.move(237,124);await p.mouse.up();

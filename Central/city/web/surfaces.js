@@ -93,7 +93,7 @@ export async function lightStage(scene,renderer,low){
  grade(0);
  const tx=new T.TextureLoader();
  const surface=async (id,lin)=>{
-   const q=await tx.loadAsync('tex/'+id+'.jpg');q.wrapS=q.wrapT=T.RepeatWrapping;q.anisotropy=low?2:6;if(!lin)q.colorSpace=T.SRGBColorSpace;
+   const q=await tx.loadAsync('tex/'+id+'.jpg');q.wrapS=q.wrapT=T.RepeatWrapping;q.anisotropy=renderer.capabilities.getMaxAnisotropy();if(!lin)q.colorSpace=T.SRGBColorSpace;
    props[id]={value:q}
  }
  await Promise.all([surface('hkPaver'),surface('hkAsphalt'),surface('hkNormal',true),surface('hkRough',true)]);
