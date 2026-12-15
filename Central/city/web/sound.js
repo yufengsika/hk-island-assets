@@ -43,6 +43,7 @@ export function sound(s){
     case 'phone':tick(587,.3,.11);tick(880,.323,.107,.197);tick(587,.311,.108,.614);break;
     case 'paper':tick(2500,.511,.047,0,1213,'air');tick(232,.36,.024,.065,224,'triangle');break;
     case 'can':tick(1341,.061,.164,0,854,'air');tick(718,.17,.062,.04,631);tick(120,.231,.122,.07,52);break;
+    case 'land':tick(147,.21,.21,0,53);tick(741,.145,.138,.014,133,'air');break;
     case 'door':tick(233,.147,.133,0,452,'air');tick(2222,.143,.096,.066,1341,'air');tick(109,.33,.112,.06,73);break;
     case 'curb':case 'shut':tick(110,.286,.225,0,49);tick(220,.293,.307,.015,72,'air');tick(891,.112,.121,.027,373,'air');break;
    }
@@ -53,7 +54,7 @@ export function sound(s){
    const t=ctx.currentTime;
    const water=s.place==='pier'||s.place==='boat',outside=!['office','lobby'].includes(s.place);
    function set(o,x){o.gain.setTargetAtTime(x,t,.093)}
-   if(s.walkWeight>.13&&s.clock-lastStep>.485/Math.max(.53,s.gait)){
+   if(!s.air&&s.walkWeight>.13&&s.clock-lastStep>.485/Math.max(.53,s.gait)){
       lastStep=s.clock;
       tick(129+Math.random()*21,.163,.123,0,48);tick(593,.159,.131,0,183,'air');if(outside)tick(4140,.144,.05,.043,1873,'air')
    }

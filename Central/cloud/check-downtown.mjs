@@ -21,6 +21,22 @@ try{
  await page.waitForFunction(()=>window.ready||window.problem);
  const start=await page.evaluate(()=>[window.ready,window.problem,window.centralResolution?.()]);
  console.log('PUBLIC ENTRY',JSON.stringify(start));assert(start[0]&&!start[1]);assert(start[2].drawn>10000);
+ const athletic=await page.evaluate(()=>{
+   const q=window.tour;
+   let a=q.jump('henderson'),b=q.walk(['SHIFT','W'],.5),c=q.walk(['SHIFT','W'],1.);
+   q.act('SPACE');let d=q.walk(['SHIFT','W'],.49),e=q.tick(1.25);
+   const delta=Math.hypot(c.pos[0]-b.pos[0],c.pos[2]-b.pos[2]);
+   const spots={};for(let k of ['mall','bridge','gallery','lobby','pier','office']){
+      const root=q.jump(k);q.act('SPACE');const v=q.tick(.45),back=q.tick(1.08);
+      spots[k]=[v.hop,back.hop,Math.abs(root.pos[1]-back.pos[1])];
+   }
+   return {pace:c.pace,delta,takeoff:d.hop,landing:e.hop,visual:d.visualY-d.pos[1],spots};
+ });
+ console.log('ATHLETICS',JSON.stringify(athletic));
+ assert.equal(athletic.pace,5);
+ assert(athletic.takeoff>.30&&athletic.landing===0&&Math.abs(athletic.visual-athletic.takeoff)<.002);
+ assert(Object.values(athletic.spots).every(v=>v[0]>.22&&v[1]===0&&v[2]<.002));
+ fs.writeFileSync('site/central/athletics-check.json',JSON.stringify(athletic));
  const trace=await page.evaluate(()=>{
     const t=window.tour,a=[];
     for(const key of ['henderson','bankofchina','cheungkong','hsbc']){

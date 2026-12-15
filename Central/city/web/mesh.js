@@ -10,9 +10,9 @@ export function frame(X,Y,h,a){
 }
 export const ave=frame(-85,-10,0,A),pier=frame(203.67,215.22,4.10,H),zone=frame(0,0,0,0);
 export const readJSON=async p=>{let r=await fetch(p);if(!r.ok)throw Error(p+' '+r.status);return r.json()};
-export const getTown=k=>readJSON('geo/'+k+'.json?v=1.3.0');
+export const getTown=k=>readJSON('geo/'+k+'.json?v=1.3.1');
 export async function rawTown(k){
- const r=await fetch('geo/'+k+'.bin.gz?v=1.3.0');if(!r.ok)throw Error('geo/'+k+' missing');
+ const r=await fetch('geo/'+k+'.bin.gz?v=1.3.1');if(!r.ok)throw Error('geo/'+k+' missing');
  let src=await r.arrayBuffer();if(new Uint8Array(src,0,2)[0]===31&&new Uint8Array(src,0,2)[1]===139){
  const ds=new DecompressionStream('gzip');src=await new Response(new Blob([src]).stream().pipeThrough(ds)).arrayBuffer()}
  const n=new DataView(src).getUint32(0,true);
@@ -40,7 +40,10 @@ export async function loadTown(root,k,material,props={}){
   const ti=new Uint16Array(src,q,ct),[x,y,z]=item.o;
   if(k==='island'||k==='roads')captureGrade(k,item,v,ix);
   const ext=Math.max(item.max[0]-item.min[0],item.max[1]-item.min[1]);
-  let cell=(k==='skyline'?415:k==='central'?108:58),id=(item.rig||Math.floor(x/cell)+'/'+Math.floor(y/cell)+'/'+(ext>255?'global':'i')+(['ifc_mall','one_inside','exchange_inside'].includes(k)?'/'+Math.floor(z/4.49):''));
+  const inner=['ifc_mall','one_inside','exchange_inside','jardine_inside','two_office'].includes(k);
+  const cell=k==='skyline'?415:k==='central'?108:inner?32:58;
+  const c=item.min.map((v,i)=>(v+item.max[i])*.5);
+  const id=(item.rig||Math.floor(c[0]/cell)+'/'+Math.floor(c[1]/cell)+'/'+(ext>255?'global':'i')+(inner?'/'+Math.floor(c[2]/4.49):''));
   let alpha=tags.map(t=>t.b);let tab=tags.map(t=>{
    let name=t.b+'|'+id;
    if(!bins.has(name))bins.set(name,{list:[],n:0,kind:t.b,rig:item.rig,pivot:item.pivot});

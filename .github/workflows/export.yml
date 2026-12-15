@@ -1007,9 +1007,17 @@ jobs:
           run-id: 49607635508
           name: central-marine
           path: Central/occupied
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49617424870
+          name: central-hero
+          path: Central/occupied
       - name: Use the open-door variants from the same Blender assembly
         run: |
           mkdir -p site/models
+          cp occupied/hero/Hero_web.glb site/models/Ching_v1.2.glb
+          cp occupied/hero/Crowd_web.glb site/models/Commuters_v1.1.glb
           cp occupied/office/Office_web.glb site/models/Office_28_v1.3.glb
           cp occupied/office/office_points.json site/models/office_points.json
           cp occupied/marine/Marine_web.glb site/models/Pier7_v1.3.glb

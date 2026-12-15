@@ -1,3 +1,4 @@
+import {visibility,hudTiming} from './visibility.js';
 import {initStreetLife} from './streetlife.js';
 import {play} from './walk.js';
 import {occlusion} from './ambient.js';
@@ -19,7 +20,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;rende
 renderer.debug.onShaderError=(gl,program,vs,fs)=>{let err=gl.getShaderInfoLog(vs)+' '+gl.getShaderInfoLog(fs);console.error('GLSL '+err);window.problem=err};
 const ctl=new OrbitControls(cam,view);ctl.enabled=false;ctl.enableDamping=true;
 const gltf=new GLTFLoader(),assets={},model={},rigs={},items={},zones={},mixers=[],folks=[],dirty={};
-let stage,mt,shot='',mobile=low,ready=0,report={},cameramode=0;
+let cull,stage,mt,shot='',mobile=low,ready=0,report={},cameramode=0;
 const progress=(value,label)=>{$('phase').textContent=label;$('gauge').value=value};
 function resize(){if(renderer.getPixelRatio()!==devicePixelRatio)renderer.setPixelRatio(devicePixelRatio);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)}
 addEventListener('resize',resize);resize();
@@ -42,7 +43,7 @@ function paint(root,casts=true){
  });return root
 }
 async function load(id){
- const variants={office:'models/Office_28_v1.3.glb',pier:'models/Pier7_v1.3.glb'};
+ const variants={hero:'models/Ching_v1.2.glb',crowd:'models/Commuters_v1.1.glb',office:'models/Office_28_v1.3.glb',pier:'models/Pier7_v1.3.glb'};
  const g=await gltf.loadAsync(variants[id]||assets[id].src);
  model[id]=g;return g
 }
@@ -60,7 +61,9 @@ function initCast(){
  let mixer=new T.AnimationMixer(hero),clips=model.hero.animations;
  const select=pat=>{const clip=clips.find(c=>c.name.includes(pat));if(!clip)throw Error(pat);return mixer.clipAction(clip)};
  let idle=select('01_Idle').play(),walk=select('03_WalkInPlace').play(),hand=select('05_RightHand');walk.setEffectiveWeight(0);
- mixers.push(mixer);items.heroMove={mixer,idle,walk,hand};
+ const run=select('06_RunInPlace').play(),jumpPose=select('07_Jump').play();
+ run.setEffectiveWeight(0);jumpPose.setEffectiveWeight(0);jumpPose.setLoop(T.LoopOnce,1);jumpPose.clampWhenFinished=true;
+ mixers.push(mixer);items.heroMove={mixer,idle,walk,hand,run,jumpPose};
  let roster=[['OfficeWalk','Office_Walk',ave(-15.7,17.52,4.124),A-Math.PI/2],['Umbrella','Rain_Walk',ave(5.8,16.42,4.124),A+Math.PI/2],
  ['SatchelWalk','Satchel_Walk',ave(13.44,18.29,4.124),A-Math.PI/2],['FerryWait','Ferry_Wait',pier(-2.105,-20,.088),H-.3],
  ['OfficeWalk','Office_Walk',pier(1.8,-7.72,.088),H],['FerryWait','Ferry_Wait',ave(44.6,-29.78,4.115),A],
@@ -238,7 +241,7 @@ function limitView(){
 }
 
 function render(force=false){
- limitView();
+ limitView();cull?.(cam);
  cam.updateMatrixWorld(true);
  const near=pier.local(cam.position);
  const l=ave.local(cam.position),ar=cam.position.y<20&&(
@@ -256,9 +259,9 @@ async function boot(){
  let pre=0;
  const step=()=>{pre++;progress(.015+pre*.026,'載入模型與街道　'+pre+' / 18')};
  const streets=['avenue','interior','footprints','roads','coast'].map(async k=>{zones[k]=await getTown(k);step()});
- const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json?v=1.3.0');step()});
+ const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json?v=1.3.1');step()});
  const sources=['hero','taxi','traffic','crowd','pier','vendor','office'];
- const g=readJSON('models/index.json').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
+ const g=readJSON('models/index.json?v=1.3.1').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
  await Promise.all([g,...streets,...pts,mats.then(v=>{stage=v;step()})]);mt=materials(stage,renderer,scene,low);
  progress(.487,'維港地形　／　建築輪廓');
  let count=0;
@@ -275,7 +278,7 @@ async function boot(){
  mixers.forEach(m=>m.update(.115));scene.updateMatrixWorld(true);progress(.89,'日光與反射');
  const params={scene,cam,view,renderer,stage,items,folks,model,assets,mixers,rigs,zones,low,test,render};
  items.streetlife=params.streetlife=initStreetLife({...params,streetObject,paint,place,spawn});
- params.streetlife.update(0);
+ params.streetlife.update(0);scene.updateMatrixWorld(true);cull=visibility(items,scene);
  let sim=null;
  const inspect=q.get('view');
  if(inspect){figureCam(cameraList[inspect]?inspect:'street',Number(q.get('light'))||0);ctl.enabled=true}
@@ -299,7 +302,7 @@ async function boot(){
     };
     return;
  }
- let last=performance.now();renderer.setAnimationLoop(t=>{
+ const perf=hudTiming(renderer);let last=performance.now();renderer.setAnimationLoop(t=>{perf(t);
    let dt=Math.min(.08,(t-last)/1000);last=t;if(document.hidden)return;
    if(sim)sim.tick(dt);else{stage.props.uClock.value=t*.001;ctl.update();params.streetlife.update(dt);mixers.forEach(m=>m.update(dt));render()}
  })

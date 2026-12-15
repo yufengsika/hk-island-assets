@@ -11,7 +11,7 @@ import {sound} from './sound.js';
 export function play(ctx){
  let {items:I,scene,cam,view,stage,zones:Z}=ctx;
  const P=I.hero,r=I.heroMove,storeName='afterwave-central/1';
- let s={...ctx,keys:new Set(),player:P,track:[],clock:0,busy:false,modal:'',quest:{},gait:1,walkWeight:0,seat:null,sitWeight:0,pending:null,dispenser:null,look:A-Math.PI/2,pitch:.06,first:false,place:'street',target:null,fpLock:false,focus:null,hiddenPlayer:false,lobby:0,openGate:0,bus:0,bag:{Tea:0,Soda:0,Water:0},wallet:168,history:[],lastDrag:-20,deck:1,doors:[0,0,0,0],ticket:{deck:1,count:0,gate:0,lane:null,fare:0},lift:{doors:0,h:0},ride:{active:false,drive:false,auto:false,ratio:0,speed:0,wheel:0,steering:0,cockpit:false},sea:{depart:0,closed:0},miniZoom:1,lookAt:null,speechTime:0,subtitle:'',lastSpot:'street',checkIn:0,atlas:zone(10,50)};
+ let s={...ctx,keys:new Set(),player:P,track:[],clock:0,busy:false,modal:'',quest:{},gait:1,pace:0,phase:0,hop:0,turnLean:0,air:null,walkWeight:0,seat:null,sitWeight:0,pending:null,dispenser:null,look:A-Math.PI/2,pitch:.06,first:false,place:'street',target:null,fpLock:false,focus:null,hiddenPlayer:false,lobby:0,openGate:0,bus:0,bag:{Tea:0,Soda:0,Water:0},wallet:168,history:[],lastDrag:-20,deck:1,doors:[0,0,0,0],ticket:{deck:1,count:0,gate:0,lane:null,fare:0},lift:{doors:0,h:0},ride:{active:false,drive:false,auto:false,ratio:0,speed:0,wheel:0,steering:0,cockpit:false},sea:{depart:0,closed:0},miniZoom:1,lookAt:null,speechTime:0,subtitle:'',lastSpot:'street',checkIn:0,atlas:zone(10,50)};
  s.curve=transfer();s.pathLength=s.curve.getLength();
  for(let j=0;j<101;j++)s.track.push(s.curve.getPointAt(j/100));
  const R=s.ride;let now=null,lastPos=null,free=false,far=false;
@@ -105,7 +105,7 @@ export function play(ctx){
  function jump(k,silent=false){
     if(!Object.hasOwn(spots,k))return;
     close();now=null;s.busy=false;s.seat=null;s.sitWeight=0;s.deck=1;
-    E.reset();s.keys.clear();s.first=false;s.lookAt=null;s.speechTime=0;s.pitch=-.021;
+    E.reset();s.air=null;s.hop=0;s.pace=0;s.turnLean=0;s.phase=0;s.walkWeight=0;P.children[0].position.y=0;s.keys.clear();s.first=false;s.lookAt=null;s.speechTime=0;s.pitch=-.021;
     const [cn,en,pos,y]=spots[k];P.position.copy(pos);P.rotation.y=s.look=y;
     if(s.ticket.gate){s.ticket.count=0;s.ticket.gate=0;s.ticket.lane=null;s.ticket.fare=0;save()}
     if(['street','curb'].includes(k)){I.cab.position.copy(s.curve.getPointAt(0));I.cab.rotation.y=A;R.ratio=R.wheel=0}
@@ -162,6 +162,15 @@ export function play(ctx){
     if(k==='L'){switchLight();return}
     if(k==='V'){if(R.active)R.cockpit=!R.cockpit;else s.first=!s.first;lastPos=null;return}
     if(s.busy)return;
+    if(k==='SPACE'||k===' '){
+       if(!s.air&&!s.seat&&!R.active&&!s.focus&&!s.hiddenPlayer){
+          let cap=s.place==='boat'?.31:s.place==='pier'?.46:s.place==='skywalk'?.53:s.place==='room'||s.place==='office'||s.place==='lobby'?.48:.705;
+          if(s.surfaces.cast(P.position)?.rise)cap=Math.min(cap,.396);
+          s.air={at:s.clock,cap,frame:0,hit:false};s.target=null
+       }
+       return
+    }
+    if(s.air&&['E','F','ENTER','P','G','TAB','T'].includes(k))return;
     if(k==='M'){U.map();return}
     if(k==='?'||k==='/'||k==='ESC'){U.help();return}
     if(k==='R'){jump(s.lastSpot);return}
@@ -279,18 +288,32 @@ export function play(ctx){
  s.detect=detect;
  s.axes=()=>[clamp((s.keys.has('D')?1:0)-(s.keys.has('A')?1:0),-1,1),clamp((s.keys.has('W')?1:0)-(s.keys.has('S')?1:0),-1,1)];
  function walk(dt){
-   if(R.active||s.seat||s.modal||s.busy){s.walkWeight=0;return}
+   if(s.air){
+     const age=s.clock-s.air.at,air=s.air,T=2*Math.sqrt(2*air.cap/9.81),u=clamp((age-.133)/T,0,1);
+     air.frame=age<.133?4*age/.133:u<1?4+16*u:Math.min(28,20+(age-.133-T)*24);
+     s.hop=4*air.cap*u*(1-u);
+     if(u>=1&&!air.hit){air.hit=true;S.tone('land')}
+     if(air.frame>=28){s.air=null;s.hop=0}
+   }
+   if(R.active||s.seat||s.modal||s.busy){s.walkWeight=0;s.pace=0;s.turnLean=0;return}
    let [a,b]=s.axes(),fast=s.keys.has('SHIFT');
    let v=heading(s.look).multiplyScalar(b).addScaledVector(vec(Math.cos(s.look),0,-Math.sin(s.look)),a);
-   if(v.lengthSq()>.002){
-      const run=fast?(s.boost>s.clock?4.48:3.977):1.421;
-      v.normalize();let turn=Math.atan2(-v.x,-v.z);
+   const pushing=v.lengthSq()>.002;
+   const target=pushing?(fast?5:1.421):0;
+   const accel=(s.hop>.025?5:target>s.pace?15:27)*dt;
+   s.pace=clamp(s.pace+clamp(target-s.pace,-accel,accel),0,5);
+   if(s.pace>.001){
+      if(!pushing)v=heading(P.rotation.y);else v.normalize();
+      let turn=Math.atan2(-v.x,-v.z),delta=turn-P.rotation.y;
+      s.turnLean=mix(s.turnLean,Math.sin(delta)*s.pace*.031,1-Math.exp(-9*dt));
       P.rotation.y=angular(P.rotation.y,turn,1-Math.exp(-15*dt));
-      v.multiplyScalar(dt*run);let next=s.ground.step(P.position,v),covered=distance(next,P.position);
+      v.multiplyScalar(dt*s.pace);let next=s.ground.step(P.position,v),covered=distance(next,P.position);
       P.position.copy(next);
+      let length=mix(1.4,2.94,ease((s.pace-1.85)/1.7));
+      s.phase=(s.phase+Math.hypot(v.x,v.z)*clamp(covered/Math.max(.0001,v.length()),0,1)/length)%1;
       s.walkWeight=mix(s.walkWeight,covered>.0003?1:0,1-Math.exp(-18*dt));
-      s.gait=clamp(covered/Math.max(.00001,dt)/1.137,.82,2.436)
-   }else s.walkWeight*=Math.exp(-16*dt);
+      s.gait=clamp(1.25*covered/Math.max(.00001,dt)/length,.44,2.436)
+   }else {s.walkWeight*=Math.exp(-16*dt);s.turnLean*=Math.exp(-12*dt)}
    const [x,y,h]=ave.local(P.position),[a1,b1]=pier.local(P.position);
    if(Math.abs(x-61.7)>4.6||y<78||y>90) s.lift.doors=clamp(s.lift.doors-dt*1.461,0,1);
    if(s.clock-s.checkIn>2&&s.ground.valid(P.position.clone())&&!s.ticket.gate){
@@ -353,7 +376,9 @@ export function play(ctx){
          side*=k;d*=k;if(d<1.181){d=0;side=0;hidden=true}
        }
        eye.addScaledVector(forward,-d).addScaledVector(right,side);
-       let bob=s.walkWeight*.024*Math.sin(s.clock*9.348*s.gait);
+       const speed=ease((s.pace-1.65)/3.35);
+       fov+=speed*2.8;
+       let bob=(s.air?0:s.walkWeight*(fp?.018:.009)*Math.sin(4*Math.PI*s.phase))+(fp?.88:.69)*s.hop;
        eye.y+=ht+bob+(d>0?Math.max(0,-s.pitch-.141)*d*.721:0);
        at.copy(eye).addScaledVector(forward,10);at.y+=s.pitch*10;
        if(d<.7)fov=Math.max(65,fov);
@@ -379,11 +404,11 @@ export function play(ctx){
     if(draw){camera(dt);U.update(dt);ctx.render()}
  }
  let drag=null;
- const keyName=e=>e.code.startsWith('Key')?e.code.slice(3):e.key.toUpperCase();
+ const keyName=e=>e.code==='Space'?'SPACE':e.code.startsWith('Key')?e.code.slice(3):e.key.toUpperCase();
  addEventListener('keydown',e=>{
    const key=keyName(e);if(e.metaKey||e.ctrlKey||e.altKey)return;
    if(s.modal&&key==='ENTER'&&s.modal!=='terminal')return;
-   if(key==='TAB'&&!s.modal)e.preventDefault();
+   if((key==='TAB'||key==='SPACE')&&!s.modal)e.preventDefault();
    if(e.repeat)return;
    S.wake();if(!s.modal)s.keys.add(key);s.action(key)
  });
@@ -402,7 +427,7 @@ export function play(ctx){
  view.addEventListener('wheel',e=>{if(!s.modal)s.miniZoom=clamp(s.miniZoom*Math.exp(-e.deltaY*.00064),.53,1.83)},{passive:true});
  s.tick=tick;
  function snapshot(){
-   return {pos:P.position.toArray(),where:s.place,storey:s.storey,cabMotion:s.insideTrip,modal:s.modal,above:s.lift.h,angle:P.rotation.y,target:s.target?.text,chair:s.seat?.seat?.node,board:s.seat?.travel||false,moving:s.busy,cash:s.wallet,bag:{...s.bag},quest:{...s.quest},ticket:s.ticket.count,gate:s.ticket.gate,issued:s.pending?.idx,drinks:s.dispenser?.[0],doors:s.doors.slice(),cab:R.active,ratio:R.ratio,travel:s.sea.depart,computer:C.status,rig:hero.bones,drawers:drawers.length,elevation:cam.position.y}
+   return {pos:P.position.toArray(),pace:s.pace,hop:s.hop,jumpFrame:s.air?.frame||0,visualY:P.position.y+P.children[0].position.y,where:s.place,storey:s.storey,cabMotion:s.insideTrip,modal:s.modal,above:s.lift.h,angle:P.rotation.y,target:s.target?.text,chair:s.seat?.seat?.node,board:s.seat?.travel||false,moving:s.busy,cash:s.wallet,bag:{...s.bag},quest:{...s.quest},ticket:s.ticket.count,gate:s.ticket.gate,issued:s.pending?.idx,drinks:s.dispenser?.[0],doors:s.doors.slice(),cab:R.active,ratio:R.ratio,travel:s.sea.depart,computer:C.status,rig:hero.bones,drawers:drawers.length,elevation:cam.position.y}
  }
  const show=()=>{detect();camera(0,true);U.update(0,true);ctx.render(true);return snapshot()};
  if(s.test){

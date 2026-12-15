@@ -3,7 +3,7 @@ import {zone,ave,pier,vec,A,H,RAD} from './mesh.js';
 import {office,ease,clamp,mix,distance,angular,heading} from './nav.js';
 export function actor(s){
  const root=s.player;
- const {idle,walk,hand,mixer}=s.items.heroMove,bones={};
+ const {idle,walk,run,jumpPose,hand,mixer}=s.items.heroMove,bones={};
  root.traverse(o=>{if(o.isBone)bones[o.name.replace(/[^a-zA-Z]/g,'')]=o});
  let engage=-2,period=0;
  const find=n=>bones[n]||Object.entries(bones).find(([k,v])=>k.endsWith(n))?.[1];
@@ -30,8 +30,23 @@ export function actor(s){
  function tick(dt){
    const h=clamp(Math.sin(Math.PI*clamp((s.clock-engage)/1.555,0,1))*1.78,0,.968);
    const weight=clamp(s.walkWeight,0,1);
-   walk.timeScale=Math.max(.81,s.gait);walk.setEffectiveWeight(weight*(1-h));idle.setEffectiveWeight((1-weight)*(1-h));hand.setEffectiveWeight(h);
+   const flight=s.air||null;let ja=0;
+   if(flight){
+     const f=flight.frame;
+     ja=ease(Math.min(f/2.4,(28-f)/4.7));jumpPose.time=f/24;
+   }
+   const r=clamp((s.pace-1.85)/1.7,0,1);
+   const p=Number.isFinite(s.pace)?s.pace:0;
+   const phase=s.phase||0;
+   walk.paused=true;run.paused=true;jumpPose.paused=true;
+   walk.time=phase*1.25;run.time=phase*.625;
+   if(s.busy&&!s.seat&&p<.01){walk.time=(s.clock*Math.max(.84,s.gait))%1.25}
+   const free=(1-h)*(1-ja),rw=r*r*(3.-2.*r);
+   run.setEffectiveWeight(weight*rw*free);jumpPose.setEffectiveWeight(ja);
+   walk.setEffectiveWeight(weight*(1-rw)*free);idle.setEffectiveWeight((1-weight)*free);hand.setEffectiveWeight(h*(1-ja));
    for(let a of s.mixers)a.update(dt);
+   root.children[0].position.y=s.hop||0;
+   const lean=clamp(s.turnLean||0,-.106,.106);root.children[0].rotation.z=-lean*(1-ja);
    sitPose(s.sitWeight);
    if(s.seat?.travel)seatPosition(s.seat);
    for(let [i,a] of s.folks.entries()){

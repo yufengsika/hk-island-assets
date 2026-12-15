@@ -197,7 +197,7 @@ export function buildHud(s){
  }
  function help(){
    modal('help',title('操作','AFTERWAVE　 /　 ON FOOT')+'<dl>'+[
-     ['W A S D','行走或駕駛'],['拖動  /  滑鼠','左右轉身，抬頭或低頭'],['SHIFT','快步行走'],['E  /  F','上車、坐下或使用面前物件'],['Q  /  ESC','起身、離開或關閉面板'],['N','按當前目標前往下一站'],['M  /  P','地圖或手機'],['V','第一身、跟隨視角'],['L','切換光照和天氣'],['H','隱藏界面，重按恢復'],['1 – 9','快速前往地圖上的地點'],['R','回到最近的安全位置']].map(([k,t])=>'<dt>'+k+'</dt><dd>'+t+'</dd>').join('')+'</dl><p>按住滑鼠拖動視角，放開後使用畫面上的按鈕。街上與大堂可自由探索。票價、班次、對白及內部設計均為劇情設定。</p><footer><a href="credits.html" target="_blank">資料及署名 ↗</a><a href="./">獨立模型 ↗</a></footer>',()=>{})
+     ['W A S D','行走或駕駛'],['拖動  /  滑鼠','左右轉身，抬頭或低頭'],['SHIFT','跑步　5 米／秒'],['SPACE','跳躍'],['E  /  F','上車、坐下或使用面前物件'],['Q  /  ESC','起身、離開或關閉面板'],['N','按當前目標前往下一站'],['M  /  P','地圖或手機'],['V','第一身、跟隨視角'],['L','切換光照和天氣'],['H','隱藏界面，重按恢復'],['1 – 9','快速前往地圖上的地點'],['R','回到最近的安全位置']].map(([k,t])=>'<dt>'+k+'</dt><dd>'+t+'</dd>').join('')+'</dl><p>按住滑鼠拖動視角，放開後使用畫面上的按鈕。街上與大堂可自由探索。票價、班次、對白及內部設計均為劇情設定。</p><footer><a href="credits.html" target="_blank">資料及署名 ↗</a><a href="./">獨立模型 ↗</a></footer>',()=>{})
  }
  function location(a,b){
    if(a===prevLoc)return;
@@ -226,7 +226,7 @@ export function buildHud(s){
    let driver=s.ride.drive;
    if(mode+driver!==key){
       key=mode+driver;
-      let html=mode==='taxi'?driver?tip('WASD','駕駛')+tip('E','路線')+tip('Q','下車'):tip('E','行程')+tip('V','視角')+tip('Q','下車'):mode==='chair'?tip('E','使用')+tip('Q','起身')+(s.seat?.seat?.node==='Chair_Work'?tip('T','辦公桌'):''):tip('WASD','移動')+tip('E','互動')+tip('V','視角');
+      let html=mode==='taxi'?driver?tip('WASD','駕駛')+tip('E','路線')+tip('Q','下車'):tip('E','行程')+tip('V','視角')+tip('Q','下車'):mode==='chair'?tip('E','使用')+tip('Q','起身')+(s.seat?.seat?.node==='Chair_Work'?tip('T','辦公桌'):''):tip('WASD','移動')+tip('SHIFT','跑步')+tip('空格','跳躍')+tip('E','互動')+tip('V','視角');
       $('keys').innerHTML=html+tip('N','下一站')+tip('M','地圖')
    }
    $('north').style.transform='translate('+Math.sin(s.look)*31+'px,'+(-Math.cos(s.look)*31)+'px)';
