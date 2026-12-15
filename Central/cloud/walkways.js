@@ -36,10 +36,27 @@ for(let j=0;j<=2100;j++){
 }
 console.log('CENTRELINE',JSON.stringify(hazards));
 assert.equal(hazards.length,0,'roadside collision crossing the playable lane');
+let platforms=[];
+if(zones.avenue.exchange){
+ let hall=zones.avenue.exchange;
+ assert.equal(hall.axes.length,10);
+ for(const [index,width,xy]of hall.axes){
+    const a=zone(...xy[0]),b=zone(...xy[1]);a.y=b.y=4.03;
+    let n=Math.ceil(a.distanceTo(b)/.10),walls=0,props=0,invalid=0,first=null;
+    for(let j=0;j<=n;j++){
+        const q=a.clone().lerp(b,j/n),x=q.x,y=-q.z,hit=net.wall(x,y),fixed=net.blocked(x,y,.28),ok=street.valid(q);
+        walls+=+hit;props+=+fixed;invalid+=+!ok;
+        if(!first&&(hit||fixed||!ok))first=[x,y];
+    }
+    platforms.push({index,width,samples:n+1,walls,props,invalid,first});
+ }
+ console.log('BUS AXES',JSON.stringify(platforms));
+}
 let points=[];
 for(const [x,y,t] of [[177.22,127.63,0],[51.28,99.22,1],[107,131,2],[297,92,3],[317,92.5,4],[121.678,132.083,5]]){
  const p=zone(x,y,4.12);points.push([t,street.valid(p),p.y])
 }
 console.log('SPOTS',JSON.stringify(points));
-writeFileSync('site/central/boarding-qa.json',JSON.stringify({sections,points,hazards},null,2));
+writeFileSync('site/central/boarding-qa.json',JSON.stringify({sections,points,hazards,platforms},null,2));
+for(const r of platforms)assert(r.walls===0&&r.props===0&&r.invalid===0,JSON.stringify(r));
 for(const k in sections)assert(sections[k].waterBlocked&&sections[k].bad.length===0&&sections[k].worst<.12,k+' cannot be crossed on foot');
