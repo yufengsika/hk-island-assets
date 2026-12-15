@@ -99,6 +99,7 @@ class Source:
             it,remap=np.unique(f[idx==row].ravel(),return_inverse=True)
             if len(it):self.s.mesh(v[it].tolist(),remap.ravel().tolist(),compatible_mat(self.s,tags[row]))
 def assets(s):
+    import central_elevations,harbour_returns,quayside_piers
     rows=old.read('build')
     done=[]
     for b in rows:
@@ -114,6 +115,12 @@ def assets(s):
             if key in ('E1','E2','E3','F1','F2','3423516385','3418416414'):
                 buildings.fins(writer,b)
             if key in ('E2','F2'):floors(s,b)
+        if key in ('E1','E2','E3','F1','F2'):
+            parcel=buildings.gpoly(b)
+            central_elevations.detail_city(writer,b,parcel,*parcel.centroid.coords[0],meta)
+        if key in ('P2','P3','P4','P5','P6','P8'):
+            quayside_piers.detail_piers(writer,b,meta)
+        if key=='FM':harbour_returns.detail_ifc(writer,b,meta)
         done.append([key,b['id'],writer.nf])
     print('SURVEY kept',done,flush=True)
     s.source_log=done

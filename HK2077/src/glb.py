@@ -92,6 +92,7 @@ class Writer:
             self.node('Cameras • 2077',dict(name=name,camera=cam,matrix=camera_matrix(eye,aim)))
             self.tally['cameras']+=1
     def write(self,path):
+        if not self.doc['cameras']:self.doc.pop('cameras')
         while len(self.buf)%4:self.buf.append(0)
         self.doc['buffers']=[dict(byteLength=len(self.buf))]
         if any('extensions' in m for m in self.doc['materials']):self.doc['extensionsUsed']=['KHR_materials_emissive_strength']
@@ -105,9 +106,9 @@ class Writer:
         self.tally.update(materials=len(self.names),bytes=size)
         print('GLB',path.name,self.tally,flush=True)
         return self.tally
-def build(s,target,include=None):
+def build(s,target,include=None,cameras=True):
     w=Writer(s)
     for name,parts in s.groups.items():
         if parts and (include is None or include(name)):w.group(name,parts)
-    w.cameras()
+    if cameras:w.cameras()
     return w.write(target)

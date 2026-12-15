@@ -11,7 +11,14 @@ def run():
     (path/'HK2077_Trace_v2.0.json').write_text(json.dumps(report,ensure_ascii=False,indent=1))
     master=path/'HK2077_City_v2.0.blend'
     native.save(sc,master)
-    counts=glb.build(s,path/'HK2077_City_v2.0.glb')
+    # Complementary geometry sets use identical world origins. Only the new sites
+    # file carries the camera rig. Every object belongs to exactly one set.
+    is_site=lambda name:name.startswith(('HK.','WK.','VH.'))
+    glbs={'Setting':glb.build(s,path/'HK2077_Setting_v2.0.glb',lambda name:not is_site(name),False),
+          'Districts':glb.build(s,path/'HK2077_Districts_v2.0.glb',is_site)}
+    counts={key:sum(x[key] for x in glbs.values()) for key in ('groups','triangles','cameras','vertices')}
+    counts['files']=glbs
+    (path/'HK2077_Parts_v2.0.json').write_text(json.dumps(counts,indent=2))
     del s
     gc.collect()
     verify(master,counts)

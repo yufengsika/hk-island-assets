@@ -376,7 +376,7 @@ def hall(a,key,index,z,trade):
             a.box(k*(half-.134-.084*r),-length*.5,3.389,.046,length-.18,.034,'lob_black')
     a.group(key+'.Furniture')
     # Leave the left and right entry lanes free on their respective levels.
-    side=1 if (trade and z!=63.3) or (not trade and z==112) else -1
+    side=1 if trade or z in (63.3,112) else -1
     x=side*(half-.744)
     bench(a.sub(x,-4.272,0,-side*pi/2),trade)
     palm(a.sub(x,-6.387),trade)
@@ -520,7 +520,7 @@ def bridge_landing(n,key,trade,z):
         # Lower bridge has its own rails and glazing to u=-9. Make the
         # turn only after their actual end, clear of the rounded drum.
         glass_portal(n.sub(-9.31,-2.80,0,pi/2),4.924,2.492,True)
-        corridor(n,[(5.851,-3.753),(-7.793,-3.753),(-8.674,-2.8),(-11.611,-2.8),
+        corridor(n,[(9.31,-2.8),(7.851,-4.11),(-6.773,-4.11),(-8.674,-2.8),(-11.611,-2.8),
                     (-11.611,-10.844),(-19.86,-10.844),(-19.86,-13.916)])
         n.cam(key+'.Link',(-5.313,-2.804,1.559),(-11.417,-3.214,1.617),24)
     elif trade and z==112.:
@@ -533,7 +533,7 @@ def bridge_landing(n,key,trade,z):
         n.cam(key+'.Link',(-3.73,5.082,1.562),(-1.75,.59,1.56),24)
     elif not trade and z==63.30:
         glass_portal(n.sub(4.29,-2.8,0,-pi/2),4.924,2.492,False)
-        corridor(n,[(-7.45,-3.763),(2.014,-3.763),(3.37,-2.8),(7.135,-2.8),
+        corridor(n,[(-9.31,-2.8),(-7.45,-4.11),(1.614,-4.11),(3.37,-2.8),(7.135,-2.8),
                     (7.135,3.64),(12.635,3.64)])
         n.cam(key+'.Link',(-.83,-2.792,1.572),(8.842,-2.614,1.513),25)
     elif not trade and z==112.:
@@ -556,6 +556,8 @@ def bridge_landing(n,key,trade,z):
 def build(s):
     materials(s)
     base=Frame(s,-102.,-113.,0.,BEARING)
+    base.group('LowerConcourse.Guides')
+    corridor(base.sub(0.,0.,63.3),[(9.31,-2.8),(SPAN-9.31,-2.8)])
     for trade,site,bank,stops,tower in (
             (True,base,base.sub(-23.50,-15.31,0,pi),E_LEVELS,'E2'),
             (False,base.sub(SPAN,0),base.sub(SPAN+14.01,0,0,-pi/2),F_LEVELS,'F2')):

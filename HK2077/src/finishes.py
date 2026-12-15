@@ -61,7 +61,7 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
             unit=make(t,'ShaderNodeMapRange','Shore to mountain',-753,-109)
             unit.inputs['From Min'].default_value=12;unit.inputs['From Max'].default_value=58
             t.links.new(z.outputs[2],unit.inputs[0])
-            urban=color_ramp(t,'Built shore',data,[(.14,(.095,.107,.096)),(.86,(.285,.319,.275))],-528,615)
+            urban=color_ramp(t,'Built shore',data,[(.14,(.059,.073,.075)),(.86,(.208,.238,.226))],-528,615)
             green=color_ramp(t,'Hill canopy',data,[(.19,(.018,.054,.043)),(.81,(.108,.188,.095))],-535,331)
             c=mix(t,urban,green,unit.outputs[0],-224,494,'Shore transition')
         else:
@@ -103,11 +103,11 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
         # Single-scatter approximation on long rays only, at ~13 km meteorological visibility.
         n=make(t,'ShaderNodeCameraData','Aerial distance',-78,-739)
         d=make(t,'ShaderNodeMath','Optical path',160,-786);d.operation='MULTIPLY'
-        t.links.new(n.outputs['View Distance'],d.inputs[0]);d.inputs[1].default_value=-.000101
+        t.links.new(n.outputs['View Distance'],d.inputs[0]);d.inputs[1].default_value=-.000072
         e=make(t,'ShaderNodeMath','Transmittance',409,-812);e.operation='EXPONENT'
         t.links.new(d.outputs[0],e.inputs[0])
         a=make(t,'ShaderNodeEmission','Summer air',369,-559)
-        a.inputs[0].default_value=(.504,.656,.797,1.);a.inputs[1].default_value=.88
+        a.inputs[0].default_value=(.484,.591,.694,1.);a.inputs[1].default_value=.684
         z=make(t,'ShaderNodeMixShader','Atmospheric perspective',693,14)
         t.links.new(e.outputs[0],z.inputs[0]);t.links.new(a.outputs[0],z.inputs[1]);t.links.new(p.outputs[0],z.inputs[2])
         out=t.nodes.get('Material Output');out.location=(951,14)

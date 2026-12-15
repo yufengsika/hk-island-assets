@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: hk2077-model-2
   cancel-in-progress: true
@@ -33,27 +32,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Restore measured sheets from the existing city run
-        uses: actions/download-artifact@v5
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49595085066
-          pattern: district-survey-*
-          merge-multiple: true
-          path: Central/atlas
-      - name: Restore building register from the existing city run
-        uses: actions/download-artifact@v5
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49589700391
-          name: building-register
-          path: Central/city/qa
       - name: Confirm source data and system
         run: |
           ls -lh Central/city/geo
           ls Central/city/src
-          ls -lh Central/atlas/ || true
-          ls Central/city/qa/ || true
+          ls -lh HK2077/Sources/
           df -h .
       - name: Prepare the pinned modelling environment
         run: |
@@ -62,7 +45,7 @@ jobs:
           test -s "$source" || source=/etc/apt/sources.list
           ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
           sudo apt-get "${ubuntu[@]}" update -qq
-          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk >/dev/null
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk zstd >/dev/null
           python -m pip install --quiet -r HK2077/src/requirements.txt
           npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
           python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
@@ -78,29 +61,3 @@ jobs:
         run: |
           python -u check.py
           node --max-old-space-size=6200 validate.cjs ../Checks/*.glb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 2077-inputs
-          path: HK2077/Sources/HK2077_*
-          if-no-files-found: error
-          retention-days: 2
-  proofs:
-    name: Preserve matched source data to 2077
-    if: github.ref == 'refs/heads/2077'
-    needs: model
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: 2077-inputs
-          path: HK2077/Sources
-      - name: Commit only the 2077 survey selections
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add HK2077/Sources/HK2077_*_v2.0.*
-          git commit -m "2077 v2.0 · Freeze registered survey sections, building references and terrain against source expiry"
-          git push origin HEAD:refs/heads/2077

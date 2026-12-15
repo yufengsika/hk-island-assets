@@ -7,6 +7,9 @@ from scenery import TERRAIN, CITY, X0,X1,Y0,Y1
 def build(s,g):
     m=np.load(TERRAIN)
     x,y,z=m['x'],m['y'],m['z']
+    # Ocean pixels are encoded as elevation zero. Submerge their support terrain
+    # beneath the continuous harbour shader rather than leaving two coincident surfaces.
+    z=np.where(z<=.42,np.minimum(z,-.55),z)
     pts=np.column_stack([q.ravel() for q in (*np.meshgrid(x,y),z)])
     u,v=np.meshgrid(np.arange(len(x)-1),np.arange(len(y)-1))
     reject=(x[u]>=X0)&(x[u+1]<=X1)&(y[v]>=Y0)&(y[v+1]<=Y1)

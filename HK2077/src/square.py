@@ -43,16 +43,18 @@ def bridge(s,a,b,width,conveyor=False):
     for p in (-1,1):
         r=p*(width/2-.11)
         turn=abs(x-13.24)<.01 and abs(u-71.74)<.01 and p==1
-        rail(s,at(0,0,r),at(.925 if turn else 1,0,r),glass=True)
+        # End the outer belt, rails and glass together before the east transfer apron.
+        stop=1-4.85/d if turn else 1.
+        rail(s,at(0,0,r),at(stop,0,r),glass=True)
         s.beam(at(0,-.37,r),at(1,-.37,r),.35,.614,'sq_basalt')
         s.beam(at(0,-.3,r+p*.183),at(1,-.3,r+p*.183),.048,.052,'sq_bulb')
         if conveyor:
             q=p*width*.22
-            s.beam(at(0,.064,q),at(1,.064,q),width*.38,.12,'sq_rail')
+            s.beam(at(0,.064,q),at(stop,.064,q),width*.38,.12,'sq_rail')
             for off in (q-width*.19,q+width*.19):
-                rail(s,at(0,0,off),at(1,0,off),'sq_rib',.894,3,True)
-            for i in range(ceil(d/.8)):
-                t=i/ceil(d/.8)
+                rail(s,at(0,0,off),at(stop,0,off),'sq_rib',.894,3,True)
+            for i in range(ceil(stop*d/.8)):
+                t=stop*i/ceil(stop*d/.8)
                 s.beam(at(t,.13,q-width*.187),at(t,.13,q+width*.187),.052,.037,'sq_al')
     for i in range(ceil(d/5)):
         t=(i+.5)/ceil(d/5)
