@@ -1,10 +1,11 @@
 """Build and validate from the data on the remote worker. No UI, no asset substitution."""
 from pathlib import Path
 import native, json, sys, hashlib, gc, bpy
-import assembly,probe,glb
+import assembly,probe,glb,inventory,time
 ROOT=native.ROOT
 path=ROOT/'Checks';path.mkdir(exist_ok=True)
 def run():
+    start=time.monotonic()
     s=assembly.create()
     sc,cams=native.native(s)
     report=probe.inspect(sc,cams)
@@ -19,15 +20,17 @@ def run():
     counts={key:sum(x[key] for x in glbs.values()) for key in ('groups','triangles','cameras','vertices')}
     counts['files']=glbs
     (path/'HK2077_Parts_v2.0.json').write_text(json.dumps(counts,indent=2))
+    geo=inventory.survey(s)
     del s
     gc.collect()
     verify(master,counts)
+    inventory.write(bpy.context.scene,counts,report,geo,time.monotonic()-start)
 def verify(master,counts):
     bpy.ops.wm.open_mainfile(filepath=str(master),load_ui=False,use_scripts=False)
     sc=bpy.context.scene
     objects=[o for o in sc.objects if o.type=='MESH']
     views=[o for o in sc.objects if o.type=='CAMERA']
-    faces=sum(sum(max(0,p.loop_total-2) for p in o.data.polygons) for o in objects)
+    faces=sum(len(o.data.loops)-2*len(o.data.polygons) for o in objects)
     print('REOPEN',bpy.app.version_string,'loaded',len(objects),'parts',faces,'triangles',len(views),'cameras',flush=True)
     assert not bpy.data.libraries and not bpy.data.images.get('missing')
     assert len(objects)==counts['groups']

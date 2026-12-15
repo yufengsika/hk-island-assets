@@ -83,13 +83,50 @@ def native(s):
     sc=bpy.context.scene;sc.name='2077 · Victoria Harbour v2.0';sc.unit_settings.system='METRIC';sc.unit_settings.scale_length=1.
     sc['grid']='EPSG:2326 · HK1980';sc['origin_easting_m']=834450.;sc['origin_northing_m']=816250.;sc['up']='Z / mPD · designed water = 0.0 m'
     cols={};cams={}
+    top={}
+    def folder(key,parent=None):
+        if key not in top:
+            v=bpy.data.collections.new(key)
+            (parent if parent is not None else sc.collection).children.link(v)
+            top[key]=v
+        return top[key]
     def col(c):
         if c not in cols:
-            obj=bpy.data.collections.new(c);sc.collection.children.link(obj);cols[c]=obj
+            branch=c.split('.')[0]
+            title={'WK':'01–03 · 西九 West Kowloon','HK':'04–07 · 港島 Hong Kong Island','VH':'08–10 · 維港 Victoria Harbour',
+                   'MAP':'20 · 地形及街廓 Context','LANDMARK':'21 · 地標 Landmarks','BASES':'22 · 基座 Foundations',
+                   'MEASURED':'23 · 測繪分體 Survey mesh','SURVEY':'24 · 中環建築 Central','ROOMS':'25 · 室內 Rooms',
+                   'Cameras · 2077':'00 · 機位 Cameras','Sky & sun':'99 · 天光與燈具 Lighting',
+                   'Physical lighting · 2077':'99 · 天光與燈具 Lighting'}.get(branch,'30 · 其他 Other')
+            parent=folder(title)
+            if branch in ('WK','HK','VH','MAP') and c.count('.')>=2:
+                parent=folder('.'.join(c.split('.')[:2]),parent)
+            cols[c]=folder(c,parent)
         return cols[c]
+    folder('00 · 機位 Cameras')
+    sc['edition']='HK2077 v2.0'
+    sc['file_guide']='Text Editor / HK2077_README_v2.0'
+    sc['coverage']='Static study • 10 sites • local cut 7180 × 5630 m inc. water • schematic outside'
+    sc['credit']='HK SAR Government and relevant organisations / Lands Department · © OpenStreetMap contributors · Mapzen · See HK2077/Sources'
+    guide=bpy.data.texts.new('HK2077_README_v2.0')
+    guide.use_fake_user=True
+    guide.write('逆潮   /   HK2077    2.0\n西九至中環  ·  共享三維母場景\n\n'
+                '1 m   /   HK1980  EPSG:2326   /   E 834450 + X    N 816250 + Y    Z mPD\n'
+                '00  按區尋找攝影機，選中後 Set Active Camera。鏡頭共用場景，沒有腳本自動執行。\n'
+                '01–03  西九換乘、柯士甸道、空中的士\n04–07  中環、半山、皇后像廣場、金鐘\n'
+                '08–10  七號碼頭、市集、海底通道\n'
+                '20–25  城市底層、測繪建築及室內。物件完整識別碼在 part_id，植栽共用網格在 prototype。\n'
+                '99  日光和區內固定燈具。Cycles 靜幀設定 3840 × 2160，AgX。\n'
+                '靜態設計研究。現有地形和建築有簡化，未來構築物及室內佈局屬創作，沒有工程或導航用途。\n'
+                'Sources and credits / https://github.com/yufengsika/hk-island-assets/tree/2077/HK2077/Sources\n'
+                'Lands Department / The Government of the HKSAR and relevant organisations. © OpenStreetMap contributors (ODbL).\n'
+                'Mapzen terrain / milleleaf HK building dataset / Noto CJK (OFL).\n\n')
+    for name,eye,target,lens in sorted(s.cameras):
+        guide.write(f'{name:36}   {lens:5.1f} mm   {eye[2]:8.2f} mPD\n')
     mtl={key:material(key,value) for key,value in s.mats.items()}
     for name,parts in s.groups.items():
-        prefix='.'.join(name.split('.')[:2])
+        arc=name.split('.')
+        prefix='.'.join(arc[:3 if len(arc)>2 and arc[0] in ('WK','HK','VH','MAP') and not arc[2].isdecimal() else 2])
         if not parts:continue
         ob=mesh(name,parts,mtl,col(prefix))
         if ob is None:continue
@@ -106,7 +143,7 @@ def native(s):
         c=bpy.data.cameras.new(name);c.lens=lens;c.sensor_width=36;c.clip_start=.08;c.clip_end=39500
         o=bpy.data.objects.new(name,c);o.location=eye
         o.rotation_euler=(Vector(target)-Vector(eye)).to_track_quat('-Z','Y').to_euler()
-        o['target_m']=list(target);c.display_size=1.2;col('Cameras · 2077').objects.link(o);cams[name]=o
+        o['target_m']=list(target);c.display_size=1.2;col('Cameras · 2077.'+name[:2]).objects.link(o);cams[name]=o
     sc.camera=cams['01.WK09_South']
     environment(sc,col('Sky & sun'))
     lights.practicals(sc,col('Physical lighting · 2077'),s)

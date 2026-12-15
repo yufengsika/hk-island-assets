@@ -645,6 +645,8 @@ def build(s,g):
             m.write(s,job[2]['group']+'.Fixtures')
             spent+=m.cost
             count+=1
+    s.fabric_stats=dict(identifiers=len({k[0] for k in covered}),parts=len(covered),reserved_roofs=len(reserved),
+                       facades=len(active),articulated=len(detail),close=count,triangles=spent)
     print('FABRIC',len({k[0] for k in covered}),'buildings',len(covered),'parts',
           len(reserved),'reserved roofs',len(active),'facades',len(detail),
           'articulated',count,'close',spent,'triangles',flush=True)
