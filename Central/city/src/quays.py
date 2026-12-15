@@ -268,7 +268,19 @@ def arcade(world,marks):
     def make(n):return world.mesh(n,arc,(*pier0[:2],0),R,csuid=str(record[0]))
     m=make('Measured upper gallery and cut-through arcade')
     hull=Polygon([trans((0,0),-R,x-pier0[0],y-pier0[1]) for x,y in record[-1]])
-    m.extrude(hull,7.54,8.129,'Limestone','WalkGrey',False)
+    # Real openings for the two end stair cores and the east linear stair.
+    # Shared geometry also removes them from the public 1F walk surface.
+    from pier_links import gallery_voids
+    void=gallery_voids()
+    m.extrude(hull.difference(void),7.54,8.129,'Limestone','WalkGrey')
+    def trimmed(a,b,z,w,h,k,pipe=False):
+        # Clip the actual beam web, trays and pipes as well as the slab.
+        cut=Line((a,b)).difference(void.buffer(w*.505,join_style=2))
+        for e in S.get_parts(cut):
+            if e.geom_type!='LineString' or e.length<.066:continue
+            p,q=[(*pt,z) for pt in (e.coords[0],e.coords[-1])]
+            if pipe:m.pipe(p,q,w/2,k,9)
+            else:m.bar(p,q,w,h,k)
     m.extrude(hull,12.676,13.095,'Alu','Paver')
     m.extrude(hull.buffer(.31,join_style=2),17.369,17.837,'Nacre','Roof')
     m.extrude(hull.difference(hull.buffer(-.18,join_style=2)),17.837,18.,'Quartz')
@@ -283,22 +295,23 @@ def arcade(world,marks):
             for z in (4.582,6.527):
                 m.pipe((x,y,z),(x,y,z+.044),.414,'Steel',16)
             marks['obstacles'].append([*pxy(x,y)[:2],.453,.453,R,'circle'])
-        m.box((x,-68.68,7.424),(.621,16.237,.288),'Nacre')
+        trimmed((x,-76.7985),(x,-60.5615),7.424,.621,.288,'Nacre')
         for y in (-74.981,-62.845):
-            m.box((x+.72,y,7.322),(.135,2.673,.106),'LampWarm')
+            trimmed((x+.72,y-1.3365),(x+.72,y+1.3365),7.322,.135,.106,'LampWarm')
         for z in (8.13,13.095):
             m.pipe((x,-69.11,z),(x,-69.11,z+4.58),.34,'Nacre',12)
             m.box((x+1.336,-69.11,z+4.18),(.115,11.861,.11),'LampWarm' if i%3 else 'Fluor')
     # Full clear width of public route is 9.7 m. Reserve other central bays as well.
     for y in (-75.76,-61.963):
         for z in (7.172,7.289):
-            m.pipe((-14.12,y,z),(111.678,y,z),.079,'Steel',9)
+            trimmed((-14.12,y),(111.678,y),z,.158,.158,'Steel',True)
         for x in np.arange(-13.25,111.4,2.625):
-            m.box((x,y,7.321),(.048,.382,.435),'Iron')
+            if not void.intersects(Point(x,y).buffer(.196)):
+                m.box((x,y,7.321),(.048,.382,.435),'Iron')
     def obstacle(a,b,c,d):
         marks['obstacles'].append([*pxy((a+c)*.5,(b+d)*.5)[:2],(c-a)*.5,(d-b)*.5,R])
     # First-depth shops, built as double frontages with shelving and visible return walls.
-    for x0,x1 in [(-14.15,-6.45),(6.56,19.31),(30.5,41.35),(53.25,59.22),(69.55,89.32),(99.21,111.4)]:
+    for x0,x1 in [(-14.15,-11.687),(6.56,19.31),(30.5,41.35),(53.25,59.22),(69.55,89.32),(99.21,104.52)]:
         center=(x0+x1)*.5;L=x1-x0
         obstacle(x0,-73.8,x1,-64.3)
         m.box((center,-69.,5.852),(L,.33,3.492),'Oak')
@@ -323,7 +336,7 @@ def arcade(world,marks):
         for z,h in [(8.128,4.548),(13.096,4.264)]:
             for i in range(round(L/w)):
                 x=a+i*w
-                if z<9. and ((d<0 and min(abs(x-1.98),abs(x-47.6),abs(x-91.52))<4.36) or (d>0 and min(abs(x-24.9),abs(x-4.6))<4.2)):continue
+                if z<9. and ((d<0 and (-6.48<x+.5*w<6.48 or 91.5<x+.5*w<104.98)) or (d>0 and abs(x+.5*w-25.14)<3.2)):continue
                 k='AtriumBlue' if (i//5)%3==0 else 'ShopWindow'
                 m.quad((x,y,z),(x+w,y,z),(x+w,y,z+h),(x,y,z+h),k)
                 m.box((x,y-.052*d,z+h*.5),(.074,.193,h),'Alu')

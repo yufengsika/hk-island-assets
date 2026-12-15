@@ -63,7 +63,7 @@ def cut_one(k,v,f,mi,excise):
         return v,f,mi
     if k=='3432516207':
         # Eastern bridge and the five verified southern returns along the station.
-        for lo,hi in [((98.,-56.9,9.78),(119.,-51.2,13.30)),
+        for lo,hi in [((98.,-58.17,9.78),(141.5,-51.2,13.30)),
                       ((62.45,-74.6,9.86),(66.55,-72.5,13.68)),
                       ((-78.83,-74.4,9.86),(-74.67,-71.95,13.68)),
                       ((-44.38,-74.4,9.86),(-40.22,-71.95,13.68)),

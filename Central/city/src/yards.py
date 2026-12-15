@@ -176,7 +176,7 @@ def terraces(world,marks):
         for i,(p,r,w) in enumerate(panels(g.buffer(-2.69),6.68)):
             if w<2.27:continue
             a,b=trans(p,r,w*.5,.0)
-            if z<30 and (163<a<227 and b<152):continue
+            if z<30 and ((163<a<227 and b<152) or (167<a<183 and b>181) or (146<a<169 and 138<b<161)):continue
             planter(m,a,b,w*.94,1.493,z,r)
             if i%2==0 and z<51.6 and i%3:
                 marks['canopy'].append([*uv(a,b),z+.485,4.286+(i%3)*.311,1.72,'palm' if i%4 else 'broad'])
@@ -238,28 +238,11 @@ def link_to_pier(world,marks):
     def local(u,v,z):return (*uv(u,v),z)
     def support(u,v,z,r):return (*uv(u,v),z,angle+r)
     covered(world,marks,'IFC east • cross street glazed walk',
-       [local(107.48,38.3,11.012),local(117.,38.3,11.012),local(146.18,38.3,10.819),local(154.5,38.3,10.819)],5.61,True,
+       [local(107.48,38.3,11.012),local(117.,38.3,11.012),local(146.18,38.3,10.819),local(150.,38.3,10.819)],5.61,True,
        [support(115.94,38.3,11.012,0),support(147.,38.3,10.819,0)])
-    covered(world,marks,'Harbour deck • lower landing over Man Kwong',
-       [local(171.92,217.42,10.597),local(168.99,240.16,10.151),local(164.907,270.53,8.177)],4.164,True,
-       [support(171.61,220.0,10.55,1.697),support(169.8,234.3,10.356,1.697),support(165.47,265.81,8.474,1.697)])
-    # A pair of parallel flights connect the roof garden to the outward bridge.
-    m=along(world,'Pair of stepped conveyors and curved landing shoes')
-    for i in range(28):
-        t=i/28;x=174.82-2.90*t;y=204.47+12.978*t
-        v=14.5-3.901*t
-        m.box((x,y,v-.12),(5.124,.544,.246),'Steel',.211)
-        for u in (-1.23,1.23):
-            a,b=trans((x,y),.211,u,.179)
-            m.box((a,b,v+.012),(2.07,.041,.039),'Ochre',.211)
-    for dx in [-2.48,0,2.48]:
-        for z,k,d,h in [(.525,'ForestGlaze',.128,1.11),(.096,'Alu',.204,.211),(1.07,'Recessed',.182,.094)]:
-            a=trans((174.82,204.47),.211,dx,0);b=trans((171.92,217.46),.211,dx,0)
-            m.bar((*a,14.5+z),(*b,10.598+z),d,h,k)
-    m.bar((174.82,204.47,13.92),(171.92,217.46,10.017),5.21,.818,'Limestone')
-    m.box((174.82,198.81,14.273),(5.77,11.99,.455),'Paver')
-    m.pipe((174.8,200.6,3.899),(174.8,200.6,14.07),.541,'Limestone',16)
-    m.done()
+
+    # Continuation is furnished by pier_links following the new terrace head.
+
 def bus_terminus(world,marks,plots):
     # Bays are centred between the survey bus lanes, not on the carriageway axes.
     def shelter(i,x,y,r,length,width):

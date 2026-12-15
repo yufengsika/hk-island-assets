@@ -151,7 +151,10 @@ def build():
     zone=box(-345.,-383.,392.,305.)
     active=AF.rotate(AF.translate(box(-135.9,-32.7,110.,21.4),-85,-10),math.degrees(angle),origin=(-85,-10))
     dock=AF.rotate(AF.translate(box(-15.4,-39.8,15.4,40),*pier0[:2]),math.degrees(pierR),origin=pier0[:2])
+    from pier_links import EXCLUDED,SHARED_END
     for r in read('routes'):
+        if int(r['id']) in EXCLUDED or r['id'] in (364280155,1374946179,1145065720,1145065719):continue
+        if r['id'] in SHARED_END:r=dict(r,p=r['p'][:-2])
         if r['id'] in public_piers.WALK_IDS:continue
         spec=road_info(r['tag'])
         if not spec:continue
