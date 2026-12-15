@@ -13,3 +13,9 @@
 ### 道路與岸線
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik Hong Kong](https://download.geofabrik.de/asia/china/hong-kong.html). The separate derived geographic databases `geo/routes.json.gz` and `geo/coast.json.gz` are provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). They retain vector geometry in local metre coordinates. Selected way tags and IDs are included in the road file. Adjacent sections are clipped and simplified. The artistic presentation does not modify the license of the data. See also [project source notes](../../SOURCES.md).
+
+### 中環地標測繪網格
+
+The 20 selected meshes are derived from the Hong Kong Lands Department [3D Mapping programme](https://www.landsd.gov.hk/en/survey-mapping/mapping/3d-mapping.html) through the [CSDI 3D Map](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1671676915450_88604), individual GLTF models in sheets 11-SW-8B, 11-SW-8D and 11-SW-9A. Rights in the original data and in all copies belong to the Government of the Hong Kong Special Administrative Region and relevant organisations, as specified above. The derived geometry is simplified for use in an interactive scene. The source tiles, original building IDs, counts and layer keys are in `geo/features_v1.0.json`. Photography and surface imagery are excluded.
+
+In the accompanying ZIP each .mm.gz stream, decompressed, contains signed little-endian int32 values. Two counts V and F precede V vertex triples in local millimetres, F zero-based triangle triples and F original primitive group indices. The GLTF parent transform has been applied, Y up remapped to Z up, vertices quantised to 1 mm and coincident positions welded. The encoding resolution makes no claim of millimetric survey accuracy. The metre coordinates in the viewer are obtained with `src/survey3d.py`. The mapped roof detail can sit above the part top field. It is never added as an extra tower height.
