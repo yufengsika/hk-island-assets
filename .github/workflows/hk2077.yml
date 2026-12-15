@@ -66,6 +66,7 @@ jobs:
         working-directory: HK2077/src
         run: |
           python -m compileall -q .
+          python -u scenery.py
           python -u prepare.py
       - name: Assemble centreline-aligned geometry
         working-directory: HK2077/src

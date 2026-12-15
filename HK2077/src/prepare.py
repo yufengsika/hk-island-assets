@@ -10,7 +10,7 @@ for segment in read_map('routes'):
     tt=segment.get('tag',{})
     kind=tt.get('highway')
     if kind in [None,'path','steps','pedestrian','service','footway']:continue
-    if not any(-2040<x<1640 and -1130<y<3070 for x,y in segment['p']):continue
+    if not any(-3420<x<3760 and -2130<y<3500 for x,y in segment['p']):continue
     try:lanes=int(tt.get('lanes',0))
     except (ValueError,TypeError):lanes=0
     src['roads'].append((kind,lanes,tt.get('bridge'),tt.get('tunnel'),segment['p']))
@@ -18,7 +18,7 @@ db=read_map('build')
 for r in db:
     if r['name'] in ['終審法院','滙豐總行大廈','環球貿易廣場','中銀大廈']:
         print('Outline',r['name'],r['b'],r['h'],[(round(x,2),round(y,2)) for x,y in r['p'][0][0]],flush=True)
-extent=S.box(-2340,-1330,2180,3100)
+extent=S.box(-3420,-2130,3760,3500)
 isles=[S.Polygon(p[0],p[1:]).buffer(0).intersection(extent) for p in src['coast']]
 land=S.union_all(isles)
 hole=S.box(-16,-499,82,-360)
@@ -82,7 +82,6 @@ high=S.LineString([(459,-655),(600,-655)]).buffer(13)
 sites=[];samples=[];cuts=[];N=0
 for r in db:
     a=r['p'][0][0][0]
-    if a[0]<-2450 or a[0]>2260 or a[1]<-1450 or a[1]>3250: continue
     g=make_poly(r['p'])
     if not extent.covers(g.centroid) or g.area<6 or r['h']-r['b']<.4:continue
     k=code(r)
@@ -141,9 +140,9 @@ for i,g in enumerate(isles):
     for p in parts(pol):
         edges.append([(round(x,3),round(y,3),h(x,y)) for x,y in p.exterior.coords])
     if i==5:
-        groundpieces(pol.intersection(S.box(-2400,-30,2200,2600)),0,'island')
-        for x in range(-2340,2180,40):
-            for y in range(-1350,-30,40):
+        groundpieces(pol.intersection(S.box(-3420,-30,3760,3500)),0,'island')
+        for x in range(-3420,3760,40):
+            for y in range(-2150,-30,40):
                 sub=pol.intersection(S.box(x,y,x+40,y+40))
                 if not sub.is_empty:groundpieces(sub,40,'ridge')
     else:groundpieces(pol,0,'kowloon' if i==4 else 'islet')

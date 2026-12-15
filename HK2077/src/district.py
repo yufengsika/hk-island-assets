@@ -85,7 +85,7 @@ def base(s,d):
     for chain in d['edges']:
         for a,b in zip(chain,chain[1:]):
             x,y,z=a;u,v,w=b
-            if (x==u and x in (-2340,2180)) or (y==v and y in (-1330,3100)):continue
+            if (x==u and x in (-3420,3760)) or (y==v and y in (-2130,3500)):continue
             # Tide-resistant liners where the cross-harbour bore intersects the two seawalls.
             opening=None
             for xx,yy,width,zlo,zhi in [(-50.61861,260.61765,11.61,-28.66,-17.05),(365.92287,1699.28537,13.0,-27.8,-16.2)]:
@@ -111,7 +111,7 @@ def base(s,d):
                 s.beam((x,y,z-.63),(u,v,w-.63),1.57,1.55,'city_quay')
                 s.beam((x,y,z+.155),(u,v,w+.155),1.65,.106,'city_silk')
     s.group('MAP.00.Harbour.Seafloor')
-    s.face([(-2340,-1330,-36.2),(2180,-1330,-36.2),(2180,3100,-36.2),(-2340,3100,-36.2)],'city_bed')
+    s.face([(-3420,-2130,-36.2),(3760,-2130,-36.2),(3760,3500,-36.2),(-3420,3500,-36.2)],'city_bed')
     s.group('MAP.00.Harbour.Tidal_surface')
     for poly in d['sea']:cover(s,poly,0,'city_sea')
     s.group('MAP.00.Streets.Asphalt')
