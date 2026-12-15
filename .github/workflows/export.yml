@@ -19,6 +19,13 @@ jobs:
           persist-credentials: false
       - name: Prepare the model build
         run: |
+          if grep -q '"weather": true' Source/Stage/take.json; then
+            apt-get update -qq
+            apt-get install -qq -y --no-install-recommends ffmpeg > /tmp/apt.log
+            python -m pip install --quiet numpy==2.2.6 opencv-python-headless==4.12.0.88
+            python -u Source/Build/drizzle.py
+            exit 0
+          fi
           apt-get update -qq
           apt-get install -qq -y --no-install-recommends python3 python3-venv libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 curl ca-certificates ffmpeg fonts-noto-cjk fonts-dejavu-core xvfb xauth > /tmp/apt.log
           python -V
@@ -28,6 +35,7 @@ jobs:
           /tmp/studio/bin/python -c "import bpy;print('Blender version',bpy.app.version_string)"
       - name: Light and animate asset trials
         run: |
+          if grep -q '"weather": true' Source/Stage/take.json; then exit 0; fi
           if ! xvfb-run -a /tmp/studio/bin/python -u Source/Build/stage.py > /tmp/blender.log 2>&1; then
             tail -55 /tmp/blender.log
             exit 1
