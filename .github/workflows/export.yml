@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -646,3 +646,28 @@ jobs:
           path: Central/site/previews/district*
           name: district-${{ matrix.spot.name }}
           retention-days: 14
+
+  register:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'register'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compare the district against the full LandsD layer
+        run: |
+          python -m pip install --quiet numpy==2.2.6 shapely==2.1.2 pyproj==3.7.2 pyarrow==21.0.0
+          python -u cloud/register.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: building-register
+          path: Central/city/qa/*.json
+          retention-days: 28
+          if-no-files-found: error
