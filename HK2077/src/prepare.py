@@ -21,7 +21,7 @@ for r in db:
 extent=S.box(-2340,-1330,2180,3100)
 isles=[S.Polygon(p[0],p[1:]).buffer(0).intersection(extent) for p in src['coast']]
 land=S.union_all(isles)
-hole=S.box(-16,-506,82,-360)
+hole=S.box(-16,-499,82,-360)
 def parts(poly):
     if poly.is_empty:return
     if poly.geom_type=='Polygon':

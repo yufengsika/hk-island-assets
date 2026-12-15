@@ -2,7 +2,7 @@
 import sys, json, numpy as np
 from pathlib import Path
 import geom as geo
-import district,west,island,harbour
+import district,west,island,harbour,icc
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -24,6 +24,7 @@ def create():
     obj=geo.Scene()
     g=district.read_map()
     stage(obj,'Foundation',lambda s:district.run_context(s,g))
+    stage(obj,'ICC',icc.build)
     stage(obj,'WK',west.build)
     stage(obj,'HK',island.build)
     stage(obj,'VH',harbour.build)

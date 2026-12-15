@@ -49,4 +49,30 @@ jobs:
           python -u prepare.py
       - name: Assemble centreline-aligned geometry
         working-directory: HK2077/src
-        run: python -u assembly.py
+        run: python -u native.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2077-pilot
+          path: HK2077/Studies/Pass01/*.jpg
+          if-no-files-found: error
+          retention-days: 2
+  proofs:
+    name: Save first model views to 2077
+    if: github.ref == 'refs/heads/2077'
+    needs: model
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: 2077-pilot
+          path: HK2077/Studies/Pass01
+      - name: Commit only the branch's model views
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HK2077/Studies/Pass01/HK2077_*_v2.0.jpg
+          git commit -m "2077 v2.0 · First four geometry proof views, computed on Actions"
+          git push origin HEAD:refs/heads/2077
