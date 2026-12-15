@@ -97,6 +97,15 @@ def street_mesh(world,geo,marks):
         if g.area>.5:marks['paths'].append([np.round(np.asarray(r.coords)[:-1],3).tolist() for r in [g.exterior,*g.interiors]])
     stats=Counter()
     near=spine.buffer(40)
+    # Construct continuous painted offsets from the complete kerb. Cutting
+    # straight bars independently at a bend leaves gaps on every outside turn.
+    m=world.mesh('Double yellow · paired continuous returns',qg)
+    swath=lanes.intersection(near).intersection(major.buffer(.892,quad_segs=6))
+    for width in (.501,.746):
+        stripe=plots.buffer(width+.058,quad_segs=7).difference(plots.buffer(width-.058,quad_segs=7))
+        linework=stripe.intersection(swath).buffer(0)
+        m.panel(linework,3.979,'YellowLine')
+    m.done()
     for j,g in enumerate(parts(plots)):
         if g.area<.87:continue
         lines=g.boundary.intersection(lanes.buffer(.15,quad_segs=3)).intersection(near)
@@ -124,8 +133,6 @@ def street_mesh(world,geo,marks):
                         for w in range(13):m.box(p(x-.283+.047*w,-.209,3.98),(.018,.234,.009),'Steel',rot)
                         stats['grates']+=1
                     stats['kerbs']+=1
-                if main and t>.32:
-                    for d in [-.501,-.746]:m.bar(p(0,d,3.976),p(t,d,3.976),.117,.006,'YellowLine')
                 if t>8.18 and main and 5<mid[1]<150 and spine.distance(Point(mid))<24:
                     a1=p(.46,.34,0);b1=p(t-.46,.34,0)
                     if g.buffer(.1).covers(Line([a1[:2],b1[:2]])) and abs(mid[0]-171)>13:

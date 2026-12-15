@@ -11,7 +11,8 @@ def placements(marks):
     if not fixed:raise RuntimeError('Missing surveyed Exchange walls')
     fence=S.union_all(fixed)
     def hit(x,y,pad=.46):
-        for ax,ay,w,d,r,t in obstacles:
+        for shape in obstacles:
+            ax,ay,w,d,r=shape[:5];t=shape[5] if len(shape)>5 else 'box'
             u=x-ax;v=y-ay
             if abs(u)>w+d+pad or abs(v)>w+d+pad:continue
             if t=='circle':

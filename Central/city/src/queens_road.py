@@ -99,7 +99,15 @@ def plaza_grade(pp,heights):
     # coarse DTM; the rear threshold rises towards Queen's Road Central.
     level=np.interp(y,[-30.1,-26.,-22.,-16.,-10.,-4.,4.5,8.,16.8,23.9,26.1,28.32,30.6],
                       [7.27,6.825,6.34,5.89,5.34,4.887,4.405,4.405,4.405,4.174,4.044,4.044,4.234])
-    level+=.025*ease((np.abs(x)-14.)/8.)*ease((22.-y)/6.)
+    # The west lobby and the longitudinal side walls sit on the inclined
+    # plate, not on the lower escalator landing. At y=0 the surveyed door
+    # threshold is 5.37 mPD, with 4.86 and 6.03 at the outer reveals.
+    ramp=np.interp(y,[-30.1,-26.112,-18.244,-12.015,-4.423,1.085,6.893,11.754,18.656,20.88,26.35],
+                   [7.24,6.810,6.372,6.035,5.611,5.310,4.984,4.726,4.357,4.234,4.234])
+    # Two level, approach-width aprons descend toward the escalator combs.
+    # Leave the default DTM outside the original land parcel untouched.
+    factor=ease((np.abs(x)-10.44)/4.72)*ease((24.-y)/4.2)
+    level+=(ramp+.012-level)*factor
     out[m]+=k*(level-out[m])
     return out.reshape(g.shape)
 
@@ -204,6 +212,10 @@ def shell_materials(v,f):
     i[stairs&(nz<-.65)]=12
     i[stairs&(np.abs(nz)<.15)&(area>1.2)&(area<8.93)]=14
     i[stairs&(hi[:,2]-lo[:,2]>5.)&(np.abs(nz)<.105)&(area>=8.93)]=12
+    lobby=(np.abs(east+15.386)<.057)&(north>-12.02)&(north<11.77)&(nx>.986)&(hi[:,2]<10.517)
+    i[lobby]=8
+    i[lobby&(lo[:,2]>8.256)]=10
+    i[lobby&(hi[:,2]<7.7)&(np.abs(north)<1.307)]=12
     i[lions]=16
     i[lions&(z<4.356)&(np.abs(nz)>.956)]=15
     return list(SHELL),i
@@ -216,9 +228,15 @@ SERVICES=(
     (1,-1,-26.109,-33.72,-23.912,6.810,124.63),
     (1,-1,-26.003,23.923,33.629,14.221,129.02),
     (0,-1,-33.71,-26.15,26.38,4.231,178.85),
-    (0, 1,33.555,-26.04,26.51,5.102,167.55),
+    (0, 1,33.596,-26.04,-22.12,14.221,116.84),
     (0,-1,-36.045,-18.58,19.019,14.221,174.83),
     (0, 1,31.490,-20.65,11.759,4.847,161.84),
+    (0, 1,33.533,-20.64,-13.294,6.238,11.42),
+    (0, 1,33.52,-9.768,-5.938,5.951,167.55),
+    (0, 1,33.498,6.421,10.255,5.100,167.53),
+    (0, 1,33.58,11.745,21.073,14.212,46.711),
+    (0, 1,33.577,22.631,26.483,14.221,144.151),
+    (0, 1,33.70,11.743,19.679,4.387,11.287),
 )
 class _Site:
     def __init__(self,pack,meta):
@@ -517,6 +535,37 @@ def _undercroft(site,data):
                     m.bar((x,mm-.688,z-.131),(x,mm+.688,z-.131),.098,.041,'QR lamps')
     m.done()
 
+def _west_lobby(site):
+    # West plaza reveal, the door at y=-1.031..1.085 is already present
+    # in the survey. Keep the clear width and the sloping public approach.
+    m=site.mesh('West entrance / recessed lobby and inclined apron')
+    def x(y):return -15.386-.00137*y
+    def z(y):return 5.371-.0548*y
+    ys=(-12.015,-9.148,-6.821,-4.423,-1.377,-1.031,1.085,1.327,4.445,6.893,9.324,11.754)
+    for i,y in enumerate(ys):
+        u=x(y);top=8.274;low=z(y)
+        m.box((u+.042,y,(low+top)*.5),(.084,.061,top-low),'QR alu')
+        m.box((u+.093,y,(low+top)*.5),(.022,.024,top-low),'QR steel')
+        m.box((u+.038,y,9.359),(.076,.053,2.14),'QR steel')
+        if i==0:continue
+        a=ys[i-1];v=x(a)
+        m.bar((v+.061,a,8.269),(u+.061,y,8.269),.134,.109,'QR pearl')
+        m.bar((v+.064,a,10.432),(u+.064,y,10.432),.139,.086,'QR alu')
+        if i==6:continue
+        m.bar((v+.042,a,z(a)+.10),(u+.042,y,z(y)+.10),.079,.236,'QR weather')
+        m.bar((v+.024,a,7.639),(u+.024,y,7.639),.049,.072,'QR gasket')
+        if y-a>1.79:
+            md=(a+y)*.5
+            m.box((x(md)+.023,md,(z(md)+8.24)/2),(.05,.029,8.24-z(md)),'QR steel')
+    m.box((-15.286,.027,7.689),(.222,2.267,.153),'QR pearl')
+    m.box((-15.24,.027,7.567),(.14,2.145,.064),'QR lamps')
+    for sign in (-1,1):
+        y=.027+sign*.128
+        for high in (6.03,6.83):
+            m.pipe((x(y),y,high),(x(y)+.146,y,high),.021,'QR alu',10)
+        m.pipe((x(y)+.129,y,5.983),(x(y)+.129,y,6.876),.025,'QR pearl',10)
+    m.done()
+
 # Lens is given as 36 mm horizontal full-frame equivalent. World metres
 # already include the local frame rotation. Camera altitude is absolute mPD.
 CAMERAS={
@@ -552,6 +601,7 @@ def furnish_hsbc(details,b,v,f,meta):
     _collars(site)
     _undercroft(site,data)
     _escalators(site)
+    _west_lobby(site)
     return dict(id=str(b['id']),original_triangles=len(tri),extra_triangles=details.nf-count,
                 glass_areas_m2=surfaces[:4],pod_areas_m2=surfaces[4:],suspension_z=list(TERRACE),
                 escalator_centrelines=[[_at(*point) for point in pair] for pair in ESCALATORS],
