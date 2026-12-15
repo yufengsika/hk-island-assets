@@ -1,0 +1,27 @@
+﻿key,type,default,range,note
+honesty,int,0,-4..+6,诚实值
+mom_reply,enum,none,A=早点回 B=你放多少 C=已读不回,第一章回复母亲
+recon_action,enum,none,ignore/mark/ask,1-4 对账动作
+report_style,enum,none,truth/vague,1-6 收盘报告
+note_place,enum,none,here/pier,1-5 便条打开地点
+box_delivered,bool,false,,1-7 夜活完成
+tuition_gap,int,8000,0..8000,阿燕学费缺口
+owes_crab,bool,false,,是否向蟹叔借钱
+file_half,enum,none,lin/jian,档案柜各自拿到的一半
+leak_level,int,0,0..3,对陈子轩透露程度
+route_replan,bool,false,,已知7号码头航线规划
+akun_tea,int,0,0..3,老船员茶摊听完段数
+found_page,bool,false,,找到缺页
+file_choice,enum,none,give/refuse/half,3-4 文件处理
+tide_line,bool,false,,三人同坐长椅隐藏对话
+trust,int,0,0..3,三人信任度
+client_trust,int,50,0..100,客户信任
+treaty_stance,enum,none,negotiate/persuade/oppose,同意书立场
+article_pick,enum,none,LR/LS/RS,L名单 R赎回 S说法 取其二
+meeting_choice,enum,none,truth/vague/cover,董事会选择
+first_speaker,enum,none,lin/kun/man,长椅先开口者
+panic,int,20,0..100,恐慌指数
+article_ver,enum,none,full/anon/cut,稿件版本
+publish,enum,none,now/delay/no,是否发稿
+crab_truth,bool,false,,蟹叔真相
+mom_state,enum,none,notified/halved/zero,母亲账户状态
