@@ -112,7 +112,7 @@ def survey_mesh(world,b,meta):
         v,f,si=excise(v,f,si,(-122.,-34.8,-5.),(113.,24.5,37.8))
     if k=='F2':
         v,f,si=excise(v,f,si,(50.,7.,-4.),(73.2,89.,15.4))
-        v,f,si=excise(v,f,si,(52.64,81.,126.),(70.77,105.,129.52))
+        v,f,si=excise(v,f,si,(31.,40.,126.012),(93.,102.,129.462))
     shade_list=['Clad','Roof','Iron','Stone','BaseStone','BlueBand','BlueGlass','SkyGlass','SkyGlass','Transom','OfficeBand','Granite','PierGreen','P7White','WhiteTower','WarmOffice','Alloy','ThinGlass','WarmStone','BlueGlass']
     nrm=tri_normals(v,f)
     nrm/=np.maximum(np.linalg.norm(nrm,axis=1,keepdims=True),1e-10)
@@ -281,7 +281,7 @@ def build_all():
         print('MEASURED additions',len(added),flush=True)
     from geometry_atlas import Register,Foundation
     from opposite import furnish_opposite
-    import east_towers
+    import east_towers,remnants
     from two_sites import furnish_sites
     from soho_fabric import furnish_soho
     north=QA/'north_bank_v1.0.json'
@@ -328,6 +328,11 @@ def build_all():
             print('EAST TOWER',b['id'],n,'triangles',round(g.area,3),'footprint',flush=True)
             stats['Bespoke East']+=1
             if gid==east_towers.H:foundation.support(dest,b,g,cx,cy,b['b'],meta)
+        elif remnants.furnish_remaining(dest,details,b,g,cx,cy,meta,atlas):
+            in_atlas=True
+            base=remnants.foundation_plan(b,g)
+            if b.get('type')!='Op' and not base.is_empty:foundation.support(dest,b,base,cx,cy,b['b'],meta)
+            stats['Additional surveyed parts']+=1
         elif furnish_opposite(dest,b,g,cx,cy,meta):stats['Opposite shore']+=1
         else:
             stock(dest,b,g,cx,cy,details,meta)
@@ -341,12 +346,13 @@ def build_all():
         if delta:
             detailtot['parts']+=1;detailtot['faces']+=delta
             detailed.append([b['id'],b['key'],b['name'],int(delta)])
-        if b['core'] and b['h']>5.15 and b['b']<9:
+        if b['core'] and b['h']>5.15 and b['b']<9 and b.get('type')!='Op':
             for poly in parts(g):
                 p=poly.simplify(.21)
                 if p.area>1:
                     plan.append([b['key'] or gid,round(b['b'],2),round(b['h'],2),np.round(S.get_coordinates(p.exterior)[:-1,:2],2).tolist()])
         if b['key'] or gid in lookup():hist.append([b['key'] or gid,b['b'],b['h'],b['name']])
+    remnants.report(atlas)
     atlas.report()
     foundation.finish()
     print('Breakdown',stats,flush=True)

@@ -17,6 +17,8 @@ def main():
     home=json.loads(file.read_text())
     rooms=home['rooms']={'ccb':sites_navigation()}
     add(rooms,'exchange_inside',furnish_exchange_rooms)
+    from two_office import suite
+    add(rooms,'two_office',suite)
     for k,v in rooms.items():
         print('ROOMS',k,{n:len(v.get(n,[])) for n in ('floors','slopes','doors','lifts','seats','workstations','actions','paths')},flush=True)
     file.write_text(json.dumps(home,separators=(',',':'),ensure_ascii=False,allow_nan=False,default=lambda v:v.tolist()))
