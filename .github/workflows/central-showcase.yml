@@ -1,0 +1,52 @@
+name: Publish reviewed Central showcase
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Run number of the successfully inspected Central preview"
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: central-showcase
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Confirm the source was built and checked on this branch
+        env:
+          SRC: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$SRC" =~ ^[0-9]+$ ]]
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SRC" --jq 'select(.head_branch=="central-3d" and .conclusion=="success" and .event=="workflow_dispatch" and .head_repository.full_name=="yufengsika/hk-island-assets" and .path==".github/workflows/export.yml")|.head_sha')
+          test -n "$SHA"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: gallery-web
+          path: public
+      - name: Only publish the static viewer artifact
+        run: |
+          test -f public/index.html
+          test -z "$(find public -type l -print -quit)"
+          test -z "$(find public -name .git -o -name .env -o -name '*.pem' -o -name '.github')"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deploy
