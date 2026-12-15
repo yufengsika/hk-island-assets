@@ -145,7 +145,7 @@ def build_pier(k):
         posts.box((x,ymin+1.03,3.04),(.81,.75,.34),'Verdigris')
     for y in [ymin+5.33,ymin+6.21]:
         for x in [-6,6]:lightbar.box((x,y,3.13),(1.5,.098,.084),'LED')
-    for z in [1.4,1.48,2.7,2.85]:
+    for z in [.08,.19,2.96,3.07]:
         lightbar.tube((w-.93,-30,z),(w-.93,36,z),.032,'Steel',8)
     # roof is clipped to the authentic terminal polygon
     hood.prism(poly,top-.1,top+.1,'Canopy' if q else 'Silver')
@@ -201,9 +201,9 @@ def produce(keys=('P7',)):
         id='SM_CentralPier_'+k
         export('Piers',id,d['cn'],'Footprint, centroid and vertical envelope from government data. Decks, gates and upper structures are authored interpretations.',source=source,extras=info(k,d,ang))
         if k=='P7':
-            render(id,(14.9,-68,7.3),(0,-34.62,5.91),39,1140,1.69,samples=7)
-            render(id+'_Reverse',(-50,-82,37),(0,-6,3.7),38,1060,1.65,samples=5)
-            render(id+'_Arcade',(10,-35.1,1.51),(8.22,-21,1.48),25,1000,1.7,back=False,samples=8)
+            render(id,(14.9,-68,7.3),(0,-34.62,5.91),39,1140,1.69,env='day',samples=8)
+            render(id+'_Reverse',(-50,-82,37),(0,-6,3.7),38,1060,1.65,env='day',samples=6)
+            render(id+'_Arcade',(10,-35.1,1.51),(8.22,-21,1.48),26,1100,1.7,env='arcade',back=False,samples=10)
 
 def p7detail(ymin,ymax,w,top,f):
     # Wrap the cut street corners and build the covered upper galleries
@@ -225,7 +225,8 @@ def p7detail(ymin,ymax,w,top,f):
             wall.rail((x,y,top-.61),(xx,yy,top-.61),.13,.61,'Canopy')
             for n in range(1,6):
                 px=x+(xx-x)*n/6;py=y+(yy-y)*n/6;irons.cyl(px,py,top-.601,.018,.55,'Verdigris',6)
-            irons.tube((x,y,2.42),(x+sign*.685,y-.64,3.07),.042,'DarkJade',8)
+            irons.tube((x,y,2.42),(x+sign*.54,y-.49,3.295),.042,'DarkJade',8)
+        wall.rail((a[0]+sign*.31,a[1]-.34,3.365),(b[0]+sign*.31,b[1]-.34,3.365),1.03,.107,'Canopy')
         for y in [-31,-21,-11,-1,9,19,29,37]:
             roof.tube((sign*(w-.57),y,.4),(sign*(w-.57),y,top+.18),.064,'Steel',12)
             for z in [.64,3.15,f+.94,top-.52]:
@@ -252,8 +253,13 @@ def p7detail(ymin,ymax,w,top,f):
                     seat.box((x+sign*.451,y+t,zz+.675),(.05,.06,.62),'PortGreen')
         for z in (0,f):
             y=-27 if z==0 else -26.75
-            shop.box((sign*6.73,y,z+1.43),(4,4.67,2.84),'Tile')
-            shop.box((sign*6.73,y-2.37,z+1.63),(3.64,.139,1.14),'Glass')
+            if z:
+                shop.box((sign*6.73,y,z+1.43),(4,4.67,2.84),'Tile')
+                shop.box((sign*6.73,y-2.37,z+1.63),(3.64,.139,1.14),'Glass')
+            else:
+                shop.box((sign*6.73,y+1.95,1.61),(4,.22,3.05),'Calcite')
+                shop.box((sign*6.73,y,.49),(4,4.7,.96),'PortGreen')
+                for dx in [-1,1]:shop.box((sign*6.73+1.95*dx,y,1.612),(.114,4.66,3.09),'Canopy')
             shop.box((sign*6.73,y-2.57,z+1.01),(3.93,.64,.11),'Silver')
             for n in range(16):
                 shop.box((sign*(4.91+n*.245),y-2.377,z+.49),(.231,.065,.934),'TileLight' if n%4==2 else 'Tile')
@@ -277,6 +283,56 @@ def p7detail(ymin,ymax,w,top,f):
     for x in (-6.64,-3.25,3.25,6.64):
         for j in range(8):
             wall.box((x,ymin+.749,.114+j*.096),(.654,.027,.087),'Granite' if j%3 else 'Aluminium')
+    complete_booth(ymin,irons,shop)
     irons.finish(.003);wall.finish(.007);roof.finish();gear.finish();seat.finish();shop.finish(.006);signs.finish(.012)
     physical_texture('Calcite','plastered_wall_02',2.68)
     physical_texture('Terrazzo','concrete_floor_01',3.26)
+def complete_booth(ymin,s,m):
+    typ=cjk()
+    for side in (1,-1):
+        x=side*6.73;y=-29.45
+        m.box((x,y+.125,2.746),(4.03,.414,.951),'Tile')
+        m.box((x,y-.112,2.688),(4.079,.097,.47),'DarkJade')
+        for z in [2.459,2.927]:s.box((x,y-.169,z),(4.065,.037,.042),'Brass')
+        text3('FerryTickets','TICKETS' if side>0 else 'INFORMATION',(x+.324,y-.169,2.694),.27,'Pearl')
+        if typ:text3('Sales','售票處' if side>0 else '詢問處',(x-.992,y-.169,2.699),.312,'Pearl',font=typ)
+        for j in range(13):
+            for n in range(6):
+                m.box((x-1.803+j*.30,y-.002,.163+n*.147),(.294,.048,.142),['TileLight','DarkJade','Tile','Tile','Tile','Tile'][(j*19+n*j*3+n)%6])
+        for t in [-1.95,-1.82,-.67,.67,1.82,1.95]:
+            s.box((x+t,y,1.712),(.064,.11,1.394),'Steel')
+        for z in [1.08,2.105,2.282]:s.box((x,y, z),(4.006,.11,.054),'Steel')
+        for dx in [-1.26,0,1.26]:
+            m.box((x+dx,y+.016,1.658),(1.121,.027,.877),'Clear')
+            m.box((x+dx,y+.116,2.177),(1.121,.022,.11),'Panel')
+            s.box((x+dx,y-.045,1.22),(1.181,.05,.053),'Silver')
+            s.box((x+dx,y-.113,1.076),(.48,.335,.013),'Chrome')
+            s.box((x+dx,y+.786,1.281),(.44,.076,.325),'Graphite')
+            s.box((x+dx,y+.68,1.101),(.06,.063,.211),'Steel')
+            s.box((x+dx,y+.548,1.057),(.286,.242,.042),'Seal')
+            s.box((x+dx-.369,y-.053,1.183),(.13,.103,.182),'Panel')
+            s.box((x+dx-.369,y-.109,1.196),(.101,.008,.07),'Signal')
+            s.box((x+dx+.341,y+1.52,.778),(.427,.089,.571),'Fabric')
+            s.box((x+dx+.341,y+1.36,.637),(.427,.514,.09),'Fabric')
+            s.cyl(x+dx+.341,y+1.36,.36,.048,.55,'Chrome')
+            s.tube((x+dx,y-.044,1.55),(x+dx,y+.03,1.55),.098,'Steel',20)
+            for j in range(4):s.box((x+dx,y-.051,1.507+j*.028),(.121,.014,.01),'Graphite')
+        for n in range(4):
+            s.box((x-1.56+n*1.059,y-.166,2.351),(.944,.081,.037),'LED')
+        clock(m,x,y+4.259,2.033,.38)
+        for xx in [-1.276,1.276]:
+            s.box((x+xx,y+4.217,1.691),(1.114,.062,1.207),'Navy')
+            for i in range(3):
+                s.box((x+xx-.314+i*.312,y+4.174,1.72),(.286,.027,.87),'Paper')
+        for n in range(12):s.box((x+2.03*side,y+.37+n*.35,1.623),(.031,.027,2.963),'PortGreen')
+        railing(s,(side*5.44,-32.47),(side*5.44,-30.25),.1,.93,'Steel',1.13)
+        railing(s,(side*7.37,-32.47),(side*7.37,-30.25),.1,.93,'Steel',1.13)
+        # suspended lamps and electrical conduit
+        for x1 in (9.117,11.511):
+            xx=x1*side
+            for z in [2.991,3.071]:s.tube((xx,-32.37,z),(xx,36,z),.027,'Silver',10)
+            for j in range(14):
+                yy=-31+j*4.8
+                for a in (-.63,.63):s.cyl(xx,yy+a,2.999,.021,.393,'Steel',8)
+                s.box((xx,yy,2.867),(.288,1.761,.089),'Calcite')
+                for a in [-.081,.081]:s.tube((xx+a,yy-.81,2.801),(xx+a,yy+.81,2.801),.032,'LED',10)

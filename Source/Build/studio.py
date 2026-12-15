@@ -185,6 +185,8 @@ def export(cat,id,title,comments='',fbx=True,rig=False,animated=False,extras=Non
             n=bpy.data.meshes.new_from_object(obj.evaluated_get(dg),depsgraph=dg,preserve_all_data_layers=True)
             obj.modifiers.clear();obj.data=n
         if obj.type=='MESH':
+            if any(len(p.vertices)>4 for p in obj.data.polygons) and any(k.name in ('M_Calcite','M_Terrazzo','M_Oak','M_Asphalt','M_Walnut') for k in obj.data.materials):
+                tmp=bmesh.new();tmp.from_mesh(obj.data);bmesh.ops.triangulate(tmp,faces=[p for p in tmp.faces if len(p.verts)>4],ngon_method='EAR_CLIP');tmp.to_mesh(obj.data);tmp.free();obj.data.update()
             for p in obj.data.vertices:
                 if not all(math.isfinite(q) for q in p.co):raise ValueError(obj.name+' invalid position')
         obj.select_set(True)
@@ -196,7 +198,7 @@ def export(cat,id,title,comments='',fbx=True,rig=False,animated=False,extras=Non
     parent=OUT/'GLB'/cat;parent.mkdir(parents=True,exist_ok=True)
     print('Write',id,info['dimensions_m'],len(objs),'objects',flush=True)
     glb=parent/(id+'.glb')
-    bpy.ops.export_scene.gltf(filepath=str(glb.resolve()),export_format='GLB',use_selection=True,export_extras=True,export_yup=True,export_animations=animated,export_apply=False,export_skins=True,export_cameras=False,export_lights=False,export_materials='EXPORT',export_texcoords=True,export_normals=True,export_image_format='AUTO',export_copyright='HK Island Assets | '+source)
+    bpy.ops.export_scene.gltf(filepath=str(glb.resolve()),export_format='GLB',use_selection=True,export_extras=True,export_yup=True,export_animations=animated,export_apply=False,export_skins=True,export_cameras=False,export_lights=False,export_materials='EXPORT',export_texcoords=True,export_tangents=True,export_normals=True,export_image_format='AUTO',export_copyright='HK Island Assets | '+source)
     if fbx:
         parent=OUT/'FBX'/cat;parent.mkdir(parents=True,exist_ok=True)
         target=parent/(id+'.fbx')
@@ -223,16 +225,40 @@ def render(id,eye,focus,lens=48,size=1060,ratio=1.72,floor_z=-.008,env='cool',sa
     nodes=world.node_tree.nodes;links=world.node_tree.links;bg=nodes['Background']
     sky=nodes.new('ShaderNodeTexSky');sky.sky_type='NISHITA';sky.sun_elevation=radians(33);sky.sun_rotation=radians(223);sky.sun_disc=False;sky.altitude=7;sky.air_density=1.1;sky.dust_density=1.9
     links.new(sky.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.37
-    sun=light('Sun','SUN',(-6,-5,8),5.1,(1,.865,.68))
+    outdoors=env in ['motor','day','build','glass']
+    if outdoors:
+        import subprocess
+        hd='modern_buildings_2' if env in ['day','motor','build'] else 'canary_wharf'
+        local='/tmp/'+hd+'.hdr'
+        if not os.path.exists(local):
+            subprocess.run(['curl','-LfSs','--max-time','25','--retry','1','-o',local,'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/'+hd+'_2k.hdr'])
+        if os.path.exists(local):
+            e=nodes.new('ShaderNodeTexEnvironment');e.image=bpy.data.images.load(local,check_existing=True)
+            coords=nodes.new('ShaderNodeTexCoord');rot=nodes.new('ShaderNodeMapping')
+            rot.inputs['Rotation'].default_value=(0,0,1.254)
+            links.new(coords.outputs['Generated'],rot.inputs[0]);links.new(rot.outputs[0],e.inputs[0])
+            path=nodes.new('ShaderNodeLightPath');mix=nodes.new('ShaderNodeMixRGB')
+            mix.inputs[2].default_value=(.46,.625,.753,1)
+            links.new(path.outputs['Is Camera Ray'],mix.inputs[0]);links.new(e.outputs[0],mix.inputs[1]);links.new(mix.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.72
+        scene.view_settings.view_transform='AgX'
+        try:scene.view_settings.look='AgX - High Contrast'
+        except:pass
+    sun=light('Sun','SUN',(-6.3,-5,5.73),3.05 if outdoors else 4.6,(1,.868,.68))
     lo,hi=bound();scale=max(hi-lo);cen=V(focus)
     if back:
         b=Mesh('Stage')
-        b.box((0,0,floor_z-.08),(scale*16,scale*16,.16),'Backdrop')
+        b.box((0,0,floor_z-.08),(scale*16,scale*16,.16),'Asphalt' if env=='motor' else ('Terrazzo' if env=='day' else 'Backdrop'))
+        if env=='motor':physical_texture('Asphalt','asphalt_02',3.36)
+        if env=='day':physical_texture('Terrazzo','concrete_floor_01',3.12)
         b.finish(0,uv=False)
-    if scale<35:
+    if scale<35 and not outdoors:
         light('Softbox','AREA',cen+V((.4,-.5,.75))*scale,scale*scale*24,(1,.915,.82),cen,scale*.9)
         light('Blue rim','AREA',cen+V((-.7,.7,.5))*scale,scale*scale*32,(.7,.89,1),cen,scale*.8)
-    scene.view_settings.exposure=-.04
+    if env=='arcade':
+        for y in (-32.4,-29.2,-26,-21,-17,-11,-6):
+            light('Warm_tube','AREA',(9.17,y,3.02),92,(1,.915,.82),(8,y,0),2.67)
+        light('Counterlight','AREA',(7,-28,2.33),38,(1,.82,.59),(7,-31,1.2),1.65)
+    scene.view_settings.exposure=.33 if env=='arcade' else (-.56 if outdoors else -.04)
     folder=OUT/'Previews';folder.mkdir(exist_ok=True);scene.render.filepath=str((folder/(id+'.png')).resolve())
     print('Studio proof',id,flush=True)
     bpy.ops.render.render(write_still=True)
@@ -260,4 +286,3 @@ def physical_texture(key,asset,scale=2.4,kinds=('diff','nor_gl')):
             tex.image.colorspace_settings.name='Non-Color'
             nor=nodes.new('ShaderNodeNormalMap');nor.inputs['Strength'].default_value=.48
             links.new(tex.outputs['Color'],nor.inputs['Color']);links.new(nor.outputs[0],p.inputs['Normal'])
-
