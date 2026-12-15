@@ -746,16 +746,11 @@ jobs:
         run: WIDTH=1920 SPP=12 xvfb-run -a python -u cloud/plates.py ${{ matrix.cut.frames }}
       - name: Check the camera contact sheet
         if: always()
-        run: python cloud/proof.py $(ls site/previews/ | grep -E '\.jpg sed 's/.jpg$//')
+        run: python cloud/proof.py $(ls site/previews/bk*.jpg | xargs -n1 basename | sed 's/.jpg$//')
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: plate-${{ matrix.cut.id }}
           path: Central/site/previews
           retention-days: 20
-          if-no-files-found: error | sed 's/.jpg$//')
-      - uses: actions/upload-artifact@v4
-        with:
-          name: look-${{ matrix.cut.id }}
-          path: Central/site/previews
-          retention-days: 12
           if-no-files-found: error
