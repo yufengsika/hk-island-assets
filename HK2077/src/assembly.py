@@ -2,7 +2,7 @@
 import sys, json, numpy as np
 from pathlib import Path
 import geom as geo
-import district,west,island,harbour,icc,survey,lobbies,square_edge,square,fabric
+import district,west,island,harbour,icc,survey,lobbies,square_edge,square,fabric,restore,waterfront
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -23,9 +23,12 @@ def stage(scene,name,fn):
 def create():
     obj=geo.Scene()
     g=district.read_map()
+    district.setup(obj)
+    stage(obj,'Central east and BOC',lambda s:restore.retrofit(s,g))
     stage(obj,'Foundation',lambda s:district.run_context(s,g))
     stage(obj,'Kowloon and island facades',lambda s:fabric.build(s,g))
     stage(obj,'Statue Square B5',square.build)
+    stage(obj,'West Kowloon promenade',lambda s:waterfront.build(s,g))
     stage(obj,'ICC',icc.build)
     stage(obj,'WK',west.build)
     stage(obj,'HK',island.build)

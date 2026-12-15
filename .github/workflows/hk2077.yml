@@ -36,6 +36,8 @@ jobs:
         run: |
           ls -lh Central/city/geo
           ls Central/city/src
+          ls -lh Central/atlas/ || true
+          ls Central/city/qa/ || true
           df -h .
       - name: Prepare the pinned modelling environment
         run: |
