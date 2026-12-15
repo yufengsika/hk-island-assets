@@ -77,7 +77,10 @@ def stationslope(x,y):
 def base(s,d):
     for zone,part in d['plates']:
         s.group('MAP.00.Terrain.'+zone)
-        s.mesh(flatten(part),part[1],{'ridge':'city_slope','island':'city_plaza','kowloon':'city_land','islet':'city_quay'}[zone])
+        pts=flatten(part)
+        mat={'ridge':'city_slope','island':'city_plaza','kowloon':'city_land','islet':'city_quay'}[zone]
+        if zone=='ridge' and sum(p[2] for p in pts)<28*len(pts):mat='city_land'
+        s.mesh(pts,part[1],mat)
     s.group('MAP.00.Seawalls')
     for chain in d['edges']:
         for a,b in zip(chain,chain[1:]):
@@ -129,7 +132,7 @@ def base(s,d):
                 gap+=6.0
             gap-=length
 
-def infill(s,row,registry):
+def infill(s,row,registry,plan):
     k,typ,uid,name,b,h,x,y,parts,grade=row
     district='WestKowloon' if y>900 and x<670 else 'Kowloon' if y>900 else 'SheungWan' if x<-450 else 'Central' if x<360 else 'Admiralty'
     tile=f'{int((x+2400)//240):02d}_{int((y+1360)//240):02d}'
@@ -147,7 +150,9 @@ def infill(s,row,registry):
     roof=['city_roof','city_roofs','city_warmroof'][n%3]
     # Preserve absolute roof and plinth data; add an infill foundation only below it.
     registry.append((uid,group,round(b,2),round(h,2)))
-    for part in parts:
+    max_h=h
+    for jpart,part in enumerate(parts):
+        h=plan.get((uid,jpart),max_h)
         ring=part[0][0]
         if h<grade+.08:continue
         if b>grade+.52:volume(s,part,grade-.3,b,'city_plinth')
@@ -155,7 +160,7 @@ def infill(s,row,registry):
             volume(s,part,b,h,body,roof)
         else:
             volume(s,part,b if b>grade+.52 else min(grade-.26,b),h,body,roof)
-        if not high or typ=='Po':continue
+        if (uid,jpart) in plan or not high or typ=='Po':continue
         rim(s,ring,h-.94,h-.08,'city_roofs',.15)
         if len(ring)>90:continue
         if landmark:
@@ -172,6 +177,8 @@ def infill(s,row,registry):
         elif n%2==0:
             rim(s,ring,h-3,h-2.3,'city_pinstripe',.1)
 def run_context(s,g):
+    import fabric
+    plan=fabric.plan(g)
     registry=[]
     setup(s)
     base(s,g)
@@ -187,7 +194,7 @@ def run_context(s,g):
                         z=18.48+i*5.18
                         px,py=point(a,b,ll/2,.06)
                         s.box((px,py,z),(ll,.15,3.34),'city_teal',yaw=atan2(uy,ux))
-        if not row[0] and row[2][:10] not in g.get('measured',[]):infill(s,row,registry)
+        if not row[0] and row[2][:10] not in g.get('measured',[]):infill(s,row,registry,plan)
     s.registry=registry
     return {row[0]:row for row in g['sites'] if row[0]}
 

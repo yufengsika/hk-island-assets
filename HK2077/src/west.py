@@ -18,10 +18,36 @@ WK = {
     'glassC': ('#1d343f', .6, .19),
     'glassD': ('#35565c', .52, .24),
     'spand':  ('#141e28', .54, .41),
-    'warm':   ('#a1835d', .22, .32, .38),
-    'warm2':  ('#e8bd83', .19, .30, .69),
-    'warm3':  ('#c2c2ae', .27, .28, .31),
-    'hotel':  ('#816d57', .31, .26),
+    # Neutral daylight values, using transmission colour rather than backlighting entire windows.
+    'warm':   ('#685844', .26, .4, .013),
+    'warm2':  ('#a78961', .24, .34, .037),
+    'warm3':  ('#858378', .31, .32, .015),
+    'hotel':  ('#655444', .22, .34, .009),
+    'bay':    ('#263e49', .42, .35),
+    'lagoon': ('#305c69', .34, .33),
+    'titan':  ('#788693', .55, .36),
+    'pale':   ('#839696', .47, .34),
+    'sky':    ('#49667e', .51, .33),
+    'haze':   ('#366376', .41, .3),
+    'coal':   ('#30434d', .4, .34),
+    'slate':  ('#404e5a', .44, .34),
+    'blindA': ('#53616a', .33, .36),
+    'blindB': ('#515856', .37, .41),
+    'blindC': ('#474d51', .25, .38),
+    'blindD': ('#655b51', .23, .4),
+    'baylit': ('#a6865d', .28, .31, .019),
+    'bronze': ('#906142', .58, .37),
+    'moss':   ('#3c583c', .04, .79),
+    'grass':  ('#738543', .05, .77),
+    'pine':   ('#223e31', .02, .81),
+    'brick':  ('#886552', .09, .63),
+    'sand':   ('#ad9d83', .11, .62),
+    'joint':  ('#485154', .12, .71),
+    'clay':   ('#c36639', .11, .64),
+    'umber':  ('#715440', .22, .58),
+    'plum':   ('#753243', .25, .41),
+    'jade2':  ('#42615a', .21, .41),
+    'low':    ('#dfb77a', .09, .36, .14),
     'apron':  ('#5c6266', .09, .74),
     'tiles':  ('#86796d', .17, .52),
     'graph':  ('#1c272d', .22, .46),
@@ -66,6 +92,8 @@ def letter(s,origin,u,v,paths,width,mat):
 def build(s):
     for name,(col,met,rough,*emit) in WK.items():
         s.mat('wk_'+name,col,metal=met,rough=rough,emit=(emit or [0.])[0])
+    s.mat('wk_shop','#b5cdcd',metal=.075,rough=.24,alpha=.245)
+    s.mat('wk_lite','#538294',metal=.21,rough=.21,alpha=.42)
     pillars(s)
     suspended(s)
     skyline_rail(s)
@@ -73,6 +101,8 @@ def build(s):
     austin(s)
     station_parts(s)
     apron_parts(s)
+    arcade(s)
+    air_lounge(s)
     s.camera('01.WK09_Exchange',(732,2251,352),(465,2340,370),lens=20.8)
     s.camera('01.WK09_South',(1360,1340,550),(370,2340,469),lens=21)
     s.camera('01.WK09_Freight',(444,2038,256),(348,2218,337),lens=27)
@@ -87,8 +117,27 @@ def tower(s,name,x,y,w,d,z0,z1,typ,finish='A',bulk=False):
     """Stepped blade with ventilating belt floors, corner exoskeleton and roof fins."""
     B=s.box
     h=z1-z0
-    edge=['wk_anod','wk_pearl','wk_frame','wk_rivet'][typ%4]
-    glass='wk_glass'+finish
+    key=name.rsplit('.',1)[-1]
+    # Individual envelopes retain their measured plinth centres and footprints.
+    profile={
+        'NorthSpine':   ('wk_titan','wk_glassA',[0,.24,.51,.735,.874],.062,.052),
+        'AirGateway':   ('wk_rivet','wk_lagoon',[0,.18,.48,.65,.86,.94],.037,.041),
+        'EastVault':    ('wk_bronze','wk_sky',[0,.31,.53,.695,.875],.054,.061),
+        'StationBlade': ('wk_titan','wk_glassC',[0,.3,.56,.74,.916],.078,.065),
+        'SouthKeel':    ('wk_anod','wk_coal',[0,.35,.68,.91],.051,.058),
+        'Bauhinia':     ('wk_frame','wk_glassC',[0,.46,.79,.91],.065,.03),
+        'Annex':        ('wk_bronze','wk_bay',[0,.66,.90],.068,.041),
+        'Exchange':     ('wk_pale','wk_haze',[0,.48,.84],.144,.091),
+        'Hotel':        ('wk_titan','wk_lagoon',[0,.7,.94],.09,.08),
+        'Court':        ('wk_sand','wk_glassD',[0,.33,.59,.88],.091,.063),
+        'Civic':        ('wk_titan','wk_glassA',[0,.47,.83],.04,.06),
+        'Bell':         ('wk_slate','wk_sky',[0,.63,.89],.17,.06),
+        'Harbour':      ('wk_titan','wk_glassC',[0,.48,.86],.175,.094),
+        'Gallery':      ('wk_anod','wk_lagoon',[0,.45,.76,.86],.108,.076),
+        'Seven':        ('wk_cable','wk_sky',[0,.68,.9],.064,.115),
+        'Finance':      ('wk_frame','wk_coal',[0,.29,.655,.82],.064,.086),
+    }
+    edge,glass,cuts,sxstep,systep=profile[key]
     s.group(name+'.Core')
     def belt(xp,yp,wp,dp,z,zp,c,mat):
         s.slab(octo(xp,yp,wp,dp,c),z,zp,mat)
@@ -99,13 +148,13 @@ def tower(s,name,x,y,w,d,z0,z1,typ,finish='A',bulk=False):
     for i in range(10 if bulk else 6):
         sx=x+(i/(9 if bulk else 5)-.5)*.7*w
         B((sx,y-d/2-.2,(bottom+z0)/2),(w*.032,1,bottom-z0),edge)
-    cuts=[.0,.275,.53,.77,.935] if bulk else [0.,.55,.922]
+    # Storey heights vary between the core and office wings.
     faceheight=4.35 if bulk else 4.05
     # Curtain-wall lite strips are independent vertical faces, ordered CCW.
     for j,(f,g) in enumerate(zip(cuts,cuts[1:])):
         a=bottom if j==0 else z0+h*f
         b=z0+h*g
-        wp=w*(1-j*(.054 if typ%2 else .078)); dp=d*(1-.065*j)
+        wp=w*(1-j*sxstep); dp=d*(1-j*systep)
         xp=x+j*w*(.021 if typ in (0,3) else -.021)
         yp=y+j*d*(.017 if typ%2 else -.018)
         c=min(wp,dp)*[.11,.18,.07,.15][typ%4]
@@ -127,24 +176,41 @@ def tower(s,name,x,y,w,d,z0,z1,typ,finish='A',bulk=False):
                 return (A[0]+(E[0]-A[0])*t+nx*offset,A[1]+(E[1]-A[1])*t+ny*offset,z)
             def panel(t1,t2,z,zt,offset,col):
                 s.face([P(t1,z,offset),P(t2,z,offset),P(t2,zt,offset),P(t1,zt,offset)],col)
+            bars=max(5,round(L/(3.28 if bulk else 2.71)))
+            deep=key in ('Gallery','Bauhinia','Finance','Annex','Bell')
             for i in range(1,n):
                 z=a+i*dz
-                panel(0.,1.,z-.3,z+.56,.11,'wk_spand' if i%6 else edge)
-                # Five-bay tenancy clusters with naturally correlated office lights.
-                code=(i*19+(i//3)*7+k*9+typ*3+j*4+int(x))%29
-                t2=0
-                if code%6!=0:
-                    t=(code%7)/10
-                    t2=min(.984,t+[.13,.18,.30,.25][(i+k)%4])
-                    panel(t+.012,t2,z+.62,z+dz-.41,.078,['wk_warm','wk_warm3','wk_hotel','wk_warm2','wk_hotel'][code%5])
-                if i%4==0 and bulk and t2 < .82:
-                    panel(.842,.969,z+.68,z+dz-.46,.08,'wk_warm')
-            bars=max(4,round(L/(3.55 if bulk else 3.1)))
+                panel(0.,1.,z-.29,z+.49,.115,'wk_spand' if i%8 else 'wk_coal')
+                # Tenant groups repeat across two or three floors. A narrow warm
+                # ceiling is visible through a tinted lite, never a glowing rectangle.
+                run=(i//3+int(x*.17)+2*j+k)%19
+                if run not in (2,6,13,15):
+                    code=(i//2+int(x)+3*j+9*k)%17
+                    start=(run*7+i//4)%max(2,bars-3)
+                    end=min(bars,start+1+code%max(2,bars//3))
+                    left=(start+.055)/bars
+                    right=(end-.055)/bars
+                    tone=['wk_blindA','wk_blindC','wk_blindB','wk_slate','wk_blindA','wk_blindD','wk_blindB'][code%7]
+                    panel(left,right,z+.53,z+dz-.35,.053,tone)
+                    if run%4==0 or (i%9==4 and run%2):
+                        panel(left,right,z+dz-.74,z+dz-.49,.081,'wk_baylit')
+                    if deep and i%3:
+                        panel(left,right,z+.54,z+1.08,.075,'wk_bay')
+                if deep:
+                    # True overhanging spandrels with exposed underside and recessed shadow face.
+                    s.face([P(0,z+.46,.14),P(1,z+.46,.14),P(1,z+.46,.59),P(0,z+.46,.59)],'wk_frame')
+                    panel(0,1,z+.46,z+.57,.59,edge)
+                if i%11==0 and key in ('EastVault','AirGateway','Gallery','Harbour'):
+                    s.beam(P(0,z+.53,.52),P(1,z+.53,.52),1.42,.51,edge)
             for i in range(1,bars):
-                if i%4 and typ!=1:
-                    panel(i/bars-.125/L,i/bars+.125/L,a+.1,b-.1,.18,edge)
-                else:
-                    s.beam(P(i/bars,a,.43),P(i/bars,b,.43),.63,.75,edge)
+                w0=.064 if i%3 else .112
+                panel(i/bars-w0/L,i/bars+w0/L,a+.1,b-.1,.18,edge)
+                if (i%5==0 or (deep and i%3==1)) and key!='Annex':
+                    s.beam(P(i/bars,a,.47),P(i/bars,b,.47),.51 if bulk else .29,1.27 if bulk else 1.09,edge)
+                if key=='EastVault' and i%5==1:
+                    s.beam(P(i/bars,a,1.09),P(i/bars,b,1.09),1.2,2.31,'wk_titan')
+                if key in ('Civic','StationBlade') and i in (2,bars-2):
+                    s.beam(P(i/bars,a,1.21),P(i/bars,b,1.21),1.33,2.57,'wk_anod')
             for i in (0.,1.):
                 s.beam(P(i,a,.29),P(i,b,.29),1.24,1.38,edge)
         s.group(name+'.Fins')
@@ -170,26 +236,127 @@ def tower(s,name,x,y,w,d,z0,z1,typ,finish='A',bulk=False):
                 B((L,yp+side*.16*dp,(a+b)/2),(3.65,.105*dp,b-a),'wk_frame')
                 for k in (-1,1):
                     B((L+2*side,yp+side*.16*dp+k*.038*dp,(a+b)/2),(.68,.86,b-a),edge)
+        if bulk or key in ('Gallery','Bauhinia','Civic','Finance','Bell'):
+            plant_band(s,name,j,xp,yp,wp,dp,c,a,dz,edge)
+    # Finish above the last occupied band, never changing the surveyed overall height.
+    roof_form(s,name,key,xp,yp,wp,dp,c,b,z1,edge,glass)
+def plant_band(s,name,j,x,y,w,d,c,z,dz,edge):
+    """Inlet blades and an inspection shelf over each building-specific mechanical return."""
+    s.group(name+'.Plant')
+    B=s.box
+    for side in (-1,1):
+        sy=y+side*d/2
+        L=w-2*c
+        for k in range(4):
+            B((x,sy+side*.72,z+dz*(.24+.112*k)),(L,.58,.146),'wk_anod' if k<3 else edge)
+        if j:
+            B((x,sy+side*.91,z+.62),(L+1.12,2.36,.42),'wk_frame')
+            B((x,sy+side*2,z+1.71),(L,.09,.11),'wk_cable')
+            for r in range(5):
+                B((x+L*(r/4-.5),sy+side*2,z+1.12),(.112,.112,1.15),'wk_cable')
+        if j or 'CBD' in name:
+            sx=x+side*w/2
+            for k in (0,1,2):
+                B((sx+side*.79,y,z+dz*(.27+.153*k)),(.73,d-2*c,.19),edge)
+
+def roof_form(s,name,key,x,y,w,d,c,low,top,edge,glass):
+    """Different programmes define each silhouette. All sit on the last occupied plate."""
     s.group(name+'.Crown')
-    # Independent stepped service cap, wind comb and protected maintenance deck.
-    for k in range(3):
-        ww=wp*(.93-k*.15); dd=dp*(.92-k*.13)
-        ox=xp+(k-1)*wp*(.044 if typ%2 else -.044)
-        z=b+(z1-b)*[0,.31,.57][k]; zp=b+(z1-b)*[.31,.57,.81][k]
-        belt(ox,yp,ww,dd,z,zp,.1*ww,'wk_screen' if k!=1 else glass)
-        belt(ox,yp,ww+1,dd+1,zp-.56,zp,.1*ww,edge)
-        for yy in (-1,1):
-            B((ox,yp+yy*(dd/2+.16),z+.53),(ww*.75,.28,.56),'wk_cream' if k==2 else 'wk_cable')
-    for i in range(9):
-        frac=i/8
-        ht=(.61+.39*[frac,1-frac,1-abs(2*frac-1),1 if i<3 else .55][typ%4])*(z1-b)
-        xx=xp+(frac-.5)*wp*.72
-        B((xx,yp+dp*.38,b+ht*.5),(wp*.038,dp*.22,ht),edge)
-        B((xx,yp+dp*.38,b+ht),(wp*.038,dp*.22,.48),'wk_cable')
-    if bulk:
-        for i,fac in enumerate([.88,1,.91]):
-            s.rod((xp+(i-1)*4,yp,b),(xp+(i-1)*4,yp,b+(z1-b)*fac),.39,'silver',8)
-            s.ball((xp+(i-1)*4,yp,b+(z1-b)*fac),(.42,.42,.51),'wk_tail',n=6)
+    B=s.box
+    h=top-low
+    def plate(a,b,u,v,width,depth,m,f=.115):
+        s.slab(octo(x+w*u,y+d*v,w*width,d*depth,min(w*width,d*depth)*f),low+h*a,low+h*b,m)
+    def marker(a,b,p):
+        z=low+h*p
+        s.rod((x+w*a,y+d*b,z-1.14),(x+w*a,y+d*b,z-.31),.12,'wk_anod',n=6)
+        s.ball((x+w*a,y+d*b,z-.19),(.19,.19,.19),'wk_tail',n=6)
+    if key in ('NorthSpine','StationBlade','Finance'):
+        # Swept crown. A faceted steel diagrid meets a sharply raked glazed return.
+        t=1 if key=='NorthSpine' else -1
+        a=octo(x,y,w*.997,d*.997,c*.98)
+        b=octo(x+w*t*.113,y+d*.025,w*.724,d*.81,c*.7)
+        bottom=level(a,low)
+        def head(q):
+            return (q[0],q[1],low+h*(.71+.28*t*(q[0]-(x+w*t*.113))/(w*.362)))
+        roof=[head(q) for q in b]
+        s.loft([bottom,roof],glass)
+        for i in range(8):
+            k=(i+1)%8
+            p,q=bottom[i],bottom[k]
+            r,v=roof[i],roof[k]
+            n=10 if i%2==0 else 3
+            s.beam(r,v,1.76,1.31,edge)
+            for m in range(n):
+                a=interp(p,q,m/n); b=interp(r,v,m/n)
+                s.beam(a,b,.73 if m%4 else 1.79,.89 if m%4 else 1.89,edge)
+            for j in range(1,10):
+                s.beam(interp(p,r,j/10),interp(q,v,j/10),.42,.45,'wk_spand')
+            if i%2==0:
+                s.beam(p,v,2.47,2.38,'wk_frame')
+                s.beam(q,r,2.23,2.12,'wk_frame')
+        # One high external service blade carries the roof access mast.
+        width=w*.081
+        B((x+t*w*.438,y,low+.461*h),(width,d*.201,h*.922),'wk_anod')
+        B((x+t*w*.475,y-d*.096,low+.465*h),(width*.15,d*.037,h*.93),'wk_cable')
+        marker(.444*t,0,.924)
+    elif key=='EastVault':
+        # Split upper core and a sky lobby spanning the air gap. The lower 
+        # bar sits off-centre and is visible from both sides of the harbour.
+        plate(0,.175,0,0,.968,.975,'wk_bay')
+        for k in (-1,1):
+            topfrac=.96 if k==1 else .747
+            plate(.17,topfrac,.276*k,.021,.364,.852,'wk_sky')
+            plate(topfrac-.024,topfrac,.276*k,.021,.38,.87,'wk_anod')
+            for j in range(1,10):
+                a=.178+(topfrac-.18)*j/10
+                plate(a,a+.009,.276*k,.021,.378,.861,'wk_coal' if j%4 else 'wk_rivet')
+            for j in (-1,1):
+                xx=x+.276*w*k
+                for i in (-1,1):
+                    B((xx+w*.135*i,y+d*.422*j,low+h*(.17+topfrac)/2),(2.58,2.12,(topfrac-.17)*h),'wk_frame')
+            plate(topfrac,topfrac+.033,.265*k,.026,.273,.64,'wk_titan')
+            marker(.263*k,.026,topfrac+.039)
+        plate(.603,.692,0,.154,.914,.39,'wk_frame')
+        plate(.616,.678,0,.154,.921,.4,'wk_haze')
+        for k in (-1,1):
+            s.beam((x-w*.095*k,y-d*.035,low+.167*h),(x+w*.095*k,y-d*.035,low+.604*h),1.39,1.5,'wk_bronze')
+    elif key in ('AirGateway','Gallery','Court','Seven'):
+        # Glazed cantilevers, independent support webs and a detached oval lookout.
+        plate(0,.56,-.075,.061,.68,.64,'wk_frame')
+        plate(.18,.23,0,0,1.08,1.04,edge,.185)
+        plate(.24,.58,0,.015,.966,.911,'wk_haze',.195)
+        plate(.58,.625,0,.015,1.109,1.028,'wk_pale',.195)
+        for k in (-1,1):
+            for j in range(7):
+                px=x+w*(j-3)*.088
+                B((px,y+d*(.015+.456*k),low+.41*h),(.36,.57,.35*h),'wk_anod')
+                s.beam((px,y+d*.284*k,low),(px,y+d*.438*k,low+h*.201),.78,.81,'wk_frame')
+        s.slab(ellipse(x-.14*w,y,.219*w,.28*d,20),low+h*.624,low+h*.845,'wk_sky')
+        s.slab(ellipse(x-.14*w,y,.265*w,.311*d,20),low+h*.845,low+h*.881,'wk_anod')
+        plate(.625,.991,.255,.124,.165,.444,'wk_frame')
+        marker(.251,.118,1.)
+    elif key in ('Bauhinia','Civic','Harbour'):
+        # An open roof garden, with maintenance cores offset from one another.
+        for i in range(3):
+            p=.302*i
+            plate(p,p+.28,.071*i,.065*i,1.-i*.221,.976-i*.238,glass)
+            plate(p+.272,p+.302,.071*i,.065*i,1.063-i*.221,1.05-i*.238,edge)
+            for u in range(3):
+                B((x+w*(i*.071-.174+u*.17),y+d*(.065*i-.467+.119*i),low+h*(p+.307)),(.14*w,1.89,.77),'wk_moss')
+        plate(.904,.998,.158,.163,.392,.31,'wk_frame')
+    else:
+        plate(0,.77,0,0,.917,.941,'wk_coal')
+        for i in range(7):
+            plate(i*.104,i*.104+.023,0,0,.951,.967,'wk_anod')
+        plate(.769,.84,0,0,1.067,1.063,edge)
+        plate(.84,.99,-.14,.14,.5,.557,'wk_frame')
+    if key in ('Gallery','Exchange','Civic','Bell'):
+        s.group(name+'.RoofPlant')
+        for i in range(3):
+            xx=x+w*(.172+.098*i); yy=y-.236*d
+            base=.625 if key=='Gallery' else .604 if key=='Civic' else .84
+            B((xx,yy,low+h*(base+.027)),(w*.095,d*.19,h*.055),'wk_anod')
+            s.rod((xx,yy,low+h*(base+.053)),(xx,yy,low+h*(base+.09)),min(w*.038,d*.053),'wk_frame',n=10)
 
 def pillars(s):
     for name,x,y,w,d,h,t,f in [
@@ -257,14 +424,30 @@ def shops(s,tag,x0,x1,y,z0,count,nstories=2,depth=22):
             B((X,y,z+3.1),(.62,.89,6.22),'wk_rivet')
             if i==count: continue
             mat=['wk_warm','wk_hotel','wk_warm3','wk_warm2','wk_warm'][i%5]
-            B((X+bay/2,y+2.3,z+3.1),(bay-.69,.24,5.3),mat)
-            B((X+bay/2,y+.32,z+3.24),(bay-.64,.2,5.21),'clear')
+            B((X+bay/2,y+min(depth-1.56,5.94),z+3.1),(bay-.69,.24,5.3),mat)
+            B((X+bay/2,y+.32,z+3.24),(bay-.64,.083,5.21),'wk_shop')
+            B((X+.21,y+2.83,z+3.1),(.36,5.57,5.32),'wk_umber')
+            B((X+bay/2,y+2.66,z+4.73),(.78*bay,.176,.087),'wk_low')
+            B((X+bay/2,y+2.71,z+1.12),(bay*.66,.91,1.14),'wk_blindC')
+            B((X+bay/2,y+2.71,z+1.74),(bay*.69,1.07,.096),'wk_sand')
+            for m in range(3):
+                B((X+bay*(.244+.229*m),y+2.81,z+2.04),(.17*bay,.58,.51),['wk_titan','wk_bronze','wk_ox'][(i+m)%3])
+            for k in (0,1):
+                B((X+bay*(.387+.226*k),y+.201,z+2.32),(.098,.164,3.54),'wk_frame')
+                B((X+bay*(.482+.036*k),y+.09,z+1.91),(.053,.097,.74),'wk_cable')
             B((X+bay/2,y-.08,z+5.44),(bay-.43,1.3,1.23),['wk_ox','wk_rubine','wk_spand'][i%3])
-            B((X+bay/2,y-.8,z+5.45),(bay*.42,.13,.34),['wk_cream','wk_neon','wk_cream'][i%3])
+            for letter_i in range(3+i%3):
+                B((X+bay*.5+(letter_i-(2+i%3)/2)*.72,y-.8,z+5.45),(.44,.13,.326),'wk_low' if levelno else 'wk_warm2')
             for j in (1,2):
                 B((X+bay*j/3.,y+.17,z+2.69),(.14,.21,4.29),'wk_frame')
-        B((mx,y+depth/2-1.5,z+6.115),(w+3,depth+5,.27),'wk_baffle')
-        B((mx,y-4.01,z+6.05),(w+3,.15,.14),'wk_neon')
+        for xi in (x0,x1):
+            B((xi,y+depth/2,z+3.13),(.12,depth,5.89),'wk_lite')
+            B((xi,y+depth*.41,z+5.61),(.81,depth*.852,1.11),'wk_bronze')
+            B((xi,y+depth*.57,z+.91),(.48,depth*.854,.68),'wk_slate')
+            for k in range(1,5):
+                B((xi,y+depth*k/5,z+3.13),(.48,.173,5.86),'wk_titan')
+        B((mx,y+depth/2-1.5,z+6.115),(w+3,depth+5,.27),'wk_anod')
+        B((mx,y-4.01,z+6.05),(w+3,.15,.14),'wk_low')
         if levelno==nstories-1:
             for i in range(count):
                 X=x0+bay*i
@@ -315,11 +498,11 @@ def suspended(s):
     s.group('WK.01.Stays.Pier09')
     for i in range(13):
         anchor(s,(128+i*28,2153.5,329),(431.5+i*2.75,2362.7,650-7.6*i),1.21)
-        B((431.5+i*2.75,2365,650-7.6*i),(5.3,9.4,6.8),'wk_frame')
+        B((431.5+i*2.75,2366,650-7.6*i),(5.3,12.4,6.8),'wk_frame')
     s.group('WK.01.Stays.East')
     for i in range(10):
         anchor(s,(632+i*26,2459.3,328.1),(511.5,2596+6.5*i,786-i*12.2),1.26)
-        B((502,2596+6.5*i,786-i*12.2),(21.8,6.7,8.2),'wk_frame')
+        B((499,2596+6.5*i,786-i*12.2),(27.8,6.7,8.2),'wk_frame')
     s.group('WK.01.Stays.Terminal')
     for i in range(7):
         anchor(s,(629+i*35,2263,328.1),(884,2387+7.5*i,637-i*22),1.02)
@@ -337,28 +520,29 @@ def suspended(s):
         ('Seven',760,2381,49,59,327.5,421,0,'B'),
         ('Finance',824,2374,42,83,327.5,564,2,'C')]:
         tower(s,'WK.01.CBD.'+n,x,y,w,d,z,h,t,f)
-    # A luminous, asymmetric five-petal screen on the east face of the tallest retail blade.
+    # The original east wall was hidden by the Annex. The display now faces
+    # the railway from the shared storefront, on brackets behind its own fascia.
     s.group('WK.01.CBD.Bauhinia_LED')
-    B((563.55,2244,432),(1.95,57.2,104),'wk_frame')
-    for z in (384,408,432,456,480):
-        for y in (2223,2265):
-            B((558,y,z),(11.8,1.7,1.43),'wk_anod')
-    B((564.62,2244,432),(.31,55.2,101),'wk_screen')
+    B((592.64,2254,393),(1.29,46.1,62.9),'wk_anod')
+    for z in (364,384,404,423):
+        for y in (2235,2273):
+            B((590,y,z),(5.69,1.7,1.36),'wk_frame')
+    B((593.35,2254,393),(.21,44.8,61.28),'wk_screen')
     for i in range(5):
-        angle=TAU*i/5+.1
-        for k in range(5):
-            # Narrow petals grow from a single root and fold to an offset tip.
-            def vertex(q,side):
-                u=2+q*22
-                v=2.8*q*q+side*sin(q*pi)*6.35
-                return (564.84,2244+cos(angle)*u-sin(angle)*v,435+1.29*(sin(angle)*u+cos(angle)*v))
-            a,b=(k+.05)/5,(k+.95)/5
-            s.face([vertex(a,-1),vertex(b,-1),vertex(b,1),vertex(a,1)],'wk_tail' if k<4 else 'wk_koi')
-        s.beam((565,2244,435),(565,2244+cos(angle)*11,435+sin(angle)*14),.42,.42,'wk_neon')
-    for y in (2216,2272):
-        B((565,y,432),(.35,.45,99),'wk_tail')
+        angle=TAU*i/5+.24
+        def vertex(q,side):
+            u=1.31+q*18.44
+            v=5.3*q*q+side*sin(q*pi)*5.18
+            return (593.61,2254+cos(angle)*u-sin(angle)*v,394+1.17*(sin(angle)*u+cos(angle)*v))
+        for k in range(14):
+            a,b=(k+.067)/14,(k+.94)/14
+            for f,g,col in [(-1,-.03,'wk_rubine'),(.04,1,'wk_coral' if k<10 else 'wk_koi')]:
+                s.face([vertex(a,f),vertex(b,f),vertex(b,g),vertex(a,g)],col)
+        s.beam((593.72,2254,394),(593.72,2254+cos(angle)*7.3,394+sin(angle)*8.5),.19,.19,'wk_koi')
+    for y in (2231.7,2276.3):
+        B((593.53,y,393),(.21,.28,60.73),'wk_coral')
     for i in range(5):
-        B((565,2228+i*8,393),(.36,5.2,1.22),'wk_cream')
+        B((593.64,2240.4+i*6.8,369),(.23,4.58,.47),'wk_low')
     shops(s,'WK.01.Plaza.Shops',143,478,2169,328.5,23,2,21)
     shops(s,'WK.01.Eastern.Shops',629,787,2277,327.5,13,2,10)
     shops(s,'WK.01.SouthEnd',498,584,2195,328.5,8,2,9)
@@ -533,8 +717,8 @@ def skyline_rail(s):
         B((x,2335,354.1),(6.56,57,9.91),'wk_coral')
         B((x,2335,348.51),(6.68,33,1.58),'wk_tanger')
         B((x,2335,347.78),(6.86,28,.46),'wk_cream')
-    B((581.38,2313,348),(1.3,14,18.6),'wk_rubine')
-    sign09(s,582.26,2313,348,1.31)
+    B((581.38,2356,348),(1.3,14,18.6),'wk_rubine')
+    sign09(s,582.26,2356,348,1.31)
     for i in range(7):
         B((581.48,2328+i*3.6,355),(.72,1.76,5.8),'wk_frame')
     for j in (-1,1):
@@ -554,7 +738,9 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
     """Four electrically driven ducts and level-mounted passenger or cargo fuselage."""
     s.group(name+'.Shell')
     B=s.box
-    def P(a,b,c): return (x+a,y+b,z+c)
+    hero=name.endswith('Taxi.A')
+    # Docked A faces the apron camera, retaining the surveyed centre and boarding side.
+    def P(a,b,c): return (x-a if hero else x+a,y+b,z+c)
     def section(u,r,lo,hi):
         return [P(u,v,h) for v,h in [(-r*.68,lo),(r*.68,lo),(r,lo+(hi-lo)*.29),(r,hi-(hi-lo)*.31),(r*.64,hi),(-r*.64,hi),(-r,hi-(hi-lo)*.31),(-r,lo+(hi-lo)*.29)]]
     if cargo:
@@ -565,28 +751,85 @@ def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
             B(P(0,j*1.16,1.96),(4.3,.125,.18),'wk_cream')
         B(P(0,0,2.15),(4.57,2.59,.24),'wk_baffle')
     else:
-        s.loft([section(*v) for v in [(-4.45,.31,1.12,1.47),(-4.1,.92,.71,1.82),(-2.34,1.39,.42,2.63),(-1.3,1.43,.38,2.72),(1.91,1.36,.42,2.6),(3.15,.89,.9,2.27),(4.3,.33,1.41,1.87)]],colour)
-        s.loft([section(*v) for v in [(-4.19,.73,1.52,1.78),(-3.13,1.29,1.51,2.36),(-2.05,1.45,1.45,2.76),(-1.77,1.43,1.44,2.79)]],'wk_glassC')
+        fore=[section(*v) for v in [(-4.54,.38,1.07,1.39),(-4.27,.78,.89,1.56),(-3.94,1.08,.661,1.93),(-2.34,1.39,.51,2.63),(-1.33,1.43,.46,2.72),(-.81,1.43,.46,2.72)]]
+        aft=[section(*v) for v in [(.81,1.43,.46,2.72),(1.87,1.36,.51,2.58),(2.73,1.11,.74,2.38),(3.47,.69,1.11,2.14),(4.29,.29,1.39,1.87)]]
+        if hero:
+            s.loft(fore,colour)
+            s.loft(aft,colour)
+            # These two rings share an actual opening in the main fuselage.
+            for k in (0,4,5,6,7):
+                s.face([fore[-1][k],aft[0][k],aft[0][(k+1)%8],fore[-1][(k+1)%8]],colour)
+            s.group(name+'.Cabin')
+            B(P(0,0,.581),(1.62,2.88,.19),'wk_slate')
+            B(P(0,-1.25,1.46),(1.61,.19,1.79),'wk_graph')
+            B(P(0,-1.13,1.86),(1.31,.14,.76),'wk_sky')
+            B(P(0,-.67,.83),(1.48,.94,.38),'wk_frame')
+            for side in (-1,1):
+                B(P(side*.381,-.66,1.08),(.67,.682,.186),'wk_sand')
+                B(P(side*.381,-.974,1.47),(.68,.172,.67),'wk_umber')
+                B(P(side*.381,-.961,1.94),(.47,.17,.29),'wk_umber')
+                B(P(side*.773,.08,1.53),(.089,2.31,1.77),'wk_baffle')
+                B(P(side*.778,1.357,1.59),(.079,.16,1.83),'wk_rail')
+                s.rod(P(side*.648,1.222,.76),P(side*.648,1.222,2.46),.031,'wk_cable',n=7)
+                B(P(side*.617,1.29,1.57),(.051,.08,.28),'wk_caution')
+            B(P(0,.11,2.49),(1.61,2.48,.134),'wk_frame')
+            B(P(0,.37,2.41),(.94,.17,.049),'wk_cream')
+            s.group(name+'.Shell')
+        else:
+            s.loft(fore+aft,colour)
+        # Contrasting belly and separate cockpit shell with raked windshield.
+        s.loft([section(*v) for v in [(-4.42,.53,1.02,1.23),(-3.19,1.141,.55,.94),(-1.66,1.22,.378,.712),(1.72,1.22,.38,.706),(3.1,.902,.82,1.18),(3.89,.521,1.29,1.58)]],'wk_pearl')
+        s.loft([section(*v) for v in [(-4.17,.815,1.47,1.83),(-3.13,1.28,1.51,2.36),(-2.05,1.45,1.45,2.76),(-1.77,1.43,1.44,2.79)]],'wk_glassC')
         s.loft([section(*v) for v in [(-2.31,1.04,2.46,2.72),(-1.49,1.28,2.37,2.88),(1.91,1.12,2.36,2.78),(3.2,.75,2.03,2.35)]],'wk_pearl')
         for i in (-1,1):
             for j in range(3):
+                if hero and i==1 and j==1:continue
                 q=-1.19+j*1.22
-                B(P(q,i*1.417,1.71),(1.13,.093,1.21),'wk_rivet')
-                B(P(q,i*1.465,1.78),(1.032,.067,.93),'wk_glassC')
-                B(P(q+.41,i*1.51,1.10),(.19,.081,.049),'wk_pearl')
-            B(P(0,i*1.393,1.18),(3.87,.14,.095),'wk_cream')
+                w=.802 if hero and i==1 else 1.103
+                B(P(q,i*1.417,1.71),(w,.093,1.21),'wk_anod')
+                B(P(q,i*1.468,1.78),(w-.076,.067,.93),'wk_glassC')
+                B(P(q,i*1.508,2.17),(w-.089,.047,.046),'wk_haze')
+                B(P(q+.31,i*1.51,1.10),(.19,.081,.049),'wk_pearl')
+            if not hero or i<0:
+                B(P(0,i*1.393,1.18),(3.87,.14,.095),'wk_low')
+            else:
+                for q in (-1.28,1.28):
+                    B(P(q,i*1.394,1.18),(.991,.14,.095),'wk_low')
+                B(P(0,1.366,2.49),(1.83,.18,.139),'wk_anod')
+                B(P(0,1.451,2.46),(1.64,.107,.044),'wk_low')
             s.beam(P(-4.04,.93*i,1.01),P(-2.02,1.45*i,.9),.077,.091,'wk_rail')
             s.beam(P(-4.17,.72*i,1.39),P(-3.76,1.09*i,1.49),.106,.14,'wk_cream')
             s.beam(P(-3.96,.73*i,1.85),P(-2.04,1.09*i,2.67),.093,.082,'wk_pearl')
+            s.beam(P(-2.87,1.344*i,1.53),P(-2.06,1.415*i,2.51),.058,.064,'wk_rivet')
+            s.beam(P(-4.24,.63*i,1.45),P(-2.01,1.44*i,1.46),.048,.069,'wk_rail')
+            s.beam(P(-3.75,1.063*i,1.93),P(-3.01,1.27*i,2.23),.048,.046,'wk_sky')
+            s.beam(P(-4.34,.652*i,1.088),P(-3.81,1.021*i,.932),.112,.121,'wk_baffle')
+            for k in range(4):
+                u=-3.77+.246*k
+                s.beam(P(u,i*(1.14+k*.05),1.11),P(u+.14,i*(1.16+k*.05),1.19),.04,.042,'wk_graph')
             s.beam(P(1.99,i*1.26,1.42),P(4.55,i*.86,2.67),.21,.45,'wk_anod')
             s.beam(P(4.55,i*.86,2.67),P(4.89,i*.88,3.78),.15,.43,colour)
+            s.loft([[P(u,i*.87+v,2.16) for u,v in [(3.14,-.117),(4.47,-.117),(4.47,.117),(3.14,.117)]],[P(u,i*.87+v,3.79) for u,v in [(4.48,-.069),(5.06,-.069),(5.06,.069),(4.48,.069)]]],colour)
             B(P(4.88,i*.88,3.81),(.36,.21,.13),'wk_tail')
-            for j in (-1,1):
-                s.rod(P(j*1.84,i*.77,.64),P(j*2.21,i*1.15,.2),.093,'wk_anod',n=8)
-            s.beam(P(-2.66,i*1.15,.12),P(2.47,i*1.15,.12),.18,.21,'wk_rubber')
+            for k in range(6):
+                B(P(1.74+k*.156,.826*i,2.61-.067*k),(.082,.27,.13),'wk_graph')
         B(P(0,0,2.94),(.43,1.16,.19),'wk_cream')
+        B(P(-.014,.586,2.94),(.31,.037,.127),'wk_coral')
         s.beam(P(-4.18,0,1.78),P(-1.95,0,2.78),.077,.061,'wk_rivet')
-        B(P(0,1.68,.56),(2.51,.53,.115),'wk_rail')
+        B(P(0,1.68,.634),(1.64,.53,.116),'wk_rail')
+        B(P(-4.477,0,1.236),(.161,.649,.113),'wk_anod')
+        B(P(-4.534,0,1.234),(.065,.316,.076),'wk_cream')
+        s.group(name+'.LandingGear')
+        for a,b in [(-2.71,.0),(1.82,1.17),(1.82,-1.17)]:
+            yy=0 if b==0 else .79*b
+            s.rod(P(a*.89,yy,.818),P(a,b,.31),.083,'wk_anod',n=8)
+            s.rod(P(a*.71,yy,.669),P(a,b,.31),.049,'wk_rivet',n=7)
+            s.rod(P(a,b-.16,.301),P(a,b+.16,.301),.297,'wk_rubber',n=14)
+            s.rod(P(a,b-.167,.301),P(a,b+.167,.301),.163,'wk_rail',n=10)
+            s.rod(P(a,b-.181,.301),P(a,b+.181,.301),.073,'wk_frame',n=8)
+            if hero:
+                for j in (-1,1):
+                    B(P(a+.297*j,b,.054),(.136,.41,.107),'wk_caution')
     s.group(name+'.Ducts')
     for i in (-1,1):
         for j in (-1,1):
@@ -659,8 +902,8 @@ def harbour(s):
         for j in (-1,1):
             B((x+15,y+j*7,z+.74),(3.16,.51,1.48),'wk_caution')
             B((x+15,y+j*7,z+1.58),(3.16,.58,.16),'wk_graph')
-    taxi(s,'WK.03.Taxi.A',-123,2090,280.15)
-    taxi(s,'WK.03.Taxi.B',-121,2125,280.15,'wk_ox')
+    taxi(s,'WK.03.Taxi.A',-123,2090,280.028)
+    taxi(s,'WK.03.Taxi.B',-121,2125,280.028,'wk_ox')
     taxi(s,'WK.03.Taxi.C',-142,2059,287.3,'wk_caution')
     taxi(s,'WK.03.Cargo.A',-118,2108,242.16,'wk_caution',True)
     taxi(s,'WK.03.Cargo.B',-164,2098,261,'wk_caution',True)
@@ -1268,3 +1511,295 @@ def apron_parts(s):
     B((-86.4,2109,243.26),(12.71,94.4,1.47),'wk_anod')
     for j in (-1,1):
         B((-89.3+1.15*j,2109,244.09),(.17,94.4,.27),'wk_rail')
+
+def grove(s,x,y,z,k):
+    """Planter, hardwood seat, a multi-stem tree and understory below the crown."""
+    B=s.box
+    s.slab(octo(x,y,5.36,2.13,.37),z,z+.72,'wk_slate')
+    s.slab(octo(x,y,5.12,1.91,.36),z+.72,z+.8,'wk_umber')
+    for i in range(3):
+        B((x,y-1.1-.18*i,z+.49),(3.57,.15,.11),'wood')
+    for i in (-1,1):
+        B((x+1.42*i,y-1.26,z+.24),(.13,.52,.48),'wk_frame')
+    h=2.65+.21*(k%5)
+    p=(x+.13*sin(k),y,z+h)
+    s.rod((x,y,z+.72),p,.12,'wood',n=6)
+    for i in range(4):
+        a=k*1.4+i*2.39
+        xx=x+cos(a)*(.84-.14*i)
+        yy=y+sin(a)*(.96-.16*i)
+        zz=z+h+.24+i*.41
+        s.rod(interp((x,y,z+.72),p,.6),(xx,yy,zz),.065,'wood',n=5)
+        rad=1.19-.09*i
+        s.ball((xx,yy,zz),(rad,rad*.9,rad*.82),['wk_pine','wk_moss','wk_leaves','wk_grass'][i],n=7)
+    for m in (-1,1):
+        s.ball((x+1.63*m,y,z+1.05),(.86,.73,.56),'wk_moss' if k%2 else 'wk_grass',n=6)
+
+def bistro(s,x,y,z,k):
+    B=s.box
+    s.rod((x,y,z),(x,y,z+.72),.073,'wk_anod',n=7)
+    s.rod((x,y,z+.72),(x,y,z+.793),.544,'wk_sand',n=10)
+    for i in (-1,1):
+        xx=x+.874*i
+        B((xx,y,z+.461),(.481,.48,.093),'wood')
+        B((xx+.209*i,y,z+.683),(.064,.46,.36),'wk_umber')
+        for d in (-1,1):
+            B((xx,y+.173*d,z+.215),(.32,.062,.43),'wk_slate')
+    if k%2:
+        s.rod((x,y,z+.79),(x,y,z+2.62),.039,'wk_bronze',n=6)
+        s.loft([level(ellipse(x,y,1.61,1.61,8),z+2.25),level(ellipse(x,y,.148,.148,8),z+2.73)],'wk_paper' if k%3 else 'wk_clay')
+        s.rod((x,y,z+2.73),(x,y,z+2.84),.064,'wk_anod',n=6)
+
+def cafe(s,x,y,z,n,m):
+    """A small counter, glazed return and prep area behind an open-air dining terrace."""
+    B=s.box
+    p=octo(x,y,13.56,5.67,.73)
+    s.slab(p,z,z+.145,'wk_tiles')
+    s.slab(octo(x+.33,y,15.97,7.23,.79),z+3.85,z+4.09,m)
+    B((x,y+2.39,z+1.92),(12.76,.71,3.78),'wk_umber')
+    for j in (-1,1):
+        xx=x+6.49*j
+        B((xx,y,z+1.96),(.086,5.44,3.74),'wk_shop')
+        B((xx,y,z+3.55),(.21,5.6,.55),'wk_sand')
+        for i in range(3):
+            B((xx,y-2.72+2.63*i,z+2.03),(.13,.16,3.97),'wk_anod')
+    for k in range(5):
+        xx=x-5.98+k*2.99
+        B((xx,y-2.71,z+1.94),(.139,.144,3.86),'wk_anod')
+        if k<4:
+            B((xx+1.49,y-2.69,z+3.56),(2.88,.24,.46),m)
+            if k not in (n%4,(n+2)%4):
+                B((xx+1.49,y-2.69,z+1.85),(2.88,.062,3.36),'wk_shop')
+    B((x,y-.88,z+.68),(9.21,.92,1.12),'wk_bronze')
+    B((x,y-.88,z+1.26),(9.61,1.13,.121),'wk_sand')
+    for k in range(8):
+        xx=x-4.02+k*1.14
+        B((xx,y+1.97,z+1.21),(.96,.57,2.28),'wk_jade2' if k%2 else 'wk_plum')
+        B((xx,y+1.61,z+1.61),(.85,.24,.09),'wk_low')
+    B((x,y-.16,z+3.68),(10.31,.22,.098),'wk_low')
+    for i in range(3):
+        B((x-3.36+i*1.82,y-.85,z+1.54),(1.19,.64,.46),'wk_frame')
+        B((x-3.36+i*1.82,y-1.19,z+1.57),(1.11,.04,.37),'wk_lite')
+    B((x+2.91,y+1.43,z+4.39),(4.38,1.49,.57),'wk_anod')
+    for k in range(7):
+        B((x+1.12+k*.58,y+1.41,z+4.69),(.27,1.18,.087),'wk_baffle')
+
+def arcade(s):
+    """Station forecourt, trackside retail gallery and three stepped public roof gardens."""
+    B=s.box
+    strips=[
+        ('East',630,786,2273.36,2287.57,340.),
+        ('Harbour',144,476,2165.31,2190.41,341.),
+        ('West',146,380,2206.32,2221.51,341.),
+        ('South',499,583,2191.31,2204.47,341.)]
+    for k,(name,x0,x1,ya,yb,z) in enumerate(strips):
+        mid=(x0+x1)*.5; w=x1-x0; y=(ya+yb)/2
+        s.group('WK.01.Arcade.'+name+'.Paving')
+        B((mid,y,z+.078),(w,yb-ya,.156),'wk_tiles' if k%2 else 'wk_sand')
+        z+=.156
+        for i in range(1,round(w/3.23)):
+            xx=x0+i*3.23
+            B((xx,y,z+.009),(.031,yb-ya,.016),'wk_joint')
+        for yy in (ya,yb):
+            B((mid,yy,z+1.115),(w,.079,.09),'wk_rail')
+            B((mid,yy,z+.576),(w,.037,1.05),'wk_lite')
+            B((mid,yy,z+.082),(w,.149,.161),'wk_anod')
+            n=round(w/3.4)
+            for i in range(n+1):
+                B((x0+w*i/n,yy,z+.59),(.073,.103,1.14),'wk_frame')
+        for xx in (x0,x1):
+            B((xx,y,z+1.115),(.086,yb-ya,.083),'wk_rail')
+            B((xx,y,z+.576),(.036,yb-ya,1.05),'wk_lite')
+        s.group('WK.01.Arcade.'+name+'.Cafes')
+        centres=[[641,668.2,689,749,777],[168,243,294,408],[162,252,347],[521,567]][k]
+        for i,xx in enumerate(centres):
+            cafe(s,xx,y+2.92,z,i,['wk_jade2','wk_clay','wk_sand','wk_bronze'][i%4])
+            for a in (-1,1):
+                bistro(s,xx+2.5*a,y-2.56,z,i+(a+1)//2)
+        s.group('WK.01.Arcade.'+name+'.Garden')
+        trees=[[636.5,649,659,679,684,697,723,737,756,773],[151,177,212,232,267,299,337,366,391,419,437,466],[158,179,203,239,279,313,327,362],[507,534,556,577]][k]
+        for n,xx in enumerate(trees):
+            grove(s,xx,ya+2.02,z,n)
+        for i in range(1,round(w/9)):
+            xx=x0+w*i/round(w/9)
+            B((xx,yb-.72,z+.524),(6.36,1.18,1.01),'wk_baffle')
+            B((xx,yb-.72,z+1.134),(6.09,1.03,.28),'wk_moss')
+        # Enclosed lift head and maintenance panel at the east end of every bar.
+        xx=x1-3.48
+        B((xx,y-1,z+1.72),(4.77,5.16,3.45),'wk_slate')
+        B((xx,y-1,z+3.62),(5.31,5.74,.38),'wk_titan')
+        for j in (-1,1):
+            B((xx+.61*j,y-3.59,z+1.26),(1.16,.096,2.49),'wk_titan')
+        B((xx,y-3.66,z+2.72),(2.59,.17,.139),'wk_low')
+    # A cantilevered podium around the former blank wall of the eastern annex.
+    s.group('WK.01.Arcade.Annex.Shop')
+    for a in (328.5,333.47,338.44,343.41):
+        s.slab(octo(596.26,2254,14.31,47.16,2.21),a,a+.391,'wk_anod')
+        if a>343:continue
+        for i in range(9):
+            y=2233.8+i*5.04
+            B((601.7,y,a+2.51),(.49,.32,4.92),'wk_titan')
+            if i<8:
+                B((599.58,y+2.51,a+2.34),(.066,4.82,4.01),'wk_shop')
+                B((599.54,y+2.51,a+4.4),(.72,4.99,.66),['wk_ox','wk_bronze','wk_plum','wk_jade2'][i%4])
+                B((598.18,y+2.51,a+.97),(1.37,3.87,1.17),'wk_umber')
+                B((594.64,y+2.51,a+2.32),(.67,4.89,3.74),'wk_warm' if i%3 else 'wk_slate')
+                B((597.34,y+2.51,a+4.31),(.148,3.71,.146),'wk_low')
+        for y in (2230.91,2277.13):
+            B((595.97,y,a+2.38),(9.61,.21,4.51),'wk_lite')
+            for m in range(4):
+                B((591.61+m*2.89,y,a+2.39),(.142,.37,4.51),'wk_rivet')
+        if a>329:
+            B((603.26,2254,a+1.5),(.108,42,.093),'wk_rail')
+            B((603.26,2254,a+.93),(.048,42,1.05),'wk_lite')
+    s.group('WK.01.Arcade.Annex.Terrace')
+    for i in range(6):
+        yy=2235.1+7.53*i
+        grove(s,597.19,yy,343.812,i)
+        bistro(s,600.1,yy+2.01,343.812,i)
+    # A lower gallery, facing the station. Slender splayed columns carry real glazing bars.
+    for q,(x0,run,y,z) in enumerate([(396,15,2289,328.5),(612,11,2301,327.5),(150,23,2197,328.5)]):
+        s.group('WK.01.Arcade.Gallery.%02d'%(q+1))
+        for i in range(run+1):
+            x=x0+8.11*i
+            s.rod((x,y,z),(x,y,z+3.16),.171,'wk_anod',n=7)
+            for j in (-1,1):
+                s.beam((x,y,z+2.74),(x,y+j*2.26,z+4.44),.151,.209,'wk_rivet')
+            s.beam((x,y-3.12,z+4.45),(x,y+3.12,z+4.45),.186,.26,'wk_frame')
+            if i==run:continue
+            B((x+4.055,y,z+4.61),(8.09,6.1,.096),'wk_lite')
+            for dy in (-3.04,0,3.04):
+                B((x+4.055,y+dy,z+4.64),(8.14,.161,.25),'wk_rivet')
+            B((x+4.055,y,z+4.43),(6.62,.112,.093),'wk_low')
+            if i%3==1:
+                grove(s,x+3.96,y+4.61,z,i)
+            elif i%3==2:
+                B((x+4.03,y+1.14,z+.45),(3.15,.58,.139),'wood')
+                for side in (-1,1):
+                    B((x+4.03+1.23*side,y+1.17,z+.24),(.16,.43,.48),'wk_rail')
+    s.group('WK.01.Arcade.Trackside')
+    for i,(x,y,z) in enumerate([(625,2352,327.5),(731,2345,327.5),(793,2339,327.5),(870,2326,327.5),(953,2268,327.5)]):
+        cafe(s,x,y,z,i,['wk_coral','wk_ox','wk_plum'][i%3])
+        grove(s,x-11,y,z,i)
+        bistro(s,x,y-4.91,z,i)
+
+def air_lounge(s):
+    """Harbour-side boarding galleries, landing pad surface details and ground equipment."""
+    B=s.box
+    for index,(x,y,z) in enumerate([(-121,2125,280),(-123,2090,280),(-112,2054,280),(-118,2108,242)]):
+        s.group('WK.03.Pad.%d.Platework'%(index+1))
+        # Expansion joints are clipped at the chamfers. Painted rings remain above them.
+        for i in range(-6,7):
+            v=i*2.31+.22
+            a=15-max(0,abs(v)-8.5)
+            b=15.5-max(0,abs(v)-8)
+            B((x+v,y,z+.006),(.023,a*2-.28,.009),'wk_joint')
+            B((x,y+v,z+.006),(b*2-.28,.023,.009),'wk_joint')
+        for i in range(12):
+            a=TAU*(i+.5)/12
+            xx=x+7.08*cos(a); yy=y+7.08*sin(a)
+            s.rod((xx,yy,z+.014),(xx,yy,z+.024),.176,'wk_graph',n=8)
+            s.rod((xx,yy,z+.023),(xx,yy,z+.041),.144,'wk_rivet',n=8)
+            B((xx,yy,z+.044),(.21,.049,.015),'wk_graph',yaw=a)
+        for j in (-1,1):
+            B((x+11.44,y+2.13*j,z+.046),(7.62,.124,.036),'wk_paper')
+            B((x,y+13.43*j,z+.023),(16.13,.303,.033),'wk_frame')
+            for k in range(13):
+                xx=x+(k-6)*1.1
+                B((xx,y+13.43*j,z+.047),(.148,.253,.032),'wk_caution',yaw=.42)
+            xx=x+11.52
+            yy=y+j*4.91
+            s.rod((xx,yy,z+.047),(xx,yy,z+1.68),.067,'wk_cable',n=8)
+            B((xx,yy,z+1.61),(.21,.29,.14),'wk_frame')
+            B((xx,yy,z+1.73),(.17,.182,.137),'wk_neon')
+        for i in range(3):
+            xx=x+8.82+i*.724
+            B((xx,y+9.61,z+.807),(.27,.02,.202),'wk_caution')
+            B((xx,y+9.58,z+.8),(.11,.02,.143),'wk_graph')
+            B((xx,y+9.57,z+.54),(.17,.034,.064),'wk_rail')
+        # Apron edge service lanes and safety beacons.
+        for a in (2.27,4.02,5.46):
+            xx=x+13.6*cos(a)
+            yy=y+13.6*sin(a)
+            s.rod((xx,yy,z+.011),(xx,yy,z+1.67),.047,'wk_anod',n=6)
+            s.rod((xx,yy,z+1.67),(xx,yy,z+1.798),.123,'wk_rivet',n=8)
+            s.rod((xx,yy,z+1.79),(xx,yy,z+2.06),.093,'wk_neon',n=8)
+        s.group('WK.03.Pad.%d.Jetway'%(index+1))
+        for j in (-1,1):
+            B((x+19,y+j*2.79,z+1.03),(13.95,.092,.089),'wk_rail')
+            B((x+19,y+j*2.79,z+.57),(13.91,.19,.32),'wk_anod')
+            for k in range(5):
+                xx=x+12+2.8*k
+                s.beam((xx,y+2.81*j,z+.72),(xx+2.8,y+2.81*j,z+2.81),.061,.086,'wk_rivet')
+                B((xx+1.4,y+2.778*j,z+2.64),(2.58,.086,.081),'wk_rail')
+            for k in range(4):
+                xx=x+13.09+.824*k
+                s.rod((xx,y+3.06*j,z+.08),(xx,y+3.06*j,z+.81),.178,'wk_rubine',n=8)
+                s.rod((xx,y+3.06*j,z+.81),(xx,y+3.06*j,z+.92),.087,'wk_cable',n=7)
+                B((xx,y+3.06*j,z+.956),(.16,.291,.067),'wk_baffle')
+                B((xx,y+3.233*j,z+.47),(.228,.032,.181),'wk_paper')
+        for k in range(6):
+            B((x+12.4+2.33*k,y,z+3.446),(.123,5.71,.049),'wk_rivet')
+        B((x+14.26,y,z+3.515),(3.02,3.59,.171),'wk_frame')
+        for k in range(11):
+            B((x+13.01+.253*k,y,z+3.65),(.096,3.38,.14),'wk_rivet')
+        B((x+11.79,y,z+2.77),(.36,5.69,.69),'wk_graph')
+        B((x+11.55,y,z+2.775),(.125,3.32,.176),'wk_low')
+        for k in (-1,1):
+            B((x+11.76,y+2.39*k,z+1.24),(.41,.45,2.48),'wk_baffle')
+            B((x+11.47,y+2.39*k,z+1.55),(.176,.27,.43),'wk_rail')
+            B((x+11.344,y+2.39*k,z+1.59),(.084,.18,.244),'wk_glassA')
+            B((x+11.39,y+2.39*k,z+1.32),(.072,.23,.064),'wk_low')
+        for j in (-1,1):
+            B((x+19,y+1.86*j,z+.43),(5.64,.69,.14),'wk_titan')
+            B((x+19,y+2.162*j,z+.83),(5.64,.139,.63),'wk_anod')
+            for k in range(5):
+                B((x+17+k,y+1.86*j,z+.54),(.719,.571,.128),'wk_jade2')
+                B((x+17+k,y+2.041*j,z+.84),(.719,.13,.52),'wk_jade2')
+            for k in (-1,1):
+                B((x+19+1.69*k,y+1.86*j,z+.179),(.171,.59,.36),'wk_frame')
+    s.group('WK.03.Apron.Radio')
+    # Cabin-side towbar, baggage trolley, hoses, fittings and a protected windsock.
+    for x,y in [(-123,2090),(-121,2125)]:
+        for j in range(3):
+            B((x+7.17+.8*j,y-5.014,280.74),(.584,.054,.227),'wk_anod')
+            B((x+7.17+.8*j,y-4.978,280.75),(.112,.05,.174),'wk_rail')
+        for j in (0,1):
+            cable=[(x+7.14+j*.19,y-5.02,280.67),(x+6.91+j*.22,y-4.39,280.11),
+                   (x+5.49+j*.37,y-3.71,280.064),(x+5.21+j*.33,y-1.18,280.07),
+                   (x+3.39+j*.19,y-.81,280.069),(x+2.91+j*.11,y-.79,280.7)]
+            for p,q in zip(cable,cable[1:]):
+                s.rod(p,q,.039,'wk_tanger' if j==0 else 'wk_rubber',n=6)
+        B((x-6.19,y+5.71,280.419),(2.31,1.42,.162),'wk_anod')
+        for i in (-1,1):
+            for j in (-1,1):
+                s.rod((x-6.19+i*.811,y+5.71+.49*j,280.19),(x-6.19+i*.811,y+5.71+.631*j,280.19),.166,'wk_rubber',n=8)
+                B((x-6.19+i*.994,y+5.71+.64*j,280.839),(.081,.079,.72),'wk_titan')
+            B((x-6.19,y+5.71+.64*i,281.19),(2.07,.068,.092),'wk_caution')
+        for i in range(3):
+            xx=x-6.86+i*.661
+            B((xx,y+5.71,280.88),(.602,1.1,.784),['wk_umber','wk_moss','wk_clay'][i])
+            B((xx,y+5.71,281.18),(.619,1.12,.076),'wk_rail')
+            B((xx,y+5.71,281.341),(.13,1.11,.142),'wk_frame')
+        xx=x-8.31; yy=y-10.82
+        s.rod((xx,yy,280.05),(xx,yy,284.71),.055,'wk_titan',n=7)
+        s.rod((xx,yy,284.69),(xx,yy,284.94),.089,'wk_neon',n=7)
+        for i in range(6):
+            s.rod((xx-.394*i,yy,284.47-i*.058),(xx-.394*(i+1),yy,284.47-(i+1)*.058),.21-.023*i,'wk_paper' if i%2 else 'wk_coral',n=9)
+    s.group('WK.03.Apron.GateHall')
+    for i in range(17):
+        yy=2063+6*i
+        B((-96.01,yy,284.83),(.14,5.99,.132),'wk_titan')
+        B((-96.01,yy,281.41),(.14,5.99,.122),'wk_rail')
+        if i%3!=1:
+            s.beam((-96,yy-2.96,280.12),(-96,yy+2.96,286.13),.18,.145,'wk_anod')
+        if i%4==0:
+            B((-89,yy,280.66),(1.24,4.51,1.26),'wk_bronze')
+            B((-89,yy,281.33),(1.41,4.76,.09),'wk_paper')
+            B((-89.3,yy,281.64),(.17,.32,.57),'wk_anod')
+            B((-89.5,yy,281.98),(.19,.89,.64),'wk_glassC')
+    for i in range(3):
+        y=2075.3+35*i
+        B((-92.5,y,289.08),(10.92,6.9,5.02),'wk_frame')
+        for j in range(10):
+            B((-98.03,y-2.88+.64*j,289.06),(.25,.283,4.57),'wk_rivet')
