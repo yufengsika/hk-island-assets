@@ -274,6 +274,7 @@ def shell():
     for z,rx,rz in [(3.061,.061,.056),(2.94,.070,.065)]:
         a.path([(.112+rx*c,.164,z+rz*s) for c,s in arc(quality(18,44))],
                .012,'Champagne',loop=True)
+    a=Part('Elevator_Call','01_Shell',role='Lift call panel, outside the cabin')
     a.rr((-1.226,.17,1.19),(.122,.033,.218),.018,'Tungsten',vertical=True)
     for z in [1.145,1.237]:
         a.rod((-1.226,.187,z),(-1.226,.192,z),.033,'Steel',quality(12,32))
@@ -1048,7 +1049,7 @@ def selfcheck():
     assert np.allclose(SEATS[0]['facing']['three'],(0,0,-1))
     assert all(q['node'] in PARTS for q in SEATS)
     for name in PROPS:
-        assert name in PARTS or name=='Elevator_Call'
+        assert name in PARTS
     # Check a continuous 64 cm wide, 2.1 m tall envelope along the entry axis.
     for box in HULLS:
         x,y,z=box['center']['blender']
@@ -1222,7 +1223,10 @@ def map_loops(p,swatches):
     corners=xyz[indices]
     starts=np.cumsum(cornercount)-cornercount
     nxt=np.roll(corners,-1,axis=0);nxt[starts+cornercount-1]=corners[starts]
-    normals=np.add.reduceat(np.cross(corners,nxt),starts,axis=0)
+    base=np.repeat(corners[starts],cornercount,axis=0)
+    normals=np.add.reduceat(np.cross(corners-base,nxt-base),starts,axis=0)
+    assert np.all(np.linalg.norm(nxt-corners,axis=1)>1.e-6),p.name
+    assert np.all(np.linalg.norm(normals,axis=1)>2.e-11),p.name
     major=np.repeat(np.argmax(np.abs(normals),axis=1),cornercount)
     perloopkey=np.repeat(facekey,cornercount)
     uv=corners[:,:2].copy()
@@ -1241,14 +1245,14 @@ def map_loops(p,swatches):
 def convert(p,materials,swatches):
     import bpy
     me=bpy.data.meshes.new(p.name+'_mesh')
-    me.from_pydata(p.vertices,[],p.faces)
+    me.from_pydata([tuple(v) for v in p.vertices],[],p.faces)
     me.update()
     assert len(me.polygons)==len(p.faces)
     tags=['Atlas' if k in swatches else k for k in p.mat]
     slots={tag:j for j,tag in enumerate(dict.fromkeys(tags))}
     for tag in slots:me.materials.append(materials[tag])
-    me.polygons.foreach_set('material_index',np.asarray([slots[t] for t in tags],dtype=np.int32))
-    me.polygons.foreach_set('use_smooth',np.asarray(p.smooth,dtype=np.bool_))
+    me.polygons.foreach_set('material_index',[slots[t] for t in tags])
+    me.polygons.foreach_set('use_smooth',p.smooth)
     layer=me.uv_layers.new(name='DisplayUV' if p.name=='Screen_Work' else 'MetricUV')
     tex=map_loops(p,swatches)
     assert len(tex)==len(me.loops) and np.isfinite(tex).all(),p.name
@@ -1436,4 +1440,3 @@ def main():
 
 if __name__=='__main__':
     main()
-
