@@ -64,18 +64,18 @@ try{
     const t=window.tour,rooms=t.spaces(),tests={},brief=a=>[a.where,a.storey,a.pos.map(v=>+v.toFixed(2)),a.target,a.modal];
     const attempt=(label,f)=>{try{tests[label]=f()}catch(e){tests[label]=['Error',String(e?.stack||e).slice(0,164)]}}
     attempt('streetMall',()=>{
-       t.jump('mall');let a=t.walk(['W'],3.62),b=t.walk(['W'],8.73),c=t.walk(['S'],12.35);
+       let a=t.jump('mall'),b=t.walk(['W'],7.078),c=t.walk(['S'],7.046);
        return [brief(a),brief(b),brief(c)]
     });
     attempt('roof',()=>{
-       t.jump('malllift');let start=t.snap(),call=t.act('E');t.choose('go4');
+       t.jump('malllift');let start=t.snap(),call=t.act('E');t.choose('go3');
        const cabin=t.tick(4.14),top=t.tick(14.);
        t.act('E');t.choose('go0');const back=t.tick(20.);
        return [brief(start),call.modal,cabin.cabMotion,brief(top),brief(back)]
     });
     attempt('shop',()=>{
-       t.jump('mall');const shop=rooms.ifc_mall.actions.find(a=>a.kind==='shop');
-       const a=t.setPoint('zone',shop.at[0],shop.at[1]-.463,shop.at[2]);
+       t.jump('mall');const shop=rooms.ifc_mall.actions.find(a=>a.kind==='shop'&&a.id==='IFCM1'&&a.sku===0);
+       const a=t.setPoint('zone',...shop.at);
        const b=t.act('E');t.choose('item0');
        let c=t.tick(.68);
        return [brief(a),b.modal,a.cash,c.cash]
@@ -108,9 +108,10 @@ try{
  for(let [k,v]of Object.entries(account))console.log('INSIDE',k,JSON.stringify(v));
  assert.equal(faults.length,0);
  assert.equal(account.streetMall[1][1],'IFCM1');
- assert.equal(account.streetMall[2][0],'street');
+ assert.equal(account.streetMall[2][1],'HOK-G');
+ assert(Math.abs(account.streetMall[2][2][1]-4.115)<.015);
  assert.equal(account.roof[3][1],'IFCM4');
- assert.equal(account.roof[4][1],'IFCM0');
+ assert.equal(account.roof[4][1],'IFCM1');
  assert.equal(account.shop[1],'options');assert(account.shop[2]>account.shop[3]);
  assert.equal(account.officeSeat[2],'terminal');assert(!account.officeSeat[3]);
  assert(account.allLifts.every(r=>r[5]<10));

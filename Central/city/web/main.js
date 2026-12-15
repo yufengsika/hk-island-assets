@@ -259,9 +259,9 @@ async function boot(){
  let pre=0;
  const step=()=>{pre++;progress(.015+pre*.026,'載入模型與街道　'+pre+' / 18')};
  const streets=['avenue','interior','footprints','roads','coast'].map(async k=>{zones[k]=await getTown(k);step()});
- const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json?v=1.3.1');step()});
+ const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json?v=1.3.2');step()});
  const sources=['hero','taxi','traffic','crowd','pier','vendor','office'];
- const g=readJSON('models/index.json?v=1.3.1').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
+ const g=readJSON('models/index.json?v=1.3.2').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
  await Promise.all([g,...streets,...pts,mats.then(v=>{stage=v;step()})]);mt=materials(stage,renderer,scene,low);
  progress(.487,'維港地形　／　建築輪廓');
  let count=0;
