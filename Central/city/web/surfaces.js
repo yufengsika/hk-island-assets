@@ -257,6 +257,32 @@ const wetNormals=`
    normal=normalize(normal+mat3(viewMatrix)*(slope.x*tn+vec3(.0,slope.y,.0)));
  }
 `;
+const finalColor=`
+ if(cls>0.&&cls<5.5&&vert<.43){
+   vec3 re=reflect(normalize(wp-cameraPosition),wn);
+   vec3 sk=cloudSky(re)*vec3(.434,.526,.62);
+   float f=1.-abs(dot(normalize(cameraPosition-wp),wn));
+   float skyweight=pane*(.038+.138*f)*smoothstep(-.06,.37,re.y);
+   outgoingLight+=sk*skyweight;
+ }
+ if(cls==13.){
+   float F=pow(1.-abs(dot(normalize(cameraPosition-wp),wn)),3.);
+   diffuseColor.a=clamp(vOpacity+F*.342,.08,.834);
+   outgoingLight+=vec3(.008,.021,.022)*(1.-uNight);
+ }
+ #ifdef CITY_STREET
+ if(wet>.017&&vert>.84&&reflectPower>.001){
+   vec4 q=reflectionMatrix*vec4(worldP,1.);
+   vec2 st3=q.xy/max(.001,q.w)*.5+.5;
+   vec2 pn=texture2D(hkNormal,uv*.269).xy-.5;
+   float cutoff=smoothstep(.0,.08,st3.x)*(1.-smoothstep(.92,1.,st3.x))*smoothstep(.0,.06,st3.y)*(1.-smoothstep(.94,1.,st3.y));
+   st3+=pn*vec2(.010,.054)*(.93-.73*standing);
+   float f=pow(1.-abs(normalize(cameraPosition-worldP).y),4.);
+   vec3 ref=texture2D(reflections,st3,(1.-wet)*1.19).rgb;
+   outgoingLight=mix(outgoingLight,ref,reflectPower*cutoff*min(.81,(.081+.796*f)*wet)*(1.-smoothstep(60.,240.,farAway)));
+ }
+ #endif
+`;
 export function materials(stage,renderer,scene,low=false){
  const rt=new T.WebGLRenderTarget(1280,720,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
  const extra={reflectionMatrix:{value:new T.Matrix4()},reflections:{value:rt.texture},reflectPower:{value:0}},props={...stage.props,...extra};

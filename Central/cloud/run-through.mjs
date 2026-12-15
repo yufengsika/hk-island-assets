@@ -13,6 +13,7 @@ page.on('console',m=>{if(m.type()==='error'){err.push(m.text());console.log('GLE
 try{
  await page.goto(base+'?check=1',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.ready||window.problem);
+ const ready=await page.evaluate(()=>[window.ready,window.problem]);assert(ready[0],String(ready[1]));assert(!err.length,err.join(' / ').slice(0,360));
  const tick=sec=>page.evaluate(v=>window.tour.tick(v),sec);
  const snap=()=>page.evaluate(()=>window.tour.snap());
  async function shot(name,dx=0){
@@ -31,7 +32,7 @@ try{
  await page.keyboard.down('w');await tick(.82);await page.keyboard.up('w');
  await page.keyboard.press('f');let v=await tick(7);
  console.log('BOARD',v.cab,v.modal);assert(v.cab&&v.modal==='fare');
- await page.locator('button[data-action="pier"]').click();
+ await page.locator('button[data-action="pier"]').click({timeout:22000});
  let trace=[];
  for(const [id,goal]of [['out',.014],['street',.173],['span',.29],['turn',.396],['empty',.488],['north',.578],['trees',.707],['junction',.795],['sea',.90],['bays',1]]){
     v=await page.evaluate(target=>{let s=window.tour.snap();for(let j=0;j<3500&&s.ratio<target;j++)s=window.tour.tick(.024);return s},goal);
