@@ -264,7 +264,7 @@ jobs:
           python-version: '3.13'
       - name: Install GIS geometry libraries
         run: |
-          python -m pip install --quiet numpy==2.2.6 scipy==1.15.3 shapely==2.1.2 mapbox-earcut==2.0.0 Pillow
+          python -m pip install --quiet numpy==2.2.6 scipy==1.15.3 shapely==2.1.2 mapbox-earcut==2.0.0 Pillow pyproj==3.7.2
           npm install --ignore-scripts --no-save --no-fund --no-audit gltf-validator@2.0.0-dev.3.10
           node marine/validate_glb.cjs Buildings/*.glb
       - name: Generate 3D building shells and measured terrain
@@ -343,7 +343,7 @@ jobs:
         run: node cloud/check-keys.mjs
       - name: Review geometry, lighting and camera composition
         if: always()
-        run: python cloud/proof.py arrival purchase passage foyer archive central-map ride-out ride-street ride-span ride-turn ride-empty ride-north ride-north-left ride-north-right ride-trees ride-trees-left ride-trees-right ride-junction ride-sea ride-bays ride-walk ride-north-clay ride-bays-clay ride-street-clay
+        run: python cloud/proof.py ride-board ride-street ride-north ride-bays ride-turn ride-out arrival purchase passage foyer archive central-map ride-span ride-empty ride-north-left ride-north-right ride-trees ride-trees-left ride-trees-right ride-junction ride-sea ride-walk ride-north-clay ride-bays-clay ride-street-clay
       - uses: actions/upload-artifact@v4
         if: always()
         with:

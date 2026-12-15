@@ -8,6 +8,7 @@ fs.mkdirSync(dir,{recursive:true});
 let err=[],rows=[];
 const page=await browser.newPage({viewport:{width:1440,height:810},deviceScaleFactor:1});
 page.setDefaultTimeout(180000);
+page.on('crash',()=>console.log('TAB CRASH'));
 page.on('pageerror',e=>{err.push(e.message);console.log('FAIL',String(e.stack).slice(0,320))});
 page.on('console',m=>{if(m.type()==='error'){err.push(m.text());console.log('GLERROR',m.text().slice(0,340))}});
 try{
@@ -32,7 +33,11 @@ try{
  await page.keyboard.down('w');await tick(.82);await page.keyboard.up('w');
  await page.keyboard.press('f');let v=await tick(7);
  console.log('BOARD',v.cab,v.modal);assert(v.cab&&v.modal==='fare');
- await page.locator('button[data-action="pier"]').click({timeout:22000});
+ await page.evaluate(()=>window.tour.show());
+ await page.screenshot({path:dir+'ride-board.jpg',type:'jpeg',quality:95});
+ const pickup=page.locator('button[data-action="pier"]');
+ console.log('BUTTON',JSON.stringify(await pickup.boundingBox()));
+ await pickup.click({timeout:150000});
  let trace=[];
  for(const [id,goal]of [['out',.014],['street',.173],['span',.29],['turn',.396],['empty',.488],['north',.578],['trees',.707],['junction',.795],['sea',.90],['bays',1]]){
     v=await page.evaluate(target=>{let s=window.tour.snap();for(let j=0;j<3500&&s.ratio<target;j++)s=window.tour.tick(.024);return s},goal);

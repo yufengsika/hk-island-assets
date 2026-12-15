@@ -176,6 +176,7 @@ def build():
             if small:index+=' paths'
             if not r['core']:index='Regional'
             tile=(index,round(p[0][0]/221),round(p[0][1]/221))
+            if height and small and r["id"] in (1356808099,1481059294,1481059299,447244198):continue
             jobs[tile].append((p,w,lift,'WalkGrey' if small else 'Road',height,small and height,count,close and not small or height and close))
     for (index,x,y),ls in sorted(jobs.items()):
         m=world.mesh(index+' %d %d'%(x,y),'11 中環 / Streets',groupKey=index)

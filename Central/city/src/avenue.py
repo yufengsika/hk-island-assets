@@ -381,6 +381,8 @@ def run():
     pts={'bounds':[],'objects':[],'trees':[],'bushes':[],'matrix':{'yaw':angle,'origin':origin},
       'asphalt':R,'kerb':K,'entry':[61.7,21.84,K],'corridor':[61.7,50,K],'crosswalk':[35.68,0,R]}
     pavement(world,pts);furniture(world,pts);shop(world,pts,True);shop(world,pts,False);station_roof(world);bridge(world)
+    from frontage import enrich
+    enrich(world,pts)
     (OUT/'avenue.json').write_text(json.dumps(pts,ensure_ascii=False,separators=(',',':')))
     print('Prop locations',len(pts['objects']),len(pts['trees']),len(pts['bushes']))
     world.write()

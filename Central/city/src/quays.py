@@ -361,6 +361,10 @@ def dress(world,geo):
     add_softscape(world,plots,spine,marks,lanes)
     stripes(world,plots,marks)
     arcade(world,marks)
+    from yards import enrich
+    from harbourwheel import structure
+    enrich(world,marks,plots,spine)
+    structure(world,marks)
     marks['civil']['minTreeCentre']=round(min(spine.distance(Point(x,y)) for x,y,*_ in marks['canopy']),3)
     print('QUAYS',marks['civil'],len(marks['paths']),'pavements',len(marks['obstacles']),'solids',flush=True)
     a.write_text(json.dumps(marks,ensure_ascii=False,separators=(',',':')))
