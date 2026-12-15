@@ -127,6 +127,112 @@ def _ground(z):
     return round(float(z)+.013,4)
 
 
+
+class _Pavement:
+    """Resolve irregular street mouths against the triangles already delivered.
+
+    Terrain is sampled in two distinct ways in the city pack. Land is a
+    triangulation of the DTM. Each street or pavement is a ribbon built at
+    the centreline elevation. On the hills an outside kerb can be over a
+    metre above the terrain below it. Use those rolled-out, physical surfaces
+    only for the ends and underlay of links at grade. No elevated road,
+    painted marking, overpass or private floor is a street datum here.
+    """
+    def __init__(self,book):
+        self.book=book
+        self.index=[]
+        self.stats={}
+        for name in ('island','roads'):
+            path=OUT/(name+'.bin')
+            if not path.is_file():
+                # Optional when inspecting this module outside a full build.
+                self.stats[name]='No generated pack, using landscape.grd'
+                continue
+            faces=list(self.faces(path,name))
+            if not faces:
+                raise ValueError('Empty street elevation layer: '+str(path))
+            tri=np.concatenate(faces,axis=0)
+            lo=tri[:,:,:2].min(axis=1)
+            hi=tri[:,:,:2].max(axis=1)
+            tree=S.STRtree(S.box(*lo.T,*hi.T))
+            a=tri[:,0,:]
+            b=tri[:,1,:]-a
+            c=tri[:,2,:]-a
+            inv=1./(b[:,0]*c[:,1]-b[:,1]*c[:,0])
+            self.index.append((tree,a,b,c,inv))
+            self.stats[name]=len(tri)
+        print('PUBLIC STREET TRIANGLES',self.stats,flush=True)
+        book.log['gradeSources'].append(self.stats)
+
+    @staticmethod
+    def faces(path,src):
+        raw=path.read_bytes()
+        n=int.from_bytes(raw[:4],'little')
+        head=json.loads(raw[4:4+n].rstrip(b'\x00'))
+        if head['src']!=src or head['origin']!=[834450,816250,0]:
+            raise ValueError('Conflicting horizontal/vertical datum '+str(path))
+        for m in head['objs']:
+            if src=='island':
+                if m.get('class')!='terrain':
+                    continue
+            elif m.get('groupKey') not in ('Ground','Ground paths'):
+                continue
+            o=4+n+m['off']
+            nv,nf=m['nv'],m['nf']
+            v=np.frombuffer(raw,dtype='<f4',count=nv*3,offset=o).reshape(-1,3)+np.asarray(m['o'])
+            o+=nv*12
+            fc=np.frombuffer(raw,dtype='<u2' if nv<65536 else '<u4',
+                             count=nf*3,offset=o).reshape(-1,3)
+            if src=='roads':
+                t=np.frombuffer(raw,dtype='<u2',count=nf,offset=o+((fc.nbytes+3)//4)*4)
+                ok=np.array([k in ('Road','WalkGrey') for k in m['tags']],dtype=bool)
+                fc=fc[ok[t]]
+            tri=v[fc]
+            x,y=tri[:,:,0],tri[:,:,1]
+            area=(x[:,1]-x[:,0])*(y[:,2]-y[:,0])-(x[:,2]-x[:,0])*(y[:,1]-y[:,0])
+            good=((x.min(axis=1)<910.) & (x.max(axis=1)>-909.) &
+                  (y.min(axis=1)<448.) & (y.max(axis=1)>-795.) & (abs(area)>.000001))
+            if good.any():
+                yield tri[good]
+
+    def levels(self,xy):
+        # At a kerb also check the immediate shoulder under either shoe.
+        # Keep flat reclaimed plazas and explicitly levelled piers unchanged.
+        p=np.asarray(xy,dtype=float).reshape(-1,2)
+        base=np.asarray(grd(p),dtype=float)
+        x,y=p.T
+        use=np.flatnonzero((y<-235.)|((x<-236.)&(y<69.)))
+        if not len(use) or not self.index:
+            return base
+        offsets=np.array([(0,0),(.208,0),(-.208,0),(0,.208),(0,-.208),
+                          (.147,.147),(-.147,.147),(.147,-.147),(-.147,-.147)])
+        q=(p[use,None,:]+offsets).reshape(-1,2)
+        points=S.points(q)
+        ref=np.repeat(base[use],len(offsets))
+        top=ref.copy()
+        for tree,a,b,c,inv in self.index:
+            i,j=tree.query(points)
+            d=q[i]-a[j,:2]
+            s=(d[:,0]*c[j,1]-d[:,1]*c[j,0])*inv[j]
+            t=(d[:,1]*b[j,0]-d[:,0]*b[j,1])*inv[j]
+            z=a[j,2]+s*b[j,2]+t*c[j,2]
+            ok=(s>=-.00001)&(t>=-.00001)&(s+t<=1.00001)&(z<=ref[i]+1.89)
+            np.maximum.at(top,i[ok],z[ok])
+        top=top.reshape(-1,len(offsets))
+        finish=np.maximum(top[:,0],top.max(axis=1)-.058)
+        base[use]=np.where(finish>base[use]+.039,finish,base[use])
+        return base
+
+    def thresholds(self,p):
+        d=grd(p)
+        level=self.levels(p)
+        for xy,z,target in zip(p,d,level):
+            if target>z+.072:
+                self.book.log['streetContacts'].append(
+                    [*_q(xy),round(float(z),4),round(float(target),4)])
+        return level
+
+
 class _Book:
     def __init__(self,w,out):
         self.w=w
@@ -206,6 +312,11 @@ class _Book:
         count={k:len(self.out[k])-self.before[k]
                for k in ('floors','slopes','entries','paths','supports')}
         count['triangles']=int(self.w.nf-self.nf)
+        detail=Counter()
+        for m in getattr(self.w,'json',()):
+            detail[str(m.get('detail') or m.get('component') or m.get('layer','other'))]+=m['nf']
+        self.log['trianglesByDetail']=[dict(detail)]
+        print('PUBLIC BRIDGE GEOMETRY',dict(detail.most_common(20)),flush=True)
         notes={
             'counts':count,'units':'EPSG:2326 less 834450,816250. Z in metres PD',
             'source':'OSM contributors, ODbL. geo/routes. LandsD terrain and building silhouettes.',
@@ -222,7 +333,8 @@ class _Book:
         risk={key:notes['audit'].get(key,[]) for key in (
             'unresolvedStair','noGradeAccess','shortLanding','steepStair',
             'lowLinks','exchangeReconciliation','gradeCanopy','highCrossings',
-            'westFoyers','carriageways','externalOnly','riseControls','hillFlights','publicInteriors','surveyedTerraces','turnLandings')}
+            'westFoyers','carriageways','externalOnly','riseControls','hillFlights','publicInteriors','surveyedTerraces','turnLandings',
+            'streetContacts','gradeSources')}
         risk['counts']=count
         risk['sourcePaths']=dict(self.route_ids)
         risk['steepSegments']=[]
@@ -235,6 +347,10 @@ class _Book:
                         risk['steepSegments'].append(
                             dict(way=k,path=j,leg=leg,ratio=round(ratio,4),ends=[a,b]))
         (QA/'footbridge_risk_v1.0.json').write_text(json.dumps(risk,ensure_ascii=False,indent=1))
+        rises=sorted([e for e in risk['streetContacts'] if e[-1]-e[-2]>.73],key=lambda e:e[-2]-e[-1])
+        print('STREET SHOULDER CONTACTS >0.73m',len(rises),rises[:28],flush=True)
+        print('UNASSIGNED BRIDGE MOUTHS',risk['unresolvedStair'],risk['noGradeAccess'],flush=True)
+        print('STAIR REVIEW',[(r['way'],r['path'],r['leg'],r['ratio']) for r in risk['steepSegments']][:72],flush=True)
         print('BRIDGE ROUTING REVIEW',{k:len(v) for k,v in risk.items() if isinstance(v,list)},flush=True)
         print('PUBLIC FOOTBRIDGES',count,flush=True)
         return count
@@ -469,15 +585,15 @@ def _continuous_cover(m,p,start,end,w,close,a,b,depth,ground,tubes):
             m.bar(p(s-.405*station,0,depth-.218),p(s-.096*station,0,depth-.218),.159,.067,'FB lamp')
 
 
-def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0):
+def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0,rests=True):
     """Upward runs with level rests. Sweep the collision line through tread centres."""
     if b[2]<a[2]:
-        return list(reversed(_flights(book,m,b,a,w,name,cover,close,skip1,skip0)))
+        return list(reversed(_flights(book,m,b,a,w,name,cover,close,skip1,skip0,rests)))
     L,p=_frame(a,b)
     rise=b[2]-a[2]
     count=max(1,ceil(rise/.172))
     # If there is room, allow an intermediate landing after every 12..15 risers.
-    rest=max(0,min((count-1)//13,int((L-count*.266)/1.24)))
+    rest=max(0,min((count-1)//13,int((L-count*.266)/1.24))) if rests else 0
     depth=min(1.64,(L-.265*count)/max(1,rest)) if rest else 0.
     run=(L-rest*depth)/count
     stair=[a]
@@ -860,6 +976,19 @@ def _rows(rows,book):
             # bridge and the public corridor share a single wall reveal.
             pts[0]=mxy(-126.,46.58878892)[:2]
             portals.add(pts[0])
+            # The west arcade has its own slab as far as the glazed edge.
+            # Keep the original OSM line through the shop, including its
+            # walking surface, and expose the real exit on the same level.
+            a,b=pts[2:4]
+            u,v=ml(*a)[0],ml(*b)[0]
+            if u>-171.42 and v<-174.08:
+                pts[3:3]=[_lerp(a,b,(x-u)/(v-u)) for x in (-171.42,-174.08)]
+                portals.add(pts[3])
+        if key==107361341:
+            # Changes of grade on the same span. The road's swept width
+            # intersects this axis at stations 15.87..25.52 from the elbow.
+            a,b=pts[1:3]
+            pts[2:2]=[_lerp(a,b,x/_dist(a,b)) for x in (1.32,14.66,26.08)]
         if t['highway']=='steps':
             steps[key]=pts
         elif _deck(t) or key in LANDINGS:
@@ -924,22 +1053,42 @@ def _restore_t_junctions(elevated,steps,rows,book):
 
 
 def _crossing_heights(elevated,anchors,surface,book):
-    # Cotton Tree Drive and the Harcourt flyover travel on the first raised
-    # deck under 107361341. The other two layer-2 paths cross 242113691.
-    # Respect vertical separation even though the OSM routing graph ties
-    # these spans to layer-1 paths farther along the same pedestrian network.
-    for k,limit in ((107361341,97.),(242113700,1.e4),(242113701,1.e4)):
-        if k not in elevated:
-            continue
-        path=elevated[k]
-        line=LineString(path)
-        active=[p for p in path if line.project(Point(*p))<=limit]
-        if len(active)<2:
-            continue
-        high=max(surface[p] for p in active)+11.226
-        for p in active:
-            anchors[p]=round(high,4)
-        book.log['highCrossings'].append([k,round(high,4),_q(active[0]),_q(active[-1])])
+    """Hold physical crossings in section, preserving each lobby threshold.
+
+    HF40 passes above two raised carriageways. At the crossed sections
+    the existing road mesh reaches 11.61 mPD. The broad deck must clear
+    both *edges* of the road, rather than using a neighbouring hilltop
+    as a datum for the entire approach through Queensway Plaza.
+    https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1170
+
+    HF109 in turn passes UNDER the Cotton Tree Drive flyover. Its side
+    passages run alongside the road and above the transverse passage.
+    https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1165
+    Numbers below are section fits to the street meshes and known podium
+    mouths, not an assertion of surveyed staircase or soffit dimensions.
+    """
+    def control(k,z):
+        if k not in elevated:return
+        pts=elevated[k]
+        if isinstance(z,(int,float)):z=[z]*len(pts)
+        if len(z)!=len(pts):
+            raise ValueError('Changed junctions on '+str(k)+': '+str(pts))
+        for p,h in zip(pts,z):
+            anchors.setdefault(p,round(h,4))
+        book.log['highCrossings'].append([k,[_q((*p,anchors[p])) for p in pts]])
+    if 107361341 in elevated:
+        control(107361341,(12.760,12.810,12.810,17.374,17.374,15.88,15.604,
+                           15.454,14.36,13.836))
+    control(242113700,(14.120,14.180,14.211,14.265,15.140))
+    control(242113701,(13.57,13.57,13.488,13.425,13.385,13.300))
+    control(242113691,(10.770,10.231,10.13))
+    control(242113682,15.140)
+    control(242113683,(13.300,13.119))
+    control(107361339,(12.708,12.708,12.956,13.119))
+    control(728783127,(15.88,15.14))
+    for p in elevated.get(728925102,()):
+        if ml(*p)[0]>=-174.11:
+            anchors[p]=9.88
 
 
 def _fit_rises(book,sites,elevated,flights,heights,grounded,anchors):
@@ -1055,7 +1204,13 @@ def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
     """Estimate section controls once per *node*, including mid-way forks."""
     xy=sorted({p for group in (elevated,steps,ground) for line in group.values() for p in line})
     surface=book.bases
+    frame={p for line in elevated.values() for p in line}
     surface.update({p:_ground(z) for p,z in zip(xy,grd(xy))})
+    # A public bridge itself follows its section controls. Sample only its
+    # at-grade approaches, never project an upper deck onto the street.
+    street=[p for p in xy if p not in frame]
+    if street:
+        surface.update({p:_ground(z) for p,z in zip(street,book.paving.thresholds(street))})
     adjacency=defaultdict(set)
     owner=defaultdict(set)
     for key,pts in elevated.items():
@@ -1245,40 +1400,56 @@ def _width(tags,default,ceiling):
     return min(ceiling,max(1.68,v))
 
 
-def _hillside(book,k,pts,heights):
-    """Fit independent street stairs to measured grade changes along their
-    length. Retain each original corner and both street ties. Use the DTM in
-    the same frame as landscape. A single chord through the hill can cut a
-    metre below the ground between its two ends.
-    """
-    path=[]
-    total=0.
-    residual=0.
-    for j,(a,b) in enumerate(zip(pts,pts[1:])):
-        d=_dist(a,b)
-        n=max(1,ceil(d/.843))
-        xy=[_lerp(a,b,i/n) for i in range(n+1)]
-        z=[float(v)+.081 for v in grd(xy)]
-        for i in (0,-1):
-            if xy[i] in heights:
-                z[i]=heights[xy[i]]
-        if j==0:z[0]=heights[pts[0]]
-        if j+2==len(pts):z[-1]=heights[pts[-1]]
-        if path:z[0]=path[-1][2]
-        delta=max(abs(z[q]-z[0]-(z[-1]-z[0])*q/n) for q in range(n+1))
-        residual=max(residual,delta)
-        chosen=[0]
-        while chosen[-1]!=n:
+def _grade_chords(z,controls,above=.103,below=.053):
+    """Thin sampled profiles while preserving every original OSM turn."""
+    chosen=[0]
+    for n in controls[1:]:
+        while chosen[-1]<n:
             i=chosen[-1]
             for r in range(n,i,-1):
-                if all(-.119<z[q]-z[i]-(z[r]-z[i])*(q-i)/(r-i)<.081 for q in range(i+1,r)):
+                if all(-above<z[q]-z[i]-(z[r]-z[i])*(q-i)/(r-i)<below
+                       for q in range(i+1,r)):
                     chosen.append(r)
                     break
-        for i in (chosen[1:] if j else chosen):
-            path.append((*xy[i],round(z[i],4)))
-        total+=d
+    return chosen
+
+
+def _resample(pts,spacing):
+    xy=[pts[0]]
+    controls=[0]
+    for a,b in zip(pts,pts[1:]):
+        n=max(1,ceil(_dist(a,b)/spacing))
+        xy.extend(_lerp(a,b,i/n) for i in range(1,n))
+        xy.append(b)
+        controls.append(len(xy)-1)
+    return xy,controls
+
+
+def _hillside(book,k,pts,heights):
+    """Fit outdoor flights to the built ground without sinking into the hill.
+
+    Smooth the transition when the street crown or an outside curb ends.
+    Densification is used for fitting only. The final deck retains sparse
+    grade breaks and does not build a separate mesh at every sample.
+    """
+    xy,controls=_resample(pts,.294)
+    z=[float(v)+.076 for v in book.paving.levels(xy)]
+    length=[_dist(a,b) for a,b in zip(xy,xy[1:])]
+    n=len(z)-1
+    pinned={i:heights[xy[i]] for i in controls if xy[i] in heights}
+    for i,v in pinned.items():
+        z[i]=v
+    for i in range(1,n+1):
+        if i not in pinned:
+            z[i]=max(z[i],z[i-1]-.653*length[i-1])
+    for i in range(n-1,-1,-1):
+        if i not in pinned:
+            z[i]=max(z[i],z[i+1]-.653*length[i])
+    residual=max(abs(z[i]-z[a]-(z[b]-z[a])*(i-a)/(b-a))
+                 for a,b in zip(controls,controls[1:]) for i in range(a,b+1))
+    path=[(*xy[i],round(z[i],4)) for i in _grade_chords(z,controls)]
     book.log['hillFlights'].append(dict(way=k,controls=len(path),terrainBend=round(residual,3),
-            run=round(total,3),start=_q(path[0]),end=_q(path[-1])))
+            run=round(sum(length),3),start=_q(path[0]),end=_q(path[-1])))
     return path
 
 
@@ -1426,6 +1597,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
         if not horizontal or len(links)<2:
             continue
         r=max(t[2] for t in horizontal)*.5
+        if all(k==728925102 for k,_,_,_ in horizontal) and ml(*p)[0]>-171.419:
+            continue
         if all(k==west.SHUN[0] for k,_,_,_ in horizontal):
             continue
         if any((p,q) in mitres for _,q,_,_ in horizontal):
@@ -1472,6 +1645,14 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             dz=abs(a[2]-b[2])
             if dz>.236 and dz/L>.226:
                 profile.extend(_flights(book,m,a,b,w,name,covered,close,sa,sb)[1:])
+                continue
+            if k==728925102 and ml(*mid[:2])[0]>-171.42:
+                # The IFC L1 floor, walls and rail openings exist in ifc_mall.
+                # Do not run new bridge rails or a second slab through shops.
+                if max(abs(a[2]-9.88),abs(b[2]-9.88))>.002:
+                    raise ValueError('IFC L1 threshold changed')
+                if not flat:book.grade(a,b,width,name,level,'Link')
+                profile.append(b)
                 continue
             if k==west.SHUN[0] or (k in west.FOYERS and b==path[-1]):
                 assert flat, 'West gallery detached from common 1/F control'
@@ -1563,7 +1744,8 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
             pos+=_dist(a,b)
             z=heights.get(b,start+(end-start)*pos/runleft)
             path.append((*b,z))
-        if not lip and pts[0] in grounded and pts[-1] in grounded and not _bridge(t):
+        hillside=not lip and pts[0] in grounded and pts[-1] in grounded and not _bridge(t)
+        if hillside:
             path=_hillside(book,k,pts,heights)
         elif k==148784108:
             # HF50 on Queensway has one continuous helical stair, not a
@@ -1601,7 +1783,7 @@ def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
                 book.grade(a,b,w-.49,name,'樓梯','Rest')
                 profile.append(b)
             else:
-                profile.extend(_flights(book,m,a,b,w,name,_covered(t),close,begin,stop)[1:])
+                profile.extend(_flights(book,m,a,b,w,name,_covered(t),close,begin,stop,rests=not hillside)[1:])
             if i+2<len(path):
                 # Mould only the outside of the bend. An uncut disk projects
                 # over the downhill treads and hides the first three risers.
@@ -1683,8 +1865,13 @@ def _ground_covers(book,sites,ground,rows):
             if span.geom_type!='LineString' or span.length<(.63 if low else 1.68):
                 continue
             xy=list(span.simplify(.025).segmentize(3.615).coords)
-            zs=grd(xy)
-            points=[(*p,lower(k,p,z)) for p,z in zip(xy,zs)]
+            hill=any(y<-235. or (x<-236. and y<69.) for x,y in xy)
+            if hill:
+                xy,controls=_resample(xy,.387)
+                z=[lower(k,p,v) for p,v in zip(xy,book.paving.levels(xy))]
+                points=[(*xy[i],z[i]) for i in _grade_chords(z,controls,.081,.068)]
+            else:
+                points=[(*p,lower(k,p,v)) for p,v in zip(xy,grd(xy))]
             valid=[]
             for a,b in zip(points,points[1:]):
                 length=_dist(a,b)
@@ -1738,6 +1925,7 @@ def _ground_covers(book,sites,ground,rows):
 def furnish_bridges(w,out):
     """Extend a shared Pack and manifest. All external coordinates are global."""
     book=_Book(w,out)
+    book.paving=_Pavement(book)
     rows={r['id']:r for r in read('routes')}
     _finance(book,rows)
     _exchange(book,rows)

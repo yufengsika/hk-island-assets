@@ -290,6 +290,7 @@ jobs:
           if test -f city/src/planting.py; then python -u city/src/planting.py; fi
           if test -f city/src/interior.py; then python -u city/src/interior.py; fi
           python -u city/src/indoors.py
+          python -u city/src/base_section.py city/build
           du -h city/build/*
       - uses: actions/upload-artifact@v4
         with:
@@ -881,6 +882,7 @@ jobs:
         run: |
           python3 -m venv /tmp/hkclear
           /tmp/hkclear/bin/pip -q install numpy==2.2.6
+          /tmp/hkclear/bin/python -u city/src/base_section.py stage/city/build
           /tmp/hkclear/bin/python -u city/src/clearance.py --build stage/city/build --output site/central/clearance-check.json --samples 8
           /tmp/hkclear/bin/python - <<'PY'
           import json
