@@ -75,6 +75,12 @@ export function transfer(){
 }
 export function domain(state){
  const {items,zones}=state,marine=zones.marine,nav=network(zones);state.network=nav;
+ // Retain the two surveyed, round-ended public pier decks and all three
+ // rail segments. Cross-shore distances share public_piers.py's frame.
+ const hkIsland=zones.coast.find(k=>k[0]===2)?.[1]?.[0];
+ const shoreLength=Math.hypot(59.508,173.792);
+ const along=59.508/shoreLength,across=173.792/shoreLength;
+ const publicPiers=zones.avenue.civil?.public_piers;
  const lower=marine.ground.lower_z,upper=marine.ground.upper_z;
  const carInverse=new T.Matrix4();
  const allow=(p,level)=>{p.y=level;return true};
@@ -149,14 +155,28 @@ export function domain(state){
        let level=(y>13.234||y< -28.39)?4.123:3.983;return allow(p,level);
     }
     if(x>110&&x<138&&Math.abs(y)<18.76)return allow(p,3.987);
-    if(e< -315||e>325||n< -199||n>277)return false;
+    if(e< -465||e>424||n< -230||n>411)return false;
     if(nav.blocked(e,n))return false;
+    if(publicPiers&&e>280&&n>-64&&n<152){
+      const u=(e-300.416)*along-(n-125.519)*across;
+      const v=(e-300.416)*across+(n-125.519)*along;
+      const ramp=Math.min(Math.abs(u-37.004),Math.abs(u-119.9))<8.526;
+      if(u>=0&&u<=shoreLength&&v> -16.22){
+         if(nav.wall(e,n))return false;
+         if(v>-.525&&!ramp)return false;
+         if(nav.raised(e,n))return allow(p,4.012+(ramp?.117:0)*clamp((v+3.48)/3.2,0,1));
+         if(v>-.5)return false;
+         if(hkIsland&&faces(e,n,hkIsland))return allow(p,3.945);
+      }
+    }
     if(e>154&&e<232&&n>115&&n<181){
        if(nav.wall(e,n))return false;
        return allow(p,nav.raised(e,n)||n>139?4.117:3.97)
     }
     if(nav.wall(e,n))return false;
     if(nav.raised(e,n))return allow(p,4.117);
+    if(hkIsland&&!faces(e,n,hkIsland))return false;
+    if(e>218&&e<=360&&n> -76&&n<163&&!nav.road(e,n,.1))return allow(p,3.941);
     if(!nav.road(e,n,3.164)&&!(n>113&&n<172&&e>103&&e<225))return false;
     return allow(p,3.973)
  }
