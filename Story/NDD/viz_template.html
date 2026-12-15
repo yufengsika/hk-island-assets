@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>逆潮 · NDD 剧情链可视化</title>
+<meta name="claude:search" content="逆潮游戏的叙事设计文档可视化。按章节和主角分行显示任务节点与前置关系，点击节点高亮上下游链，并查看触发条件、变量读写和解锁。也有变量表、区域表、结局判定和全部节点表。类似任务流程图或剧情树。">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2a33;--mute:#6b7a86;--line:#c9d1d6;--lin:#2f6f9f;--kun:#b5651d;--man:#7a4d9b;--all:#3a7d5c;--chr:#8a8f94}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:18px;margin:0}
+.sub{color:var(--mute);font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button,.chip{border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:16px;cursor:pointer;font:inherit;color:var(--ink)}
+nav button.on,.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toolbar{padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=search]{padding:6px 12px;border:1px solid var(--line);border-radius:16px;font:inherit;min-width:200px}
+.main{display:flex;align-items:flex-start}
+#stage{flex:1;overflow:auto;padding:0 20px 40px;min-width:0}
+#panel{width:340px;flex:none;position:sticky;top:0;max-height:100vh;overflow:auto;border-left:1px solid var(--line);background:var(--card);padding:16px}
+#panel h2{font-size:16px;margin:0 0 4px}
+#panel .k{color:var(--mute);font-size:12px;margin-top:10px}
+#panel code{background:#eef1f3;padding:1px 5px;border-radius:4px;font-size:12px;word-break:break-all}
+#panel .lk{cursor:pointer;color:var(--lin);text-decoration:underline;margin-right:6px}
+#canvas{position:relative}
+svg{position:absolute;left:0;top:0;pointer-events:none}
+.node{position:absolute;width:150px;height:52px;background:var(--card);border:1.5px solid var(--line);border-left-width:5px;border-radius:8px;padding:5px 8px;cursor:pointer;overflow:hidden;transition:opacity .15s}
+.node b{font-size:11px;color:var(--mute);display:block}
+.node span{font-size:13px;white-space:nowrap}
+.node.dim{opacity:.18}
+.node.sel{box-shadow:0 0 0 3px rgba(29,42,51,.35)}
+.node.small{height:46px}
+.colhead{position:absolute;top:0;text-align:center;font-weight:600}
+.colhead small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.lanelabel{position:absolute;left:0;font-weight:600;font-size:13px;writing-mode:horizontal-tb}
+.lanebg{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+path.e{fill:none;stroke:#9aa7b0;stroke-width:1.4}
+path.e.hi{stroke:var(--ink);stroke-width:2.2}
+path.e.dim{opacity:.08}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:13px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#eef1f3;position:sticky;top:0}
+.sec{display:none;padding:16px 20px}.sec.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+@media(max-width:800px){.main{flex-direction:column}#panel{width:100%;position:static;max-height:none;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>逆潮 · NDD 剧情链</h1><div class="sub">点节点看上下游链 · 数据来自 Story/NDD/chains.csv</div></div>
+  <nav id="tabs"></nav>
+</header>
+
+<div id="v-graph" class="sec on" style="padding:0">
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="搜索节点 / 变量，如 honesty、董事会">
+    <span class="chip on" data-f="L1">主线 L1</span>
+    <span class="chip on" data-f="L2">角色线 L2</span>
+    <span class="legend"><span><i style="background:var(--lin)"></i>林照</span><span><i style="background:var(--kun)"></i>阿坤</span><span><i style="background:var(--man)"></i>简曼</span><span><i style="background:var(--all)"></i>多人/三人</span><span><i style="background:var(--chr)"></i>角色线</span></span>
+  </div>
+  <div class="main">
+    <div id="stage"><div id="canvas"><svg id="svg"></svg></div></div>
+    <aside id="panel"><div class="sub">点击任意节点查看触发、前置、写入变量和上下游链。</div></aside>
+  </div>
+</div>
+
+<div id="v-flags" class="sec"><div class="box"><table id="t-flags"></table></div></div>
+<div id="v-zones" class="sec"><div class="box"><table id="t-zones"></table></div></div>
+<div id="v-end" class="sec" id="end"></div>
+<div id="v-all" class="sec">
+  <div class="toolbar" style="padding:0 0 10px" id="layerchips"></div>
+  <div class="box" style="overflow:auto"><table id="t-all"></table></div>
+</div>
+
+<script>
+const D=__DATA__;
+const N=D.nodes, byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const CH=["","2号码头 · 开盘","3号码头 · 家人","4号码头 · 旧人","5号码头 · 风向","6号码头 · 风声","7号码头 · 另一端","8号码头 · 逆潮"];
+const LANES=["林照","阿坤","简曼","三人","角色线"];
+const COL={林照:"var(--lin)",阿坤:"var(--kun)",简曼:"var(--man)",三人:"var(--all)",角色线:"var(--chr)"};
+const NW=150,NH=52,CW=190,GAPY=10,X0=96,TOP=52;
+const split=s=>(s||"").split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+const laneOf=n=>n.layer==="L2"?"角色线":(["林照","阿坤","简曼"].includes(n.pov)?n.pov:"三人");
+const show={L1:true,L2:true};
+
+// 边：requires ∪ unlocks（只连已有节点）
+const edgeSet=new Set(), edges=[];
+function addE(a,b){if(!byId[a]||!byId[b]||a===b)return;const k=a+">"+b;if(edgeSet.has(k))return;edgeSet.add(k);edges.push([a,b]);}
+N.forEach(n=>{split(n.requires).forEach(r=>addE(r,n.id));split(n.unlocks).forEach(u=>addE(n.id,u));});
+const down={},up={};edges.forEach(([a,b])=>{(down[a]??=[]).push(b);(up[b]??=[]).push(a)});
+
+let sel=null,layout={};
+function build(){
+  const cv=document.getElementById("canvas");cv.querySelectorAll(".node,.colhead,.lanelabel,.lanebg").forEach(e=>e.remove());
+  const vis=N.filter(n=>(n.layer==="L1"&&show.L1)||(n.layer==="L2"&&show.L2));
+  const cell={};vis.forEach(n=>{const c=parseInt(n.chapter);if(!c)return;const k=laneOf(n)+"|"+c;(cell[k]??=[]).push(n)});
+  const lanes=LANES.filter(l=>vis.some(n=>laneOf(n)===l));
+  let y=TOP;const laneY={};
+  lanes.forEach(l=>{let m=1;for(let c=1;c<=7;c++)m=Math.max(m,(cell[l+"|"+c]||[]).length);laneY[l]=[y,m*(NH+GAPY)+14];y+=m*(NH+GAPY)+14});
+  layout={};
+  for(const k in cell){const[l,c]=k.split("|");cell[k].forEach((n,i)=>{layout[n.id]={x:X0+(c-1)*CW,y:laneY[l][0]+8+i*(NH+GAPY)}})}
+  const W=X0+7*CW+20,H=y+10;cv.style.width=W+"px";cv.style.height=H+"px";
+  const svg=document.getElementById("svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
+  for(let c=1;c<=7;c++){const d=document.createElement("div");d.className="colhead";d.style.left=(X0+(c-1)*CW)+"px";d.style.width=NW+"px";d.innerHTML="第"+"一二三四五六七"[c-1]+"章<small>"+CH[c]+"</small>";cv.appendChild(d)}
+  lanes.forEach(l=>{const b=document.createElement("div");b.className="lanebg";b.style.top=laneY[l][0]+"px";cv.appendChild(b);const t=document.createElement("div");t.className="lanelabel";t.style.top=(laneY[l][0]+14)+"px";t.style.color=COL[l];t.textContent=l;cv.appendChild(t)});
+  vis.forEach(n=>{const p=layout[n.id];if(!p)return;const d=document.createElement("div");d.className="node"+(n.layer==="L2"?" small":"");d.dataset.id=n.id;d.style.left=p.x+"px";d.style.top=p.y+"px";d.style.borderLeftColor=COL[laneOf(n)];d.innerHTML="<b>"+n.id+" · "+n.pov+"</b><span>"+n.name+"</span>";d.onclick=()=>pick(n.id);cv.appendChild(d)});
+  drawEdges();apply();
+}
+function drawEdges(){
+  const svg=document.getElementById("svg");svg.innerHTML="";
+  edges.forEach(([a,b])=>{const A=layout[a],B=layout[b];if(!A||!B)return;let d;
+    if(A.x===B.x){const off=((a.charCodeAt(a.length-1)+b.charCodeAt(b.length-1))%7-3)*9,sx=A.x+NW/2+off,down_=B.y>A.y;const sy=down_?A.y+NH:A.y,ty=down_?B.y:B.y+NH;d=`M${sx} ${sy} L${sx} ${ty}`}
+    else{const sx=A.x+NW,sy=A.y+NH/2,tx=B.x,ty=B.y+NH/2,m=(sx+tx)/2;d=`M${sx} ${sy} C${m} ${sy} ${m} ${ty} ${tx} ${ty}`}
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);p.setAttribute("class","e");p.dataset.a=a;p.dataset.b=b;svg.appendChild(p)});
+}
+let DEPTH=2;
+function chain(id,dp=DEPTH){const s=new Set([id]);const walk=(m,x,d)=>{if(d>=dp)return;(m[x]||[]).forEach(y=>{if(!s.has(y)){s.add(y);walk(m,y,d+1)}})};walk(up,id,0);walk(down,id,0);return s}
+function apply(){
+  const q=document.getElementById("q").value.trim().toLowerCase();
+  let keep=null;
+  if(sel)keep=chain(sel);
+  else if(q)keep=new Set(N.filter(n=>JSON.stringify(n).toLowerCase().includes(q)).map(n=>n.id));
+  document.querySelectorAll(".node").forEach(e=>{e.classList.toggle("dim",!!keep&&!keep.has(e.dataset.id));e.classList.toggle("sel",e.dataset.id===sel)});
+  document.querySelectorAll("path.e").forEach(e=>{const on=!keep||(keep.has(e.dataset.a)&&keep.has(e.dataset.b));e.classList.toggle("dim",!on);e.classList.toggle("hi",!!sel&&on)});
+}
+function link(id){return byId[id]?`<span class="lk" onclick="pick('${id}')">${id}</span>`:`<code>${id}</code>`}
+function pick(id){
+  sel=(sel===id?null:id);apply();const n=byId[id],p=document.getElementById("panel");
+  if(!sel){p.innerHTML='<div class="sub">点击任意节点查看详情。</div>';return}
+  const sets=split(n.sets.replace(/[=+±-].*$/,"")).concat(split(n.sets).map(s=>s.split(/[=+±]/)[0])).filter(Boolean);
+  const keys=D.flags.map(f=>f.key);
+  const w=[...new Set(split(n.sets).map(s=>s.split(/[=+±]/)[0].trim()).filter(k=>keys.includes(k)))];
+  const readers=k=>N.filter(m=>m.id!==n.id&&(m.trigger+m.requires+m.actions).includes(k)).map(m=>m.id);
+  p.innerHTML=`<h2>${n.id} · ${n.name}</h2><div class="sub">${n.layer} · 第${n.chapter}章 · ${n.pov}</div>
+  <div class="k">触发</div><code>${n.trigger}</code>
+  <div class="k">前置</div>${split(n.requires).map(link).join("")||"—"}
+  <div class="k">行为</div>${n.actions||"—"}
+  <div class="k">写入变量</div>${n.sets?n.sets:"—"}
+  ${w.map(k=>`<div class="k">变量 ${k} 被谁读取</div>${readers(k).map(link).join("")||"—"}`).join("")}
+  <div class="k">解锁</div>${split(n.unlocks).map(link).join("")||"—"}
+  <div class="k">失败 / 跳过</div>${n.fail_skip||"—"}
+  <div class="k">高亮范围</div>前后各 ${DEPTH>=99?"全部":DEPTH+" 步"}（${chain(id).size-1} 个相关节点） <span class="lk" onclick="DEPTH=DEPTH>=99?2:99;const k=sel;sel=null;pick(k)">${DEPTH>=99?"收窄到2步":"展开整条链"}</span>`;
+}
+// 页签
+const tabs=[["graph","流程图"],["flags","变量"],["zones","区域"],["end","结局判定"],["all","全部节点"]];
+const tb=document.getElementById("tabs");
+tabs.forEach(([k,t],i)=>{const b=document.createElement("button");b.textContent=t;b.className=i?"":"on";b.onclick=()=>{document.querySelectorAll(".sec").forEach(s=>s.classList.toggle("on",s.id==="v-"+k));[...tb.children].forEach(x=>x.classList.toggle("on",x===b));location.hash=k};tb.appendChild(b)});
+function tbl(id,cols,rows){document.getElementById(id).innerHTML="<tr>"+cols.map(c=>"<th>"+c[1]+"</th>").join("")+"</tr>"+rows.map(r=>"<tr>"+cols.map(c=>"<td>"+(r[c[0]]??"")+"</td>").join("")+"</tr>").join("")}
+tbl("t-flags",[["key","key"],["type","类型"],["default","默认"],["range","取值"],["note","说明"]],D.flags);
+tbl("t-zones",[["zone","区域"],["name","名称"],["asset_ref","资产来源"],["type","类型"]],D.zones);
+// 结局
+const E=N.filter(n=>n.layer==="L5");
+document.getElementById("v-end").innerHTML='<div class="box"><b>判定顺序：先满足的先出</b></div>'+["E-D","E-C","E-A","E-B"].map(i=>byId[i]).map(n=>`<div class="box"><b>${n.name}</b><br><code>${n.trigger}</code><br>${n.actions||""}</div>`).join("");
+// 全部节点
+let lf="ALL";
+const LN={ALL:"全部",L0:"L0 世界",L1:"L1 主线",L2:"L2 角色线",L3:"L3 支线",L4:"L4 系统",L5:"L5 结局"};
+const lc=document.getElementById("layerchips");
+Object.keys(LN).forEach(k=>{const c=document.createElement("span");c.className="chip"+(k==="ALL"?" on":"");c.textContent=LN[k];c.onclick=()=>{lf=k;[...lc.children].forEach(x=>x.classList.toggle("on",x===c));fillAll()};lc.appendChild(c)});
+function fillAll(){tbl("t-all",[["id","ID"],["chapter","章"],["pov","视角"],["name","名称"],["trigger","触发"],["requires","前置"],["actions","行为"],["sets","写入"],["unlocks","解锁"],["fail_skip","失败/跳过"]],N.filter(n=>lf==="ALL"||n.layer===lf))}
+fillAll();
+document.getElementById("q").oninput=()=>{sel=null;apply()};
+document.querySelectorAll(".chip[data-f]").forEach(c=>c.onclick=()=>{const f=c.dataset.f;show[f]=!show[f];c.classList.toggle("on",show[f]);sel=null;build()});
+build();
+const h=location.hash.slice(1);if(tabs.some(t=>t[0]===h)){[...tb.children][tabs.findIndex(t=>t[0]===h)].click()}
+</script>
+</body>
+</html>
