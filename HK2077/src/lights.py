@@ -8,8 +8,14 @@ def practicals(sc,col,s):
         light=bpy.data.objects.new(key,d);light.location=loc
         light.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
         col.objects.link(light)
+        return light
+    for key,(x,y,z),size,power,rgb,rotation in getattr(s,'rooms',[]):
+        light=lamp(key,(x,y,z),(x,y,z-2),size,power,rgb)
+        light.rotation_euler[2]=rotation
     for name,(x,y,z),size,power,rgb in getattr(s,'station_lights',[]):
         lamp(name,(x,y,z),(x,y,z-4),size,power,rgb)
+    for name,(x,y,z),size,power,rgb in getattr(s,'deep_lights',[]):
+        lamp(name,(x,y,z),(x,y,z-2),size,power,rgb)
     for i in range(9):
         y=-487.7+i*14.32
         for k,x in enumerate([23.46,48.72]):

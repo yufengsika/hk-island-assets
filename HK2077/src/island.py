@@ -670,6 +670,9 @@ def gondola(g,grade,num,hero=False):
         n.beam((3.135,0,.68),(2.865,0,2.607),.082,.093,'hk_gunmetal')
         for j in range(9):
             n.box(-1.8+.45*j,-.843,-.534,.12,.307,.086,'hk_panel')
+    _rope_mount(g,grade,hero)
+
+def _rope_mount(g,grade,hero):
     # Physical suspension, articulated running gear and the two track ropes.
     g.box(0,0,3.115,1.62,1.15,.28,'hk_gunmetal')
     g.rod((0,-.51,3.39),(0,.51,3.39),.283,'hk_satin',14)
@@ -1121,6 +1124,8 @@ def shelley(s,data=None):
     g=Site(s,-225,-255,0,atan2(-500,-505))
     terminus(g,'Central',206,2,276,True,data)
     terminus(g.sub(d,0,0,pi),'MidLevels',302,0,357,False,data)
+    _ropedock(g.sub(0,0,206),'Central',14)
+    _ropedock(g.sub(d,0,302,pi),'MidLevels',15)
     span=d-54
     # Lowest rope point is Central, as the rise exceeds four times the 19m sag.
     def height(x):
@@ -1145,6 +1150,177 @@ def shelley(s,data=None):
     g.cam('05.Shelley.06',(89.4,16.14,z+4.245),(75.8,10.421,z+2.725),27)
     g.cam('05.Central.45F',(65.2,-13.41,215.5),(25.56,1.2,209.4),31)
     g.cam('05.Shelley.Line',(411.2,-510.8,477.6),(d*.5,0,210.1),28)
+
+def _ropedock(a,key,num):
+    """Local station X points down the line. Boarding from the outer hall
+    and alighting to the island are both level, behind the running slots.
+    """
+    label='05.'+key+'.EndCrossing'
+    a.group(label)
+    # Cross both slots beyond the last working roller (x=-6.31), below
+    # the return heads. A traveller can change sides with both cars away.
+    for side in (-1,1):
+        q=a.sub(0,6*side)
+        q.box(-10.1,0,-.429,4.2,3.38,.822,'hk_apron')
+        q.box(-10.1,0,-.002,4.192,3.339,.048,'hk_paving')
+        for x in (-11.416,-10.373,-9.33,-8.287):
+            q.box(x,0,.024,.022,3.328,.009,'hk_slate')
+        for y in (-1.69,1.69):
+            q.box(-10.1,y,.012,4.191,.116,.024,'hk_milled')
+        railing(q,(-8.086,-1.705,.024),(-8.086,1.705,.024),1.174,True,'hk_milled')
+        q.box(-8.142,0,.173,.106,3.375,.249,'hk_bearing')
+        q.box(-8.201,0,.202,.038,3.316,.066,'hk_route')
+        # Deck-edge fenders and the powered stop share the end of the trough.
+        for y in (-.958,.958):
+            q.box(-7.896,y,-.259,.202,.408,1.168,'hk_bearing')
+            q.beam((-7.928,y,.059),(-7.529,y,-.817),.189,.183,'hk_panel')
+            q.rod((-7.871,y,.162),(-7.552,y,.162),.074,'hk_milled')
+            q.rod((-7.614,y,.162),(-7.482,y,.162),.162,'hk_bumper')
+        q.box(-7.976,0,6.468,.249,1.525,.193,'hk_bearing')
+        for y in (-.52,.52):
+            q.rod((-8.197,y,6.46),(-7.623,y,6.46),.186,'hk_bumper')
+            q.rod((-7.623,y,6.46),(-7.535,y,6.46),.259,'hk_service')
+    a.box(-9.302,0,.023,.261,21.59,.029,'hk_linen')
+    for x in (-9.384,-9.302,-9.22):
+        a.box(x,0,.043,.023,21.568,.013,'hk_service')
+    a.box(-9.312,0,4.986,.372,20.842,.381,'hk_bearing')
+    for k in (-1,1):
+        a.box(-9.312,k*9.994,7.563,.106,.151,5.142,'hk_satin')
+        a.box(-9.312,k*5.381,4.773,.179,9.408,.067,'hk_route')
+        a.box(-9.095,k*5.518,4.976,.083,5.211,.064,'hk_service')
+
+    # A stopped, detachable, low-floor car under the straight 6.46 m ropes.
+    # The moving fleet still uses the sagged section outside the tower.
+    g=a.sub(8.60,6)
+    tag='05.Gondola.'+str(num)
+    g.group(tag+'.Underframe')
+    pan=cut(6.25,3.12,.5)
+    glass=cut(5.72,2.77,.43)
+    g.loft([(-.38,cut(5.22,2.45,.41)),(-.28,cut(5.68,2.62,.44)),(-.041,pan)],'hk_lacquer')
+    g.slab(cut(5.1,2.07,.24),-.51,-.365,'hk_gunmetal')
+    g.slab(pan,-.041,.028,'hk_lining')
+    for j in (-1,1):
+        g.box(0,j*.986,-.512,4.677,.16,.119,'hk_bearing')
+        for t in range(8):
+            g.box((t-3.5)*.537,j*.819,-.522,.122,.217,.096,'hk_milled')
+    g.group(tag+'.Glazing')
+    for i,(p,t) in enumerate(zip(pan,glass)):
+        q=pan[(i+1)%8]
+        v=glass[(i+1)%8]
+        g.beam((*p,.033),(*p,.683),.082,.079,'hk_maroon')
+        g.beam((*p,.664),(*t,2.628),.092,.092,'hk_seal')
+        if i in (0,4):
+            continue
+        edge(g,p,q,.309,.088,.563,'hk_lacquer')
+        edge(g,p,q,.636,.105,.097,'hk_ivory')
+        g.pane([(*p,.68),(*q,.68),(*v,2.61),(*t,2.61)],'hk_cabin_pane')
+    for sign in (-1,1):
+        n=g.sub(0,0,0,pi if sign==1 else 0)
+        n.group(tag+'.Shell')
+        n.beam((3.127,0,.65),(2.864,0,2.613),.069,.089,'hk_bearing')
+        n.box(3.171,0,.649,.04,1.573,.041,'hk_route')
+        n.box(0,-1.455,2.449,2.46,.174,.313,'hk_maroon')
+        n.box(0,-1.558,2.456,2.111,.074,.194,'hk_seal')
+        n.box(0,-1.602,2.463,1.589,.018,.048,'hk_guidance')
+        n.box(0,-1.33,2.436,1.896,.092,.21,'hk_bumper')
+        n.box(0,-1.279,2.417,1.613,.027,.057,'hk_route')
+        for k in (-1,1):
+            n.box(k*1.874,-1.519,.309,1.512,.082,.565,'hk_lacquer')
+            n.box(k*1.873,-1.522,.635,1.509,.104,.097,'hk_ivory')
+            n.pane([(k*1.115,-1.56,.68),(k*2.625,-1.56,.68),
+                    (k*2.43,-1.385,2.61),(k*1.115,-1.385,2.61)],'hk_cabin_pane')
+            n.box(k*1.111,-1.518,.361,.103,.121,.68,'hk_bearing')
+            n.beam((k*1.111,-1.517,.665),(k*1.111,-1.37,2.61),.099,.101,'hk_bearing')
+            n.box(k*1.057,-1.423,1.189,.053,.069,2.257,'hk_service')
+            n.rod((k*1.209,-1.293,.197),(k*1.209,-1.293,1.91),.027,'hk_milled')
+            for z in (.205,1.891):
+                n.rod((k*1.209,-1.296,z),(k*1.209,-1.478+.082*max(z-.68,0),z),
+                      .027,'hk_milled')
+            n.box(k*1.886,-1.427,2.449,1.496,.153,.119,'hk_bearing')
+            n.box(k*1.894,-1.403,2.371,1.404,.176,.056,'hk_milled')
+        n.group(tag+'.SlidingDoors')
+        # Plug leaves are completely outside the 2.06 m opening.
+        for k in (-1,1):
+            x=k*1.631
+            n.box(x,-1.602,.353,1.112,.064,.601,'hk_lacquer')
+            n.box(x,-1.603,.652,1.126,.071,.079,'hk_ivory')
+            n.box(x,-1.486,2.271,1.112,.087,.124,'hk_bearing')
+            n.box(x,-1.61,.075,1.129,.073,.085,'hk_milled')
+            n.box(x,-1.641,.259,.226,.024,.061,'hk_bumper')
+            n.box(x,-1.646,.268,.154,.023,.023,'hk_milled')
+            n.pane([(x-.518,-1.604,.681),(x+.518,-1.604,.681),
+                    (x+.518,-1.481,2.212),(x-.518,-1.481,2.212)],'hk_vitrine')
+            for edge_sign in (-1,1):
+                u=x+edge_sign*.529
+                n.beam((u,-1.604,.666),(u,-1.486,2.246),.069,.059,'hk_seal')
+                n.box(u,-1.603,.349,.059,.084,.598,'hk_bumper')
+                n.box(x+edge_sign*.33,-1.473,2.349,.106,.112,.083,'hk_milled')
+            n.beam((x-.356,-1.562,1.146),(x+.356,-1.562,1.146),.019,.033,'hk_linen')
+            n.beam((x-.356,-1.557,1.214),(x+.356,-1.557,1.214),.017,.024,'hk_linen')
+        n.group(tag+'.Gangplates')
+        # Platform stripe begins at |y|=1.670 with top +.0545. Bridge the
+        # gap to within 5 mm, sloping from +.028 cabin floor to +.052.
+        n.s.loft([[n.p(x,y,z+offset) for x,y,z in
+                   ((-1.014,-1.665,.052),(1.014,-1.665,.052),
+                    (1.014,-1.541,.028),(-1.014,-1.541,.028))]
+                  for offset in (-.057,0.)],'hk_milled')
+        for t in (.028,.061,.094):
+            n.box(0,-1.541-t,.028+.19355*t,1.976,.014,.007,'hk_bumper')
+        n.box(0,-1.407,.031,2.041,.181,.009,'hk_satin')
+        n.box(0,-1.285,.036,2.047,.049,.012,'hk_service')
+        for k in (-1,1):
+            n.box(.807*k,-1.401,-.163,.171,.387,.132,'hk_bearing')
+            n.beam((.807*k,-1.367,-.177),(.807*k,-1.603,-.019),.072,.06,'hk_milled')
+
+        n.group(tag+'.Passengers')
+        # End bench and inset corner seat leave the transverse route clear.
+        n.box(2.472,0,.208,.627,1.812,.362,'hk_bearing')
+        n.box(2.142,0,.192,.043,1.693,.042,'hk_menu')
+        for j in (-1,1):
+            n.slab(cut(.637,.847,.077,2.441,j*.442),.364,.496,'hk_wine')
+            n.slab(cut(.154,.836,.062,2.719,j*.442),.492,1.119,'hk_breeze')
+            n.box(2.632,.442*j,1.039,.043,.76,.086,'hk_fabric')
+            n.rod((2.082,j*.907,.701),(2.698,j*.907,.701),.031,'hk_milled')
+            for x in (2.141,2.672):
+                n.rod((x,j*.907,.331),(x,j*.907,.701),.023,'hk_milled')
+        n.rod((1.488,-.919,.028),(1.488,-.919,2.567),.031,'hk_service')
+        n.rod((1.488,-.919,.028),(1.488,-.919,.072),.071,'hk_milled')
+        n.rod((1.488,-.919,2.258),(1.488,.926,2.258),.029,'hk_milled')
+        n.rod((1.488,.917,2.235),(1.488,.917,2.567),.029,'hk_milled')
+        for j in (-1,0,1):
+            y=j*.534
+            n.box(1.488,y,2.149,.038,.048,.219,'hk_bumper')
+            for k in (-1,1):
+                n.rod((1.488,y,2.041),(1.488,y+.084*k,1.903),.016,'hk_linen',6)
+            n.rod((1.488,y-.084,1.903),(1.488,y+.084,1.903),.018,'hk_linen',6)
+        n.box(1.281,-1.356,1.264,.159,.081,.431,'hk_seal')
+        n.box(1.281,-1.302,1.329,.116,.032,.149,'hk_guidance')
+        n.box(1.281,-1.302,1.151,.078,.032,.061,'hk_route')
+        n.box(0,-.923,2.497,4.601,.227,.118,'hk_bearing')
+        n.box(0,-.923,2.426,4.334,.144,.036,'hk_route')
+        n.box(1.948,-1.367,2.787,.627,.121,.389,'hk_seal')
+        digits(n,1.948,-1.441,2.795,str(num),.279,'hk_guidance')
+        n.box(0,-.781,3.042,3.869,.537,.157,'hk_roof')
+        for j in (-1,1):
+            n.box(1.599*j,-.914,3.144,1.462,.389,.163,'hk_bearing')
+            for i in range(9):
+                n.box(1.599*j+(i-4)*.141,-.914,3.232,.058,.345,.051,'hk_milled')
+    g.group(tag+'.Roof')
+    g.slab(cut(5.53,2.653,.418),2.526,2.608,'hk_lining')
+    g.slab(cut(5.78,2.81,.44),2.605,2.714,'hk_maroon')
+    g.loft([(2.71,cut(5.78,2.81,.44)),(2.984,cut(5.31,2.55,.41)),
+            (3.034,cut(5.22,2.45,.41))],'hk_satin')
+    g.box(0,0,2.509,4.318,.461,.072,'hk_seal')
+    for i in range(5):
+        g.box(0,(i-2)*.085,2.467,4.237,.035,.029,'hk_milled')
+    g.s.station_lights.append((tag+'.Interior',g.p(0,0,2.368),(3.418,1.422),
+                               63.,(.947,.981,1.)))
+    g.group(tag+'.RunningGear')
+    # Tread tangent to straight station ropes (81 mm radius, 7 mm
+    # smaller than the outer anticorrosion sleeve on the open span).
+    _rope_mount(g.sub(0,0,-.008),0.,True)
+    if num==14:
+        a.cam('05.Central.Boarding',(10.531,11.096,1.553),(7.381,4.826,1.343),25)
 
 # --- 04  Exchange Square / IFC. Orthogonal shafts, graded rail, turning disk.
 
@@ -1599,47 +1775,235 @@ def lippo(g,num,data=None):
         g.rod((*u,164),(*u,170.58),.32,'hk_chrome')
 
 def station_train(g):
-    """Six short, articulating car bodies. Floor alignment is local z=0."""
+    """Six walk-through skyrail cars. Train frame +Y faces the boarding edge.
+
+    Floor datum is 164 mPD. At a door, y=1.625 car side -> 1.849 step
+    -> 1.855 platform. The 280 mm between bodies is a real gangway.
+    """
+    if not hasattr(g.s,'station_lights'):
+        g.s.station_lights=[]
+    g.group('07.Train.PowerRail')
+    g.box(67,-1.361,-1.097,103.4,.127,.116,'hk_milled')
+    g.box(67,-1.446,-1.071,103.4,.059,.196,'hk_service')
+    for i in range(52):
+        g.box(16+2*i,-1.36,-1.319,.141,.157,.354,'hk_bumper')
+    # Mechanical stops inside both receiving towers, beyond the end cars.
+    for end in (-1,1):
+        q=g.sub(67+end*46.64,0,0,0 if end==1 else pi)
+        q.box(.43,0,-.57,.34,2.195,.33,'hk_ruby')
+        for y in (-.805,.805):
+            q.box(.46,y,-.94,.254,.248,.821,'hk_gunmetal')
+            q.beam((.44,y,-.583),(1.591,y,-1.32),.159,.167,'hk_roof')
+            q.rod((-.057,y,-.566),(.302,y,-.566),.106,'hk_satin')
+            q.rod((-.119,y,-.566),(-.049,y,-.566),.18,'hk_bumper')
     for c in range(6):
         x=30+c*14.8
         a=g.sub(x,0)
-        a.group('07.Train.'+str(c+1).zfill(2))
+        key='07.Train.'+str(c+1).zfill(2)
+        a.group(key+'.Body')
         base=cut(14.31,3.08,.35)
         mid=cut(14.52,3.25,.45)
-        a.loft([(-.72,base),(-.48,mid),(.88,mid)],'hk_jade')
-        a.slab(mid,.81,.99,'hk_chrome')
-        a.slab(mid,.99,2.58,'hk_smoke')
-        a.slab(mid,2.56,2.91,'hk_satin')
-        a.loft([(2.91,mid),(3.22,cut(14.07,2.78,.35)),(3.36,cut(13.8,2.31,.35))],'hk_roof')
-        if c<5:
-            a.box(7.421,0,1.28,.452,2.75,3.42,'hk_seal')
-            for i in range(3):
-                a.box(7.273+.131*i,0,1.22,.056,2.86,3.43,'hk_gunmetal')
+        a.loft([(-.72,base),(-.48,mid),(-.067,mid)],'hk_jade')
+        a.slab(mid,-.067,0,'hk_lining')
+        a.slab(mid,2.523,2.908,'hk_satin')
+        a.loft([(2.908,mid),(3.22,cut(14.07,2.78,.35)),(3.36,cut(13.8,2.31,.35))],'hk_roof')
+        # Separate chamfered corners leave both ends open on the centreline.
         for k in (-1,1):
-            a.box(0,k*.81,2.538,13.61,.08,.123,'light')
-            a.box(0,k*1.628,.521,13.61,.079,.19,'hk_maroon')
-            a.box(0,k*1.651,2.68,13.61,.067,.086,'hk_guidance')
-            for u in (-6.79,-3.66,-1.84,1.84,3.66,6.79):
-                a.box(u,k*1.622,1.73,.126,.113,1.691,'hk_gunmetal')
-            for u in (-4.64,4.64):
-                a.box(u,k*1.64,1.22,2.04,.063,2.51,'hk_satin')
-                for t in (-1,1):
-                    a.box(u+t*.463,k*1.682,1.669,.73,.055,1.09,'hk_lipposhadow')
-                a.box(u,k*1.682,1.22,.057,.088,2.57,'hk_seal')
-                a.box(u,k*1.693,2.58,1.45,.062,.069,'amber')
-            for u in (-5.31,5.31):
-                a.box(u,k*.849,-.811,2.41,.51,.47,'hk_gunmetal')
-                for t in (-.74,.74):
-                    wheel(a,u+t,k*.804,-.919,.389,.162,False)
-            for u in (-2.4,0,2.4):
-                a.rod((u,k*.81,.83),(u,k*.81,2.61),.027,'hk_chrome')
+            for j in (-1,1):
+                p=(j*6.777,k*1.564)
+                q=(j*7.204,k*1.137)
+                edge(a,p,q,.456,.142,.912,'hk_jade')
+                edge(a,p,q,1.676,.052,1.529,'hk_cabin_pane')
+                edge(a,p,q,2.48,.144,.104,'hk_seal')
+                a.box(j*7.191,k*1.156,1.266,.139,.119,2.531,'hk_gunmetal')
+            _rail_side(a,k,c,key)
+        a.group(key+'.Ceiling')
+        a.box(0,0,2.51,14.301,2.967,.046,'hk_cream')
+        a.box(0,0,2.469,13.935,.348,.048,'hk_bumper')
+        for y in (-.126,-.063,0,.063,.126):
+            a.box(0,y,2.441,13.823,.028,.023,'hk_milled')
+        for k in (-1,1):
+            a.box(0,k*.671,2.463,13.925,.403,.074,'hk_gunmetal')
+            for i in range(8):
+                a.box((i-3.5)*1.726,k*.671,2.419,1.683,.244,.039,'hk_route')
+            a.box(0,k*1.083,2.422,13.703,.27,.153,'hk_linen')
+            a.box(0,k*1.064,2.341,13.637,.104,.022,'hk_seal')
+            for i in range(32):
+                a.box((i-15.5)*.424,k*1.064,2.328,.019,.127,.021,'hk_lining')
+        g.s.station_lights.append((key+'.Ambient',a.p(0,0,2.352),(12.78,1.434),
+                                    154.,(.886,.972,1.)))
+        a.group(key+'.Traction')
+        _rail_drive(a)
+        if c<5:
+            a.group(key+'.Bellows')
+            _rail_joint(a.sub(7.4,0))
         if c in (0,5):
-            b=a.sub(0,0,0,pi if c==0 else 0)
-            b.box(7.259,0,1.63,.091,2.19,1.54,'hk_lipposhadow')
-            b.box(7.31,0,2.736,.078,1.61,.18,'hk_seal')
-            b.box(7.35,0,2.736,.06,1.05,.079,'amber')
+            a.group(key+'.Observation')
+            _rail_nose(a.sub(0,0,0,pi if c==0 else 0),c==5)
+    g.cam('07.Queensway.Gangway',(41.631,-.292,1.552),(68.69,.423,1.196),24)
+    g.cam('07.Queensway.Boarding',(77.041,-1.012,1.502),(81.181,4.366,1.354),23)
+
+def _rail_side(a,k,c,key):
+    """Plug doors slide externally; only the platform pair is open."""
+    a.group(key+'.Body')
+    y=k*1.564
+    for center,w in ((0,7.24),(-6.235,1.15),(6.235,1.15)):
+        a.box(center,y,.444,w,.122,.888,'hk_jade')
+        a.box(center,k*1.487,.437,w,.044,.874,'hk_linen')
+        a.box(center,k*1.629,.516,w,.022,.168,'hk_maroon')
+        a.box(center,y,.925,w,.167,.089,'hk_milled')
+        a.box(center,y,2.415,w,.156,.219,'hk_linen')
+        a.box(center,k*1.637,2.411,w,.028,.229,'hk_seal')
+        n=4 if not center else 1
+        for i in range(n):
+            u=center+w*((i+.5)/n-.5)
+            a.box(u,k*1.578,1.635,w/n-.061,.025,1.349,'hk_cabin_pane')
+            a.box(u,k*1.575,2.309,w/n,.098,.047,'hk_bumper')
+            a.box(u,k*1.578,.971,w/n,.104,.028,'hk_bumper')
+        for i in range(n+1):
+            u=center+w*(i/n-.5)
+            a.box(u,y,1.628,.081,.16,1.391,'hk_gunmetal')
+            a.box(u,k*1.476,1.639,.059,.028,1.324,'hk_lining')
+    a.box(0,k*1.638,2.732,13.612,.044,.061,'hk_jade')
+    for u in (-4.64,4.64):
+        a.group(key+'.DoorFrames')
+        a.box(u,y,2.371,2.059,.182,.304,'hk_panel')
+        a.box(u,k*1.677,2.528,2.382,.167,.169,'hk_bumper')
+        a.box(u,k*1.761,2.526,1.824,.037,.049,'hk_guidance' if k>0 else 'amber')
+        # Lintel strip and route diagram face the aisle.
+        a.box(u,k*1.455,2.35,1.952,.042,.215,'hk_seal')
+        a.box(u,k*1.425,2.352,1.563,.022,.019,'hk_route')
+        for i in range(6):
+            a.box(u+(i-2.5)*.312,k*1.416,2.35,.067,.03,.07,'hk_redlit' if i==c else 'hk_guidance')
+        for j in (-1,1):
+            a.box(u+j*1.022,k*1.571,1.11,.074,.155,2.222,'hk_bumper')
+            a.box(u+j*1.025,k*1.478,1.107,.061,.043,2.202,'hk_service')
+        # The gap filler slides under the doors. It stops 6 mm shy of the edge.
+        if k>0:
+            a.box(u,1.708,-.048,1.961,.282,.095,'hk_milled')
+            for v in (1.658,1.713,1.768):
+                a.box(u,v,.002,1.914,.017,.005,'hk_bumper')
+            a.box(u,1.821,.002,1.944,.052,.006,'hk_service')
+        a.box(u,k*1.48,.002,1.975,.24,.007,'hk_satin')
+        a.box(u,k*1.332,.004,1.96,.044,.006,'hk_service')
+        for j in (-1,1):
+            a.group(key+('.OpenLeaves' if k>0 else '.ClosedLeaves'))
+            x=u+j*(1.532 if k>0 else .51)
+            q=1.695 if k>0 else 1.601
+            a.box(x,k*q,.409,1.019,.071,.802,'hk_satin')
+            a.box(x,k*q,2.104,1.019,.071,.249,'hk_satin')
+            for side in (-1,1):
+                a.box(x+side*.453,k*q,1.395,.114,.071,1.169,'hk_satin')
+            a.box(x,k*q,1.395,.801,.023,1.173,'hk_cabin_pane')
+            a.box(x-j*.491,k*(q+.016),1.111,.043,.082,2.216,'hk_bumper')
+            for side in (-1,1):
+                a.box(x+side*.394,k*q,1.397,.037,.081,1.17,'hk_seal')
+            for z in (.814,1.983):
+                a.box(x,k*q,z,.82,.089,.031,'hk_seal')
+            a.box(x,k*(q+.04),.502,.943,.018,.104,'hk_maroon')
+            a.box(x,k*q,2.331,.119,.064,.217,'hk_milled')
+    a.group(key+'.Seats')
+    a.box(0,k*1.282,.298,6.31,.429,.261,'hk_gunmetal')
+    a.box(0,k*1.034,.348,6.344,.127,.118,'hk_lining')
+    a.box(0,k*1.064,.229,6.256,.029,.041,'hk_menu')
+    a.box(0,k*1.386,.661,6.298,.152,.577,'hk_slate')
+    # Curved seat section swept along X. Individual shells have a real
+    # front return, sloping back and a 9 mm reveal between neighbours.
+    section=((.973,.371),(.973,.437),(1.014,.474),(1.272,.45),
+             (1.322,.487),(1.388,.878),(1.425,.917),(1.461,.903),
+             (1.377,.382),(1.314,.359))
+    for i in range(12):
+        u=(i-5.5)*.524
+        m='hk_wine' if (i in (0,1) and c in (0,2,4)) else ('hk_breeze' if i%4 else 'hk_sea')
+        # Non-convex cross-section: cap by strips rather than a triangle fan.
+        ends=[[a.p(u+t,k*v,z) for v,z in section] for t in (-.2575,.2575)]
+        for j in range(len(section)):
+            r=[ends[0][j-1],ends[0][j],ends[1][j],ends[1][j-1]]
+            a.s.face(r if k<0 else r[::-1],m)
+        for j,f in enumerate(ends):
+            for ids in ((0,1,2,9),(2,3,9),(3,4,8,9),(4,5,8),(5,6,7,8)):
+                a.s.face([f[h] for h in (ids if j==(k<0) else ids[::-1])],m)
+    for j in (-1,1):
+        a.box(j*3.194,k*1.254,.782,.053,.484,1.379,'hk_vitrine')
+        a.box(j*3.194,k*1.254,1.48,.068,.492,.051,'hk_milled')
+        # Flip-up perches at the ends keep the accessible bays clear.
+        for u in (5.985,6.418):
+            a.box(j*u,k*1.421,.597,.409,.108,.46,'hk_fabric')
+            a.rod((j*u-.202,k*1.411,.356),(j*u+.202,k*1.411,.356),.036,'hk_milled')
+        a.rod((j*5.861,k*1.339,1.011),(j*6.663,k*1.339,1.011),.028,'hk_service')
+        for t in (5.861,6.663):
+            a.rod((j*t,k*1.339,1.011),(j*t,k*1.565,1.011),.029,'hk_milled')
+    a.group(key+'.GrabRails')
+    a.rod((-6.791,k*.907,2.103),(6.791,k*.907,2.103),.027,'hk_milled')
+    for u in (-6.68,-3.197,-1.043,1.043,3.197,6.68):
+        a.rod((u,k*.907,.003),(u,k*.907,2.494),.028,'hk_service')
+        a.rod((u,k*.907,0),(u,k*.907,.052),.069,'hk_bearing')
+        a.rod((u,k*.907,2.062),(u,k*.907,2.141),.048,'hk_milled')
+    for i in range(10):
+        x=(i-4.5)*.598
+        a.box(x,k*.907,2.014,.042,.046,.192,'hk_bumper')
+        for j in (-1,1):
+            a.beam((x,k*.907,1.93),(x+j*.078,k*.907,1.787),.024,.024,'hk_linen')
+        a.box(x,k*.907,1.786,.166,.028,.034,'hk_linen')
+    a.box(0,k*.762,.0018,13.659,.032,.004,'hk_slate')
+
+def _rail_joint(a):
+    # At the narrowest point there is 1.84 m clear between the inner linings.
+    a.box(0,0,-.226,.28,2.108,.372,'hk_gunmetal')
+    a.box(0,0,-.021,.283,1.92,.041,'hk_milled')
+    for j in range(5):
+        x=(j-2)*.056
+        a.box(x,0,.002,.011,1.805,.006,'hk_bumper')
+        a.box(x,0,2.603,.041,2.195,.601,'hk_bumper')
+        for k in (-1,1):
+            a.box(x,k*1.047,1.154,.04,.198,2.327,'hk_bumper')
+    a.box(0,0,2.488,.283,2.027,.473,'hk_gunmetal')
+    for j in (-1,1):
+        a.box(j*.201,0,2.391,.123,1.803,.268,'hk_linen')
+        a.box(j*.271,0,2.4,.022,.67,.042,'hk_guidance')
+    for k in (-1,1):
+        a.box(0,k*.954,1.13,.284,.068,2.268,'hk_gunmetal')
+        for j in (-1,1):
+            a.box(j*.198,k*1.029,1.159,.12,.23,2.314,'hk_linen')
+            a.box(j*.256,k*.908,1.154,.07,.055,2.313,'hk_ice')
+
+def _rail_nose(a,front):
+    # Driverless observation end. No opaque sheet behind the windscreen.
+    a.box(7.181,0,.45,.158,2.344,.9,'hk_jade')
+    a.box(7.169,0,.904,.341,2.364,.087,'hk_milled')
+    a.box(7.226,0,1.699,.051,2.291,1.537,'hk_cabin_pane')
+    a.box(7.204,0,2.488,.124,2.241,.117,'hk_gunmetal')
+    a.box(7.31,0,2.736,.078,1.61,.18,'hk_seal')
+    a.box(7.35,0,2.736,.06,1.05,.079,'amber')
+    a.rod((6.96,-1.069,1.099),(6.96,1.069,1.099),.029,'hk_milled')
+    for k in (-1,1):
+        a.rod((6.96,k*1.042,.026),(6.96,k*1.042,1.114),.029,'hk_milled')
+        a.box(7.272,k*.839,.451,.117,.56,.193,'hk_seal')
+        a.box(7.335,k*.839,.45,.063,.48,.13,'light' if front else 'hk_redlit')
+        a.box(7.254,k*1.09,1.697,.054,.071,1.54,'hk_seal')
+        a.beam((7.278,k*.81,.902),(7.278,k*.609,1.338),.023,.026,'hk_seal')
+        a.beam((7.278,k*.402,1.217),(7.278,k*.946,1.472),.027,.025,'hk_bumper')
+
+def _rail_drive(a):
+    """Two powered bogies. Wheel tread at z=-1.308 meets the rail heads."""
+    a.box(0,0,-.883,6.926,1.874,.342,'hk_panel')
+    for k in (-1,1):
+        a.box(0,k*.96,-.883,6.893,.068,.211,'hk_milled')
+        for i in range(8):
+            a.box((i-3.5)*.791,k*1.004,-.889,.055,.07,.317,'hk_seal')
+    for u in (-5.31,5.31):
+        a.box(u,0,-.791,2.489,1.137,.267,'hk_bearing')
+        for v in (-.74,.74):
+            a.rod((u+v,-1.036,-.919),(u+v,1.036,-.919),.077,'hk_milled')
+            a.rod((u+v,-.409,-.919),(u+v,.409,-.919),.209,'hk_gunmetal')
             for k in (-1,1):
-                b.box(7.31,k*.84,.45,.088,.48,.13,'light' if c==5 else 'hk_redlit')
+                wheel(a,u+v,k*.8,-.919,.389,.162,False)
+                a.rod((u+v,k*.886,-.919),(u+v,k*1.012,-.919),.142,'hk_bearing')
+        for k in (-1,1):
+            a.box(u,k*1.031,-.863,2.246,.148,.239,'hk_gunmetal')
+            a.rod((u,k*1.027,-.767),(u,k*1.027,-.666),.141,'hk_bumper')
+        a.box(u,-1.197,-.879,.195,.417,.125,'hk_bearing')
+        a.box(u,-1.355,-.987,.522,.138,.105,'hk_copper')
 
 def counter(a,kind):
     """Compact cha chaan teng kiosks and retail counters facing north (+Y)."""
@@ -1771,7 +2135,9 @@ def services(g):
             x=22+20*i
             g.rod((x,k*10.07,-1.4),(x,k*10.07,-8.708),.242,'hk_copper',10)
             g.rod((x,k*10.07,-8.708),(x,k*8.01,-9.88),.242,'hk_roof',10)
-    g.box(67,0,-1.37,104,22.3,.599,'hk_gunmetal')
+    # Keep the deck out of the wheel and pickup envelopes. The track slab
+    # bears directly on the same cross-beams as the passenger slab.
+    g.box(67,2.576,-1.629,104,17.148,.414,'hk_gunmetal')
     for i in range(9):
         g.box(67,-6.4+i*1.6,-8.91,104,.44,.62,'hk_panel')
 
@@ -1779,31 +2145,44 @@ def concourse(g):
     g.group('07.Queensway.Structure')
     g.box(67,2.968,-.733,104,17.932,1.409,'hk_panel')
     g.box(67,2.968,-.043,104,17.93,.083,'hk_apron')
-    g.box(67,-8.883,-1.451,104,5.788,.272,'hk_roof')
+    g.box(67,-8.883,-1.709,104,5.77,.416,'hk_roof')
     g.box(67,-11.7,2.66,104,.281,8.17,'hk_smoke')
     g.box(67,0,6.813,104,23.96,.49,'hk_band')
     for y in (-8.653,-7.053):
-        g.box(67,y,-1.31,104,.191,.163,'hk_chrome')
+        g.box(67,y,-1.3795,104,.135,.143,'hk_chrome')
+        g.box(67,y,-1.438,104,.224,.027,'hk_bearing')
     for x in range(15,120):
-        g.box(x,-7.853,-1.383,.194,3.82,.184,'hk_gunmetal')
+        g.box(x,-7.853,-1.477,.194,3.676,.052,'hk_gunmetal')
         if x%2==0:
             g.box(x,2.968,.0002,.024,17.83,.003,'hk_seal')
+    g.box(67,-5.974,-.069,104,.048,.136,'hk_milled')
     for y in (-5.89,-5.784,-5.681,-5.58):
-        g.box(67,y,.016,104,.066,.034,'hk_service')
+        g.box(67,y,.002,104,.066,.008,'hk_service')
+    for j in range(6):
+        for side in (-1,1):
+            u=30+14.8*j+side*4.64
+            for k in (-1,1):
+                g.box(u+k*1.12,-5.063,.004,.082,.972,.007,'hk_ivory')
+                for y in (-5.411,-5.224):
+                    g.box(u+k*1.226,y,.004,.108,.061,.007,'hk_service')
     for y in (-11.6,-5.761,-.06,5.474,10.636):
         g.box(67,y,6.339,104,.27,.431,'hk_panel')
         for j in range(13):
             x=19+j*8
             g.box(x,y,6.085,6.78,.14,.104,'light')
+    # Doorways stay on the train's 14.8 m pitch. Offset only the columns
+    # falling within a boarding lane; a longitudinal header picks them up.
+    g.box(67,-4.898,6.27,104,.581,.488,'hk_roof')
     for i in range(14):
         x=15+i*8
+        xp={39:38.23,55:53.02,63:62.3,71:71.7,79:80.98,95:95.78}.get(x,x)
         g.box(x,0,6.326,.413,23.54,.502,'hk_roof')
         g.box(x,-11.521,2.511,.46,.463,7.999,'hk_gunmetal')
-        g.box(x,-4.898,3.128,.452,.452,6.392,'hk_band')
+        g.box(xp,-4.898,3.128,.452,.452,6.392,'hk_band')
         g.box(x,10.604,3.078,.218,.224,6.169,'hk_gunmetal')
-        for y in (-4.898,10.604):
-            g.box(x,y,.395,.61,.601,.791,'hk_chrome')
-            g.beam((x,y,4.766),(x,y-2.165,6.155),.29,.29,'hk_panel')
+        for xx,y in ((xp,-4.898),(x,10.604)):
+            g.box(xx,y,.395,.61,.601,.791,'hk_chrome')
+            g.beam((xx,y,4.766),(x,y-2.165,6.155),.29,.29,'hk_panel')
     for i,x in enumerate((25,37,58,76,101,112)):
         g.group('07.Queensway.Kiosks')
         counter(g.sub(x,-.944),i)

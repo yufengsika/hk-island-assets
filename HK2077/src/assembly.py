@@ -2,7 +2,9 @@
 import sys, json, numpy as np
 from pathlib import Path
 import geom as geo
+import skyaccess
 import district,west,kowloon,island,harbour,icc,survey,lobbies,square_edge,square,fabric,restore,waterfront,surround,interfaces
+import fixtures
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -33,6 +35,7 @@ def create():
     stage(obj,'ICC',icc.build)
     stage(obj,'WK',west.build)
     stage(obj,'Kowloon streets',lambda s:kowloon.build(s,g))
+    stage(obj,'South Keel express lifts',lambda s:skyaccess.build(s,g))
     stage(obj,'HK',lambda s:island.build(s,g))
     stage(obj,'VH',harbour.build)
     stage(obj,'Six sky lobbies',lobbies.build)
@@ -40,6 +43,7 @@ def create():
     stage(obj,'Surveyed assets and cuts',survey.assets)
     stage(obj,'IFC and Exchange Square interiors',survey.interiors)
     stage(obj,'Vertical transfer fit',interfaces.build)
+    stage(obj,'Room light fittings',fixtures.build)
     obj.summary()
     return obj
 if __name__=='__main__':

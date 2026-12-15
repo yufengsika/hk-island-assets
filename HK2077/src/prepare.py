@@ -33,6 +33,7 @@ def make_poly(g):
 def code(r):
     k=r['key']
     if k:return k
+    if r['id']=='3458318302T20090317':return 'ICCTail'
     if r['name']=='環球貿易廣場' and r['h']>400:return 'ICC'
     if r['name']=='中銀大廈':return 'BOC'
     if r['name']=='滙豐總行大廈':return 'HSBC'

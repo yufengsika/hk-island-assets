@@ -52,6 +52,8 @@ def build(s):
     podium(s)
     s.camera('01.ICC_DragonTail',(167.9,2099,31.25),(122,2043,42.1),lens=24)
     s.camera('01.ICC_Street',(42,2027.5,6.83),(74,2029.7,10.8),lens=24)
+    s.camera('01.ICC_Reception',(127.92,2037.46,31.08),(111.54,2031.77,32.011),24.3)
+    s.camera('01.ICC_Mall',(70.61,2025.09,6.79),(53.24,2011.71,8.18),24)
     s.camera('01.ICC_Outline',(-329,1634,202),(104,2021,237),lens=21)
 
 def group(s,label):s.group('WK.01.ICC.'+label)
@@ -227,7 +229,16 @@ def canopy(s,index,distance,width):
     group(s,'Lobby.DragonTail' if big else 'Lobby.Dropoff')
     # Sweep from the vertical facade, round to horizontal and scallop the corners.
     def P(u,t,dz=0.):
-        z=41.4+(17.2 if big else 11.47)*(1-t)**2.15+.52*(1-u*u)*t
+        if big:
+            # 3458318302T20090317 describes the taper, not a second solid
+            # rising through the public concourse. Honour all four control corners.
+            v=(1+u)*.5
+            A=(135.468*(1-v)+114.533*v,2034.850*(1-v)+2054.021*v)
+            B=(160.800*(1-v)+153.516*v,2076.417*(1-v)+2083.073*v)
+            k=1-cos(t*pi/2)
+            z=41.4+18.9*(1-t)**2.15+.63*(1-u*u)*t
+            return (A[0]+k*(B[0]-A[0]),A[1]+k*(B[1]-A[1]),z+dz)
+        z=41.4+11.47*(1-t)**2.15+.52*(1-u*u)*t
         offset=.36+distance*(1-cos(t*pi/2))
         offset-=u*u*(1.69 if big else .96)*t*t
         return f.p(.5+u*width*(1-.126*t)/f.d,z+dz,offset)
@@ -310,7 +321,7 @@ def lobby(s):
         for u in (.419,.58):
             x,y,_=f.p(u,BOTTOM)
             door(s,(x,y),1.71,BOTTOM+.02,atan2(f.dy,f.dx))
-    canopy(s,0,35.6,18.42)
+    canopy(s,0,47.7,14.2)
     canopy(s,10,16.74,14.41)
     group(s,'Lobby.Desks')
     for x,y,r in [(114,2034,.741),(84,2011,.741)]:

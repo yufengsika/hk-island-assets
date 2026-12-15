@@ -332,8 +332,10 @@ def _ferry(p):
             f.box(x,side*1.86,2.274,.28,.36,.35,CO)
             f.box(x,side*1.86,2.485,.51,.41,.09,TI)
     f.g('08.Ferry.03_Promenades')
-    strake((16.09,4.75,4.35,.13),(16.11,4.77,4.58,.13),IV)
-    strake((16.17,4.78,4.58,.13),(16.17,4.78,4.66,.13),JA)
+    # Keep the sheer in the lower fascia. A level upper deck is necessary for
+    # the transfer plate and avoids twists in the triangulated passenger floor.
+    strake((16.09,4.75,4.35,.13),(16.11,4.77,4.58,.057),IV)
+    strake((16.17,4.78,4.58,.057),(16.17,4.78,4.66,0),JA)
     strake((15.69,4.67,6.87,.14),(15.72,4.71,7.06,.14),IV)
     strake((15.76,4.74,7.04,.14),(15.75,4.71,7.14,.14),FE)
     f.loft([shell(15.62,4.6,7.14,.14),shell(14.88,3.3,7.32,.04),
@@ -349,6 +351,17 @@ def _ferry(p):
                 if i<7:
                     x2=x+1.70
                     y2=side*(w-.57*(x2/12)**4)
+                    if deck==1 and side<0 and i==6:
+                        # Last full bay on the landward side, with no lower
+                        # breastboard, sash or glazing across the opening.
+                        f.beam((x,y,z+2.139),(x2,y2,z+2.139),.178,.163,IV)
+                        f.beam((x,y-.11,z+2.139),(x2,y2-.11,z+2.139),.065,.081,JA)
+                        f.beam((x+.24,y+.062,z+2.052),(x2-.24,y2-.062,z+2.052),.072,.042,STRIP)
+                        for a,b,n in ((x,y,1),(x2,y2,-1)):
+                            f.pole(a+n*.104,b,z,z+2.075,.035,'brass',10)
+                            for height in (.062,.831,1.871):
+                                f.box(a+n*.046,b,z+height,.148,.135,.052,TI)
+                        continue
                     f.beam((x,y,z+.34),(x2,y2,z+.34),.116,.68,m)
                     f.beam((x,y,z+.691),(x2,y2,z+.691),.168,.064,'wood')
                     f.beam((x,y,z+2.09),(x2,y2,z+2.09),.15,.32,m)
@@ -388,7 +401,7 @@ def _ferry(p):
                 f.box(x,2*side,z+2.17,1.21,.22,.085,STRIP)
         for side in (-1,1):
             g=f.child(side*13.36,0,z,pi if side<0 else 0)
-            g.clipped(0,0,.055,1.05,2.91,6.0,.75,m)
+            g.clipped(0,0,.055 if not deck else 0,1.05,2.91,6.0,.75,m)
             g.clipped(0,0,1.05,2.07,2.855,5.94,.75,'glass')
             g.clipped(0,0,2.07,2.33,3.03,6.09,.80,m)
             for y in (-2.19,-1.055,0,1.055,2.19):
@@ -396,7 +409,8 @@ def _ferry(p):
             for y in (-2.97,2.97):
                 g.box(0,y,1.56,.095,.139,1.08,m)
             g.box(1.47,0,1.03,.13,4.34,.09,'wood')
-            g.rail((1.65,-2.14,.103),(1.65,2.14,.103),m,1.03,.83,True)
+            boot=.103 if not deck else 0
+            g.rail((1.65,-2.14,boot),(1.65,2.14,boot),m,1.03,.83,True)
             for j in range(-1,2):
                 y=j*1.21
                 g.rod((1.45,y,.623),(1.502,y,.623),.226,'brass',16)
@@ -511,6 +525,178 @@ def _ferry(p):
         f.rail((-9.3,3.6*side,7.20),(9.3,3.6*side,7.20),IV,1.62,.79,True)
     f.cam('08b.Ferry', (32,39,7.2), (1,0,5.2), 44)
     f.cam('08c.Pilothouse', (23.7,15.5,8.74), (10.3,1,7.18), 46)
+    _boarding(p,f)
+
+
+def _boarding(p,f):
+    """P7 east arch to the inboard upper-deck door, at the reference tide.
+
+    The ship is still at its original transform, off the end of the old pier.
+    Build the solid approach in ship axes and trim its first edge exactly to
+    the surveyed pier's northern limit. Only the final span moves with tide.
+    """
+    centre=11.05
+    c,t=cos(f.yaw-p.yaw),sin(f.yaw-p.yaw)
+    def edge(x):
+        return (38.955-66-t*x)/c
+    def pier_x(x):
+        return 9+c*x-t*edge(x)
+    left,right=centre-1.52,centre+1.52
+    hinge=-14.20
+    p.g('08.Berth.01_East_gate')
+    # Restore the closed western part of the last 6.635 m gallery bay.
+    p.box(8.54,37.98,4.387,3.33,.16,.572,JA)
+    p.rail((6.866,37.98,4.62),(10.199,37.98,4.62),IV,1.35,.59)
+    for x0,x1 in ((10.199,left+.118),(12.929,right-.118)):
+        u=pier_x(x1)
+        p.pole(x0,37.98,4.1,5.268,.067,JA,10)
+        p.pole(x0,37.98,5.251,5.303,.088,'brass',10)
+        p.beam((x0,37.98,4.177),(u,38.955,4.177),.129,.154,JA)
+        for z in (4.64,5.21):
+            p.rod((x0,37.98,z),(u,38.955,z),.042,IV)
+    p.box(11.62,37.578,7.782,1.72,.094,.226,JA)
+    for shift in (-.50,0,.50):
+        for sign in (-1,1):
+            p.beam((11.62+shift+sign*.148,37.513,7.708),
+                   (11.62+shift,37.513,7.851),.032,.034,STRIP)
+    f.g('08.Berth.02_Fixed_link')
+    def outline(lo,hi,stop):
+        return [(lo,edge(lo)),(hi,edge(hi)),(hi,stop),(lo,stop)]
+    f.slab(outline(left,right,hinge),3.664,4.036,'concrete')
+    f.slab(outline(left+.013,right-.013,hinge),4.036,4.1,'vh_linoleum')
+    for i in range(3):
+        y=-24.224+4.738*i
+        for offset in (-1.04,1.04):
+            x=centre+offset
+            f.pole(x,y,-36.2,2.923,.319,'concrete',12)
+            f.pole(x,y,-.72,1.11,.344,JA,12)
+            f.pole(x,y,2.80,2.965,.427,TI,12)
+            f.box(x,y,3.291,.981,.864,.708,CO)
+        f.box(centre,y,3.354,3.36,.79,.608,TI)
+        f.box(centre,y,3.624,3.47,.91,.112,AL)
+        for side in (-1,1):
+            x=centre+side*1.52
+            f.beam((x-side*.48,y,2.132),(x,y,3.49),.187,.198,TI)
+            for z in (3.231,3.414):
+                f.rod((x,y,z),(x+side*.187,y,z),.068,'brass',6)
+    for side in (-1,1):
+        x=centre+side*1.402
+        start=edge(x)
+        f.box(x,(start+hinge)/2,3.668,.227,hinge-start,.191,TI)
+        f.box(x,(start+hinge)/2,4.166,.166,hinge-start,.132,JA)
+        f.slab(outline(x-.256*side-.038,x-.256*side+.038,hinge-.21),4.098,4.107,CR)
+        for z in (4.382,4.64,5.21):
+            f.rod((x,start,z),(x,hinge,z),.045 if z>5 else .023,IV,8)
+        for i in range(7):
+            y=start+(hinge-start)*i/6
+            f.pole(x,y,4.10,5.218,.049,TI)
+            f.pole(x,y,4.11,4.276,.084,AL)
+            if i%2:
+                f.box(x,y,4.897,.144,.226,.211,JA)
+                f.box(x-side*.077,y,4.859,.029,.169,.083,STRIP)
+        # Narrow the fixed walkway to the clear width of the hinged bridge.
+        for z in (4.38,4.64,5.21):
+            f.rod((x,hinge,z),(centre+side*.769,hinge,z),.039,IV)
+        f.box(centre+side*1.126,hinge,4.163,.606,.099,.126,JA)
+        f.pole(centre+side*.868,hinge,4.056,5.32,.074,JA,10)
+    # Joints are inlaid strips. Neither side of the sill is a raised step.
+    for i in range(6):
+        y=-24.569+1.856*i
+        f.box(centre,y,4.102,2.58,.026,.006,TI)
+    for x in (-.451,.451):
+        for i in range(5):
+            f.box(centre+x,-15.431+i*.088,4.105,.717,.034,.012,CR)
+
+    f.g('08.Berth.03_Dolphins_and_fenders')
+    # Contact faces line up with the existing hung tyres. The deck and
+    # pier are independent solids. No service platform intrudes into hull.
+    f.box(0,-6.43,2.842,27.78,.579,.64,JA)
+    f.box(0,-6.43,3.184,27.84,.646,.107,'wood')
+    for offset in (-1.043,1.043):
+        x=centre+offset
+        f.box(x,-10.553,3.137,.338,8.256,.369,TI)
+        f.beam((x,-6.427,1.08),(x,-10.251,3.097),.292,.314,TI)
+        f.beam((x,-14.721,1.08),(x,-10.676,3.097),.292,.314,TI)
+    for x in (-13.43,-9,-5,0,5,9,13.43):
+        f.pole(x,-6.43,-36.20,3.52,.357,'concrete',12)
+        f.pole(x,-6.43,-.591,2.645,.383,JA,12)
+        f.pole(x,-6.43,3.418,3.63,.389,IV,12)
+        if abs(x)>12:
+            sign=1 if x>0 else -1
+            f.pole(x,-6.43,3.618,3.992,.159,CO,10)
+            f.pole(x,-6.43,3.932,4.029,.208,CR,12)
+            # Hawsers leave fairleads at the end of the lower deck.
+            f.box(sign*11.90,-3.986,2.455,.302,.217,.21,'brass')
+            for bias in (-.055,.055):
+                a=(sign*11.90+bias,-4.026,2.488)
+                b=(x+bias,-6.321,3.781)
+                def rope(t):
+                    z=a[2]+(b[2]-a[2])*t-.394*t*(1-t)
+                    return (a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z)
+                for j in range(6):
+                    f.rod(rope(j/6),rope((j+1)/6),.038,'vh_plimsoll',7)
+        else:
+            face=-(5.10-.45*(abs(x)/12)**2.6+.142)
+            for z in (.824,1.626):
+                f.rod((x,-6.221,z),(x,face-.206,z),.221,TI,10)
+            f.box(x,face-.241,1.254,.758,.113,1.766,'wood')
+            f.box(x,face-.103,1.254,.691,.206,1.614,'rubber')
+
+    f.g('08.Berth.04_Hinged_brow')
+    end=-4.524
+    run=end-hinge
+    def deck(t):
+        return 4.115+.592*t
+    def ribs(t):
+        return .864-.107*t
+    def walk(t,side,z=0,inset=.084):
+        return (centre+side*(ribs(t)-inset),hinge+run*t,deck(t)+z)
+    def section(t):
+        return [walk(t,s,z,0) for s,z in ((-1,-.156),(1,-.156),(1,0),(-1,0))]
+    f.loft([section(0),section(1)],TI)
+    # Steel hinge at the terminal. Slewing cheek plates, pin, washers and
+    # a short tapering cover above it allow a continuous rolling surface.
+    f.rod((centre-1.194,hinge,3.898),(centre+1.194,hinge,3.898),.159,CO,18)
+    for side in (-1,1):
+        for offset,rad,mat in ((.869,.249,'brass'),(1.02,.187,AL),(1.137,.103,CO)):
+            f.rod((centre+side*offset,hinge,3.898),
+                  (centre+side*(offset+.093),hinge,3.898),rad,mat,14)
+        for j in range(9):
+            u=j/8
+            a,b=walk(u,side,.04),walk(u,side,1.144)
+            f.rod(a,b,.032,TI)
+            f.rod(walk(u,side,-.123),walk(u,side,.134),.062,AL)
+            if j<8:
+                v=(j+1)/8
+                f.beam(walk(u,side,.068),walk(v,side,.068),.112,.136,JA)
+                f.beam(walk(u,side,-.167),walk(v,side,-.167),.154,.159,TI)
+                if side>0:
+                    f.beam(walk(u,-1,-.178),walk(u,1,-.178),.134,.116,TI)
+                h=.164 if j%2 else .957
+                f.rod(walk(u,side,h),walk(v,side,1.12-h),.026,IV)
+                for z in (.56,1.137):
+                    f.rod(walk(u,side,z),walk(v,side,z),.041 if z>1 else .023,
+                          'brass' if z>1 else AL,10)
+            if j in (0,4,8):
+                f.rod(walk(u,side,.738),walk(u,side,.891),.052,CR)
+        f.rod(walk(1,side,1.137),(centre+side*.671,-4.173,5.796),.039,'brass',10)
+        f.rod((centre+side*.671,-4.173,5.796),(centre+side*.671,-4.173,4.693),
+              .034,TI,10)
+    for i in range(1,45):
+        t=i/45
+        f.beam(walk(t,-1,.003,.164),walk(t,1,.003,.164),.035,.007,'vh_packing')
+    def cover(planes,width,mat):
+        f.loft([[(centre+offset,y,z+d) for offset,d in
+                ((-width,-.023),(width,-.023),(width,0),(-width,0))]
+                for y,z in planes],mat)
+    cover(((hinge-.235,4.105),(hinge-.045,4.133),(hinge+.167,4.137),
+           (hinge+.298,4.137)),.699,CR)
+    cover(((end-.132,4.707),(end,4.715),(-4.13,4.691),(-3.678,4.669)),.676,AL)
+    for sign in (-1,1):
+        x=centre+sign*.489
+        f.rod((x-.117,-4.119,4.674),(x+.117,-4.119,4.674),.018,RING)
+        f.box(x,-4.234,4.681,.152,.25,.029,TI)
+    p.s.camera('08d.P7_Boarding',p.p(10.555,35.604,5.715),f.p(centre,-8.43,5.691),lens=31)
 
 
 def _arcade(f, width, count, z, h, gates=()):
@@ -531,8 +717,8 @@ def _arcade(f, width, count, z, h, gates=()):
             f.loft([[(u,y,w) for u,w in (a,(a[0],z+h),(b[0],z+h),b)]
                     for y in (-.29,.29)],IV)
         if i in gates:
-            # The two street openings share the new sloping structural sill.
-            f.box(x,0,z+h-.33,2.11,.72,.29,JA)
+            # Preserve all the arch masonry over the actual door openings.
+            f.box(x+(1.69 if i==3 else 0),0,z+h-.33,2.11,.72,.29,JA)
         else:
             f.box(x,0,z+.287,bay-.48,.16,.572,JA)
             f.rail((x-bay/2+.22,0,z+.52),(x+bay/2-.22,0,z+.52),IV,1.35,.59)
@@ -637,7 +823,7 @@ def _pier(p):
     for side in (-1,1):
         for z,h in ((4.10,4.02),(8.36,4.39)):
             _arcade(p.child(0,37.98*side,0,0 if side>0 else pi),26.54,4,z,h,
-                    (1,2) if side<0 and z<6 else ())
+                    ((1,2) if side<0 else (3,)) if z<6 else ())
             _arcade(p.child(13.28*side,0,0,-side*pi/2),75.94,11,z,h)
     p.box(0,0,8.23,27.69,76.99,.26,IV)
     p.box(0,0,12.86,27.76,77.34,.24,IV)
@@ -910,16 +1096,30 @@ def _pontoon(f,w,d,label):
         side=f.child(0,0,0,pi*k/2)
         a,b=(w,d/2) if not k%2 else (d,w/2)
         n=max(3,int(a/6.0))
+        skew_landing=(label=='Arrivals' and k==1)
         for i in range(n):
             x= (i-(n-1)/2)*(a-5.5)/n
             side.box(x,b+.085,1.97,(a-5.5)/n-.09,.22,.72,
                      IV if i in (1,n-2) else RN)
             if i%2==0:
                 side.rim(x,b+.38,1.33,1.01,.53,'rubber',10)
-                side.rod((x,b+.38,2.19),(x+.25,b-.58,3.18),.095,TI,6)
+                if skew_landing and i==0:
+                    side.rod((x,b+.38,2.19),(x+.25,b-.07,2.40),.095,TI,6)
+                else:
+                    side.rod((x,b+.38,2.19),(x+.25,b-.58,3.18),.095,TI,6)
             else:
                 side.box(x,b+.04,.65,.35,.21,2.32,TI)
         for sign in (-1,1):
+            if skew_landing and sign<0:
+                # The diagonal gangway arrives between y=22.75 and 27.49.
+                # Return both guardrails to its cheeks, clear of the opening.
+                side.pole(-18.91,b-1,3.08,3.95,.28,CO)
+                side.pole(-18.91,b-1,3.91,4.08,.39,CR)
+                side.box(-18.91,b-1,3.14,1.12,.86,.075,CR)
+                side.rail((-13.642,b-.459,3.12),(-12.72,b-1.02,3.12),AL,1.62,1.11,True)
+                side.rail((-12.72,b-1.02,3.12),(-9.51,b-1.02,3.12),AL,1.62,1.11,True)
+                side.rail((-18.91,b-1,3.12),(-17.96,b-2.041,3.12),AL,1.62,1.11,True)
+                continue
             x=sign*(a/2-3.72)
             side.pole(x,b-1,3.08,3.95,.28,CO)
             side.pole(x,b-1,3.91,4.08,.39,CR)
@@ -928,7 +1128,7 @@ def _pontoon(f,w,d,label):
         if k%2==1:
             # Twin tensioned moorings from the outside cleats to the seabed.
             for end in (-1,1):
-                u=end*(a/2-5.01)
+                u=-11.41 if skew_landing and end<0 else end*(a/2-5.01)
                 side.rod((u,b+.59,1.9),(u,b+2.58,-35.9),.102,CO)
                 side.rod((u,b+.59,1.9),(u,b-.86,3.35),.10,CO)
                 side.clipped(u,b+2.58,-36.2,-35.63,2.4,2.1,.3,TI)
@@ -970,7 +1170,182 @@ def _fish_market(f,rows,stalls):
             row.box(0,y,z+.805,.14,6.35,.132,IV)
 
 
+def _screen(f,a,b,z,h,base,opening=False,splay=(False,False)):
+    """One independent straight or chordal curtain-wall bay, with a real door void."""
+    dx,dy=b[0]-a[0],b[1]-a[1]
+    length=hypot(dx,dy)
+    g=f.child(a[0],a[1],z,atan2(dy,dx))
+    if not splay[0]:
+        g.box(.021,0,h*.5,.099,.181,h,AL)
+    else:
+        g.box(.021,0,(h+3.15)*.5,.099,.181,h-3.15,AL)
+    g.box(length/2,0,h-.103,length,.222,.206,base)
+    if opening:
+        g.box(length/2,0,3.091,length,.273,.18,base)
+        g.box(length/2,0,3.192,length,.225,.034,TI)
+        g.box(length/2,0,3.038,length-.195,.315,.038,STRIP)
+        # Recessed roller guides and the thin aluminium threshold.
+        g.box(length/2,0,.006,length,.321,.012,TI)
+        for y in (-.089,.089):
+            g.box(length/2,y,.012,length,.019,.006,CO)
+        for x,shared in zip((.075,length-.075),splay):
+            if not shared:
+                g.box(x,0,1.50,.086,.304,3,JA)
+        bottom=3.189
+    else:
+        g.box(length/2,0,.374,length,.227,.748,base)
+        g.box(length/2,0,.772,length,.288,.065,'vh_armrest')
+        g.box(length/2,0,2.962,length,.123,.079,AL)
+        bottom=.79
+    g.face([(.042,0,bottom),(length-.041,0,bottom),
+            (length-.041,0,h-.14),(.042,0,h-.14)],CG)
+
+
+def _dining_table(f,outside=False):
+    """An independent two-seat table, four when placed on the terrace."""
+    f.box(0,0,3.166,.561,.43,.092,TI)
+    f.pole(0,0,3.207,3.818,.072,JA,8)
+    f.clipped(0,0,3.811,3.888,1.48,.861,.072,'vh_armrest')
+    f.clipped(0,0,3.883,3.903,1.412,.817,.068,'wood' if outside else 'vh_chart')
+    for side in (-1,1):
+        g=f.child(0,.778*side,0,0 if side>0 else pi)
+        for x in ((-.409,.409) if outside else (0,)):
+            for a in (-1,1):
+                for b in (-1,1):
+                    g.beam((x+.208*a,.203*b,3.12),(x+.163*a,.166*b,3.551),.036,.036,TI)
+                g.beam((x+.208*a,.196,3.461),(x+.208*a,.274,3.976),.031,.032,AL)
+            g.clipped(x,0,3.541,3.614,.492,.444,.064,FE if outside else PAD)
+            for k in range(3):
+                g.box(x,.232+.016*k,3.744+k*.088,.479,.049,.068,'wood')
+            g.box(x,-.501,3.909,.538,.278,.011,'vh_chart' if outside else PAD)
+            g.pole(x,-.521,3.912,3.933,.085,IV,10)
+            g.loft([[(x+rad*cos(t*TAU/10),-.521+rad*sin(t*TAU/10),z)
+                    for t in range(10)] for rad,z in
+                    ((.055,3.932),(.107,4.002),(.094,4.009),(.062,3.965))],IV,False)
+            g.pole(x,-.521,3.956,3.981,.076,'vh_fruit',10)
+            for j in (-1,1):
+                g.rod((x+.16+j*.017,-.63,3.925),(x+.16+j*.017,-.401,3.925),.006,BR,5)
+    f.box(-.458,-.014,3.972,.233,.131,.135,JA)
+    f.box(-.466,-.014,4.055,.119,.036,.062,IV,.08)
+    f.pole(.536,0,3.896,4.05,.042,BR,8)
+    f.pole(.536,0,4.048,4.085,.028,RN,8)
+
+
+def _diner(f):
+    """Market No. 1. Bridge entrance, hot counter and two open terraces."""
+    f.g('09.Restaurant.01')
+    f.clipped(0,0,8.34,9.11,26.61,20.28,2.57,RN)
+    f.clipped(0,0,9.11,9.45,26.98,20.66,2.63,IV)
+    f.clipped(-2.81,1.61,9.45,13.3,15.82,11,1.89,JA)
+    _solar(f,-2.8,1.55,13.3,3,3)
+    f.clipped(0,0,3.116,3.134,24.72,18.96,2.14,'vh_linoleum')
+    for i in range(-8,9):
+        f.box(1.17*i,0,3.135,.014,18.82,.004,TI)
+    for i in range(-7,8):
+        f.box(0,i*1.18,3.135,21.761,.014,.004,TI)
+    for side in (-1,1):
+        xs=(-10.16,-7.32,-4.37,-1.56,1.56,4.37,7.32,10.16)
+        for x,u in zip(xs,xs[1:]):
+            _screen(f,(side*u,side*9.51),(side*x,side*9.51),3.12,5.22,JA,x==-1.56)
+        ys=(-7.34,-4.96,-2.51,.51,2.77,5.051,7.34)
+        for y,v in zip(ys,ys[1:]):
+            _screen(f,(12.33*side,y),(12.33*side,v),3.12,5.22,JA,
+                    side<0 and y==-2.51)
+        for k in (-1,1):
+            _screen(f,(side*10.16,k*9.51),(side*12.33,k*7.34),3.12,5.22,JA)
+        for x in (-9.56,-3.17,3.17,9.56):
+            f.box(x,side*9.945,8.013,5.966,.133,.105,STRIP)
+        f.rail((-9.914,side*10.127,9.45),(9.914,side*10.127,9.45),TI,1.71,1.12)
+        f.rail((side*12.771,-7.24,9.45),(side*12.771,7.24,9.45),TI,1.71,1.12)
+    f.g('09.Restaurant.01_Dining_room')
+    for x in (-9.24,-5.14,2.51):
+        for y in (-6.52,-3.52,2.438,6.381):
+            if x>0 and abs(y)<5:
+                continue
+            _dining_table(f.child(x,y))
+            f.pole(x,y,6.254,8.346,.021,RING,6)
+            f.loft([[(x+r*cos(t*TAU/12),y+r*sin(t*TAU/12),z) for t in range(12)]
+                    for r,z in ((.446,6.238),(.407,6.322),(.124,6.53),(.071,6.624))],FE)
+            f.pole(x,y,6.204,6.245,.381,STRIP,12)
+    for x in (-8.12,-3.316,3.212,8.125):
+        f.box(x,0,8.159,.312,18.936,.41,IV)
+        for y in (-6.71,-2.2,2.2,6.71):
+            f.box(x,y,7.904,.123,3.386,.116,STRIP)
+    for side in (-1,1):
+        f.pole(-3.32,side*6.937,3.127,8.287,.17,IV,14)
+        f.pole(-3.32,side*6.937,3.13,4.063,.193,JA,14)
+        f.pole(-3.32,side*6.937,4.044,4.101,.198,'brass',14)
+    # A genuine staff aisle separates the open serving island and the hood.
+    f.g('09.Restaurant.01_Hot_counter')
+    f.clipped(5.956,0,3.131,4.161,1.618,8.835,.161,JA)
+    f.clipped(5.949,0,4.145,4.239,1.893,9.069,.175,IV)
+    for i in range(-18,19):
+        f.box(5.143,.229*i,3.669,.021,.017,.907,'vh_turquoise')
+    for i in range(4):
+        f.box(5.133,0,3.282+.222*i,.018,8.471,.021,'vh_turquoise')
+    for y in (-3.94,-2.04,0,2.04,3.94):
+        f.pole(5.703,y,4.233,5.338,.026,AL,8)
+        f.box(5.858,y,4.976,.37,.091,.052,AL)
+    f.box(5.703,0,5.31,.509,8.343,.097,'brass')
+    f.face([(5.706,-3.93,4.497),(5.706,-3.93,5.272),
+            (5.706,3.93,5.272),(5.706,3.93,4.497)],'clear')
+    for j in range(9):
+        y=-3.53+j*.882
+        f.box(6.165,y,4.299,.793,.746,.142,TI)
+        f.box(6.165,y,4.357,.713,.666,.061,AL)
+        for k in range(6):
+            f.ball(6.031+k%2*.258,y+(k//2-1)*.19,4.391,.118,.091,.061,
+                   (IV,AM,'vh_fruit','vh_foliage')[(k+j)%4],8)
+        f.box(5.407,y,4.295,.04,.373,.133,JA)
+        f.box(5.384,y,4.312,.011,.282,.076,'vh_chart')
+    for y in (-3.39,0,3.39):
+        f.box(11.16,y,3.689,1.574,3.239,1.12,TI)
+        f.box(11.16,y,4.264,1.711,3.312,.11,AL)
+        f.box(11.47,y,6.939,1.179,3.15,2.834,TI)
+        f.box(10.979,y,5.656,2.36,3.211,.337,AL)
+        f.box(10.696,y,5.476,1.206,2.816,.06,STRIP)
+        for dy in (-.725,.725):
+            f.pole(11,y+dy,4.311,4.472,.466,RING,12)
+            f.pole(11,y+dy,4.445,4.91,.391,AL,12)
+            f.pole(11,y+dy,4.893,4.952,.429,TI,12)
+            f.pole(11,y+dy,4.943,5.013,.095,CO,8)
+        f.box(5.724,y*.894,6.522,.163,2.907,1.439,JA)
+        for sign in (-1,1):
+            f.pole(5.724,y*.894+sign*1.12,7.228,8.352,.032,TI)
+        for i in range(5):
+            f.box(5.63,y*.894+.358,6.028+i*.242,.035,1.38+.09*(i%3),.054,IV)
+            f.box(5.63,y*.894-.982,6.028+i*.242,.035,.367,.054,CR)
+    f.g('09.Restaurant.01_Harbour_terrace')
+    for x in (-9,-3,3,9):
+        _dining_table(f.child(x,-14.24),True)
+        f.pole(x,-14.24,3.13,6.61,.043,TI)
+        f.loft([[(x+r*cos(t*TAU/10),-14.24+r*sin(t*TAU/10),z) for t in range(10)]
+                for r,z in ((2.12,6.11),(.32,6.62))],IV if x in (-3,9) else SA)
+    for x in (-9.8,-5.1,5.1,9.8):
+        f.clipped(x,13.15,3.12,4.15,4.19,3.58,.33,TI)
+        f.pole(x,13.15,4.15,7.29,.26,'wood')
+        for j in range(4):
+            t=TAU*j/4+x
+            a=x+1.46*cos(t)
+            b=13.15+1.11*sin(t)
+            f.rod((x,13.15,5.6),(a,b,7.36),.13,'wood',6)
+            f.ball(a,b,7.16+.37*cos(t),2,1.67,1.54,'vh_foliage',8)
+        f.ball(x,13.15,8.61,1.97,2.01,1.5,'green',8)
+        _dining_table(f.child(x,19.563),True)
+    f.rail((-6.9,25.98,3.12),(15.58,25.98,3.12),JA,1.77,1.148,True)
+    for k in range(13):
+        dx=22.48/13
+        x=-6.9+k*dx
+        f.face([(x,25.98,3.218),(x,25.98,4.222),
+                (x+dx,25.98,4.222),(x+dx,25.98,3.218)],CG)
+    f.cam('09c.Harbour_Diner',(-10.672,-1.089,4.737),(4.96,2.217,4.632),24)
+    f.cam('09d.Open_Terrace',(-.881,8.986,4.756),(2.216,23.63,4.242),25)
+
+
 def _cafe(f,number):
+    if number==1:
+        _diner(f)
+        return
     f.g('09.Restaurant.%02d' % number)
     f.clipped(0,0,3.12,4.12,24.9,19.1,2.26,JA)
     f.clipped(0,0,4.12,8.35,24.67,19.02,2.17,'glass')
@@ -1011,33 +1386,132 @@ def _cafe(f,number):
 
 
 def _terminal(f):
+    """Arrivals pavilion. The lower hall connects the A, C and diner bridges."""
     f.g('09.Market.Curved_arrivals')
+    def arc(w,r):
+        return [(w*cos(pi*i/24),r*sin(pi*i/24)) for i in range(25)]
     def shell(w,r,d,z0,z1,m):
-        f.slab([(-w,-d),(w,-d)]+[(w*cos(pi*i/24),r*sin(pi*i/24)) for i in range(25)],z0,z1,m)
-    for z in (3.12,8.93):
-        shell(21,13.5,10.8,z,z+.85,RN)
-        shell(20.93,13.46,10.66,z+.85,z+5.01,'glass')
-        shell(22.98,14.94,11.25,z+5.01,z+5.81,IV)
-        for j in range(25):
-            t=pi*j/24
-            f.pole(20.93*cos(t),13.46*sin(t),z+.85,z+5.03,.139,AL)
-            if j<24:
-                u=pi*(j+1)/24
-                f.beam((21.86*cos(t),14.23*sin(t),z+4.88),
-                       (21.86*cos(u),14.23*sin(u),z+4.88),.26,.14,LT2)
-        for k in (-1,1):
-            for j in range(4):
-                f.box(k*21,-j*2.94,z+2.9,.23,.18,4.24,AL)
+        f.slab([(-w,-d),(w,-d)]+arc(w,r),z0,z1,m)
+    # Lower ceiling carries the upper waiting hall. Keep an actual well in
+    # the rectangular part instead of passing the steps through its slab.
+    half=1.667
+    start=1.20
+    tread=.285
+    finish=start-32*tread
+    f.slab(arc(22.98,14.94),8.13,8.93,IV)
+    f.box(0,(-11.25+finish)/2,8.53,45.96,finish+11.25,.80,IV)
+    for k in (-1,1):
+        f.box(k*(22.98+half)/2,finish/2,8.53,22.98-half,-finish,.80,IV)
+    shell(22.98,14.94,11.25,13.94,14.74,IV)
     shell(22.56,14.64,11.12,14.74,15.2,RN)
     _solar(f,0,-1.85,15.2,7,4)
     _solar(f,0,7.3,15.2,5,1)
-    for sign in (-1,1):
-        f.rail((sign*24.39,-10.44,3.12),(sign*24.39,6.02,3.12),JA,1.93,1.2,True)
-        f.box(sign*22.97,-12.21,3.51,2.13,10.95,.73,CO)
-    for i in range(9):
-        f.box((i-4)*3.85,-10.81,5.55,.29,.38,4.92,AL)
-        f.box((i-4)*3.85,-10.81,11.65,.29,.38,4.92,AL)
+    for z in (3.12,8.93):
+        lower=z<5
+        profile=arc(20.93,13.46)
+        for j,(a,b) in enumerate(zip(profile,profile[1:])):
+            _screen(f,a,b,z,5.01,JA,lower and j in (1,2,11,12,21,22),
+                    (lower and j in (2,12,22),lower and j in (1,11,21)))
+            u,v=pi*j/24,pi*(j+1)/24
+            f.beam((21.86*cos(u),14.23*sin(u),z+4.88),
+                   (21.86*cos(v),14.23*sin(v),z+4.88),.26,.14,LT2)
+        for sign in (-1,1):
+            for j in range(4):
+                x=sign*20.93
+                _screen(f,(x,-10.66+j*2.665),(x,-10.66+(j+1)*2.665),z,5.01,JA)
+            f.pole(sign*20.93,0,z,z+5.01,.141,AL)
+            f.pole(sign*20.93,-10.66,z,z+5.01,.141,AL)
+        lines=(-20.93,-18.22,-15.4,-11.55,-7.7,-3.85,0,3.85,7.7,11.55,15.4,18.22,20.93)
+        for x,u in zip(lines,lines[1:]):
+            _screen(f,(x,-10.66),(u,-10.66),z,5.01,JA,lower and x==-7.7)
+        for i in range(9):
+            f.box((i-4)*3.85,-10.81,z+2.47,.29,.38,4.92,AL)
     f.box(0,-13.46,7.87,34.83,5.72,.41,JA)
+    for x in (-14,-8,-2,4,10,16):
+        f.beam((x,-10.69,6.927),(x,-14.66,7.711),.154,.147,TI)
+        f.box(x,-13.474,7.628,.108,4.831,.085,STRIP)
+    for sign in (-1,1):
+        x=sign*24.39
+        for u,v in ((-10.44,1.021),(6.193,8.611)):
+            f.rail((x,u,3.12),(x,v,3.12),JA,1.93,1.2,True)
+        f.box(x,-3.51,3.512,.827,6.19,.767,JA)
+        f.box(x,-3.51,3.894,.859,6.23,.061,TI)
+        for j in range(4):
+            f.ball(x,-5.669+j*1.451,4.019,.386,.641,.42,'vh_foliage',8)
+    f.g('09.Market.Arrivals_stair')
+    rise=5.81/32
+    for j in range(32):
+        y=start-j*tread
+        z=3.12+(j+1)*rise
+        f.box(0,y-.5*tread,z-.109,2.916,tread,.218,'vh_linoleum')
+        f.box(0,y-.037,z+.003,2.917,.064,.007,CR if j in (0,31) else AL)
+        if j%4==0:
+            f.box(0,y+.004,z-.086,2.186,.015,.047,STRIP)
+    for sign in (-1,1):
+        x=sign*1.478
+        f.beam((x,start,3.089),(x,finish,8.895),.197,.418,TI)
+        f.beam((x,start,4.346),(x,finish,10.156),.069,.067,'brass')
+        f.beam((x,start,3.622),(x,finish,9.432),.047,.044,TI)
+        for j in range(0,33,2):
+            y=start-j*tread
+            z=3.12+j*rise
+            f.pole(x,y,z-.033,z+1.222,.032,TI)
+        f.rail((sign*half,0,8.93),(sign*half,finish,8.93),JA,1.34,1.18,True)
+    f.rail((-half,.023,8.93),(half,.023,8.93),JA,1.33,1.18,True)
+    for x in (-.96,.96):
+        f.beam((x,start,2.827),(x,finish,8.637),.184,.211,TI)
+    f.g('09.Market.Arrivals_seating')
+    # Back-to-back seat rows outside the four circulation axes.
+    for z in (3.12,8.93):
+        for x,y in ((-11.58,-5.84),(-11.58,-1.45),(6.69,-6.39),
+                    (6.69,-2.31),(-5.34,7.71),(5.34,7.71)):
+            f.box(x,y,z+.31,5.21,.139,.154,TI)
+            for dx in (-1.809,1.809):
+                f.box(x+dx,y,z+.152,.162,.282,.306,AL)
+                f.box(x+dx,y,z+.033,.321,.581,.063,TI)
+            for j in range(8):
+                u=x+(j-3.5)*.647
+                for side in (-1,1):
+                    m=JA if j>1 else 'vh_fabric_red'
+                    f.box(u,y+.302*side,z+.428,.589,.527,.105,m)
+                    f.beam((u,y+.11*side,z+.447),(u,y+.027*side,z+.981),.563,.089,m)
+                    f.box(u+.297,y+.281*side,z+.647,.043,.441,.049,'wood')
+                f.box(u+.297,y,z+.534,.044,.224,.307,TI)
+            f.box(x,y,z+.991,5.192,.099,.067,AL)
+        for x in (-16.42,-3.13,3.2,12.13,16.42):
+            f.pole(x,-3.83,z,z+5.01,.197,IV,12)
+            f.pole(x,-3.83,z,z+.829,.239,JA,12)
+            f.pole(x,-3.83,z+.821,z+.889,.251,'brass',12)
+        for x in (-16.42,-9.54,-4.32,4.32,9.54,16.42):
+            f.box(x,-2.07,z+4.842,.192,16.462,.221,TI)
+            for y in (-7.164,-2.041,3.14):
+                f.box(x,y,z+4.699,.164,4.751,.093,STRIP)
+    f.g('09.Market.Arrivals_services')
+    # Open counter serving the eastern waiting area.
+    f.clipped(15.184,-4.29,3.12,4.092,1.243,8.24,.195,JA)
+    f.clipped(15.184,-4.29,4.081,4.196,1.419,8.412,.197,'vh_chart')
+    for j in range(3):
+        y=-6.94+2.642*j
+        f.box(15.119,y,4.384,.073,.55,.389,CO)
+        f.box(15.065,y,4.395,.046,.469,.292,'glass')
+        f.pole(15.171,y,4.149,4.413,.039,AL)
+        f.box(15.131,y,6.298,.164,2.382,.949,JA)
+        f.box(15.026,y,6.315,.042,1.78,.131,STRIP)
+        for side in (-1,1):
+            f.pole(15.111,y+side*.684,6.647,8.153,.024,TI)
+        f.box(19.71,y,4.273,1.675,2.014,2.306,TI)
+        for i in range(5):
+            f.box(18.86,y,3.529+.367*i,.166,1.802,.284,JA if i%2 else IV)
+    for j in range(3):
+        y=-7.897+j*1.733
+        f.clipped(-19.761,y,3.12,5.241,1.008,1.449,.126,JA)
+        f.box(-19.227,y,4.53,.091,1.24,.861,CO)
+        f.box(-19.159,y,4.546,.059,1.011,.689,'glass')
+        f.box(-19.119,y,4.064,.284,.889,.104,AL)
+        f.box(-19.239,y,3.741,.143,.687,.181,RING)
+        f.box(-19.151,y,3.779,.038,.618,.038,STRIP)
+    f.cam('09e.Arrival_Hall',(-5.889,-9.136,4.738),(1.46,4.419,5.427),25)
+    f.cam('09f.Waiting_Gallery',(-4.393,2.346,10.524),(4.23,9.061,10.062),29)
 
 
 def _sortower(f):
@@ -1269,7 +1743,7 @@ def _market(f):
         _gangway(f,(x,y+5.60,4.275),(x,d,3.12),6.0,True)
     f.g('09.Pontoon.Articulated_links')
     for a,b,c,d in [(-68,-56,-56,-56),(-15.77,-39,-5.26,-39),
-                  (-36,-18.61,-36,-5.43),(-16.21,21,-5.29,25),
+                  (-36,-18.61,-36,-5.43),(-16.69,20.824,-4.75,25.198),
                   (17,4.92,17,20.16),(51.21,-28,62.74,-28),
                   (51.21,45,62.74,45),(96,13.67,96,21.83)]:
         _gangway(f,(a,b,3.12),(c,d,3.12),4.78)
@@ -1287,7 +1761,7 @@ def _market(f):
     for i,(x,y,z,t) in enumerate(((-19,-30,38,.27),(39,-47,24,-.28),
                                  (77,2,31,-1.18))):
         _drone(f.child(x,y,z,t),i+1)
-    for i,(x,y,t) in enumerate(((-61.91,-61,pi/2),(-36.9,42.57,.1),
+    for i,(x,y,t) in enumerate(((-61.91,-68.4,pi/2),(-36.9,42.57,.1),
                                (39,68,.03),(138,42,-pi/2),(117,92,-.37))):
         f.g('09.Watercraft.%02d' % (i+1))
         _launch(f.child(x,y,0,t),i<4)

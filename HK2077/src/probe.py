@@ -65,13 +65,21 @@ def inspect(sc,cams,verbose=True):
                 probes+= [('ankle',0.,-1.12),('head',0.,.32),('left',-.23,0.),('right',.23,0.)]
                 if title=='08_gate_waist':
                     probes=[('axis',0.,0.),('ankle',0.,-.59),('head',0.,.95),('left',-.21,0.),('right',.21,0.)]
-                count=max(1,math.ceil(d.length/1.6))
+                if title in ('08_pay_to_landing','08_boarding_brow','08_salon'):
+                    probes=[('axis',0.,0.),('ankle',0.,-.74),('head',0.,.91),('left',-.30,0.),('right',.30,0.)]
+                if title.startswith('09.market.'):
+                    probes=[('axis',0.,0.),('ankle',0.,-.67),('head',0.,.91),('left',-.30,0.),('right',.30,0.)]
+                # At a doorway test for a missing bridge plate under either shoe.
+                step=.135 if ('.door' in title or title in ('08_boarding_brow','07.B1','07.B2')) else .48
+                count=max(1,math.ceil(d.length/step))
+                lat=Vector((-d.y,d.x,0)).normalized()*.17
                 for j in range(count):
-                    q=a.lerp(b,(j+.5)/count)
-                    got=city.segment(q,q-Vector((0.,0.,3.8)))
-                    if got:floor.append(got[0][0])
-                    if not got or got[0][0]<(.37 if title=='08_gate_waist' else .63) or got[0][0]>2.15:
-                        bad.append([rnd(q),got[0] if got else None])
+                    pt=a.lerp(b,(j+.5)/count)
+                    for q in (pt,pt-lat,pt+lat):
+                        got=city.segment(q,q-Vector((0.,0.,3.8)))
+                        if got:floor.append(got[0][0])
+                        if not got or got[0][0]<(.37 if title=='08_gate_waist' else .63) or got[0][0]>2.15:
+                            bad.append([rnd(q),got[0] if got else None])
             normal=Vector((-d.y,d.x,0)).normalized()
             for which,dx,dz in probes:
                 shift=dx*normal+Vector((0,0,dz))
@@ -101,6 +109,8 @@ def inspect(sc,cams,verbose=True):
         u=(aim-eye).normalized()
         out=city.segment(eye,eye+u*min(8000,max((aim-eye).length*2,70)))
         first=out[0] if out else None
+        if name.startswith(('01.ICC','04.Exchange.street','04.F2.Direct','04.E2.112m.Link','07.Queensway.Train','09c.')):
+            print('LENS',name,first,flush=True)
         if first and first[0]<max(.8,min(26,(aim-eye).length*.20)) and verbose:
             print('VIEW_CHECK',name,first,flush=True)
         views[name]=dict(eye_m=rnd(eye),target_m=rnd(aim),lens_mm=round(o.data.lens,3),ray=first)
@@ -108,6 +118,7 @@ def inspect(sc,cams,verbose=True):
     report=dict(paths=results,views=views,totals=dict(paths=len(keys),rays=city.tests,
         sections=sum(r['segments'] for r in results.values()),
         metres=round(sum(r['length_m'] for r in results.values()),2),
+        support_points=sum(r['support_ok_count']+len(r['support_discontinuities']) for r in results.values()),
         center_pass=sum(r['axis_clear'] for r in results.values()),
         full_pass=sum(r['passed'] for r in results.values()),views=len(cams)))
     print('TRACE_TOTAL',report['totals'],flush=True)

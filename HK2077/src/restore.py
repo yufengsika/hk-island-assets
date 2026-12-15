@@ -39,7 +39,7 @@ def retrofit(s,g):
     used={i[0] for i in registered}
     for b in rows:
         uid=b['id']
-        if uid not in atlas.index or uid in used:continue
+        if uid=='3458318302T20090317' or uid not in atlas.index or uid in used:continue
         v,f,e=atlas.load(b,None)
         tags,idx=geometry_atlas.labels(b,v,f,geometry_atlas.choose(b,buildings.mat(b)))
         token='MEASURED.'+e['sheet']+'.'+uid

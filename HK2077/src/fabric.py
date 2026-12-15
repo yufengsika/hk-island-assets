@@ -9,8 +9,8 @@ from math import atan2, ceil, cos, floor, hypot, pi, sin, sqrt
 
 WATER = frozenset(('3401818070T20220621','3415817888T20210326',
                    '3423517931T20170627','3444117991T20210408','3443918016P20210521'))
-LIMIT = 498000
-ROOF_LIMIT = 89300
+LIMIT = 935000
+ROOF_LIMIT = 130000
 
 
 def _finishes(s):
@@ -157,7 +157,7 @@ def _parts(g):
     for key,typ,uid,name,base,top,x,y,parts,grade in g['sites']:
         if key or uid in WATER or uid[:10] in measured:
             continue
-        if not ((-850<=x<=1250 and 1400<=y<=2940) or (-1250<=x<=1050 and -1000<=y<=100)):
+        if not ((-1270<=x<=1440 and 1400<=y<=3120) or (-1440<=x<=1340 and -1170<=y<=190)):
             continue
         lo=max(base,grade)
         if top-lo<7.1:
@@ -620,19 +620,19 @@ def build(s,g):
     # passes respect an exact triangle budget, even on a different map cut.
     for job in fronts:
         _,f,b,i,lo,top,h,n,start,bays=job
-        if spent+2*(n-start+bays-1)>358000:
+        if spent+2*(n-start+bays-1)>550000:
             continue
         m=_ribbons(job)
-        if m.cost and spent+m.cost<=358000:
+        if m.cost and spent+m.cost<=550000:
             m.write(s,b['group']+'.Bands')
             spent+=m.cost
             active.append(job)
             covered.add(b['key'])
     for job in active:
-        if spent>=436000:
+        if spent>=746000:
             break
         m=_bay_detail(job)
-        if m.cost and spent+m.cost<=436000:
+        if m.cost and spent+m.cost<=746000:
             m.write(s,job[2]['group']+'.Returns')
             spent+=m.cost
             detail.append(job)

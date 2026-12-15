@@ -295,52 +295,8 @@ def lifts(s):
             B((-1.506,y,z+2.87),(.135,2.178,.161),'sq_bulb')
 
 def trains(s,font):
-    B=s.box
-    for ix,(x,y0) in enumerate([(34.45,-480.18),(43.15,-466.65)]):
-        for i in range(6):
-            y=y0+i*17.86
-            s.group('HK.06.Line_%s.Unit%02d'%('West' if ix==0 else 'East',i+1))
-            B((x,y,-28.644),(2.98,17.51,.664),'sq_rail')
-            B((x,y,-28.289),(3.102,17.48,.171),'sq_al')
-            for r in (-1,1):
-                for h in (-1,1):
-                    for j in (-1,1):
-                        yy=y+6*r+h*.965
-                        s.rod((x+j*.611,yy,-28.843),(x+j*1.069,yy,-28.843),.382,'sq_tyre')
-                        s.rod((x+j*.716,yy,-28.843),(x+j*1.09,yy,-28.843),.22,'sq_al')
-                B((x+r*1.519,y,-27.795),(.112,17.39,.94),'sq_al')
-                B((x+r*1.524,y,-26.021),(.122,17.406,.34),'sq_al')
-                B((x+r*1.581,y,-27.351),(.026,17.401,.116),'sq_lacquer')
-                B((x+r*1.529,y,-26.738),(.031,17.419,1.108),'sq_smoke')
-                for j in range(4):
-                    yy=y-6.47+j*4.29
-                    B((x+r*1.568,yy,-27.096),(.056,1.632,2.26),'sq_lacquer')
-                    for j2 in (-1,1):
-                        B((x+r*1.602,yy+.39*j2,-26.794),(.025,.627,1.061),'sq_smoke')
-                        B((x+r*1.578,yy+j2*1.92,-26.722),(.084,.157,1.207),'sq_al')
-                    B((x+r*1.603,yy,-27.081),(.027,.031,2.194),'sq_rail')
-                    B((x+r*1.602,yy,-25.954),(.036,1.487,.044),'sq_bulb')
-                for yy in (y-5.42,y+5.42):
-                    B((x+r*1.005,yy,-25.644),(.181,4.34,.15),'sq_rail')
-            crown=[(x+1.576*cos(pi*j/14),-25.864+.46*sin(pi*j/14)) for j in range(15)]
-            s.loft([[(u,y+v,h) for u,h in crown] for v in (-8.684,8.684)],'sq_rib')
-            for j in (-1,1):
-                yy=y+j*5.17
-                B((x,yy,-25.298),(1.711,3.146,.287),'sq_cast')
-                for k in range(7):B((x,yy-.878+k*.295,-25.143),(1.42,.112,.063),'sq_rail')
-                B((x,y+j*8.691,-27.062),(3.024,.197,2.338),'sq_rib')
-            if i<5:B((x,y+8.94,-27.036),(2.43,.417,2.39),'sq_tyre')
-            if i in (0,5):
-                d=1 if i==5 else -1
-                yy=y+d*8.835
-                B((x,yy,-26.985),(2.86,.19,1.944),'sq_black')
-                for j in (-1,1):
-                    B((x+1.095*j,yy+d*.114,-27.773),(.36,.13,.108),'sq_bulb' if i==5 else 'sq_stripe')
-                    B((x+.873*j,yy+d*.12,-26.939),(.746,.122,1.032),'sq_smoke')
-                B((x,yy+d*.104,-26.99),(.673,.194,1.861),'sq_rib')
-                B((x,yy+d*.214,-26.934),(.544,.042,1.068),'sq_smoke')
-                B((x,yy+d*.196,-26.186),(1.81,.069,.256),'sq_black')
-                sign(s,font,'中環' if i==5 else '九龍',(x,yy+d*.244,-26.188),(-d,0),1.27,.168,'sq_dot',.006)
+    from deeptrain import build
+    build(s,font)
 
 def circulation(s,font):
     B=s.box

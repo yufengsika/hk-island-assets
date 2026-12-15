@@ -40,7 +40,10 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
     rock=k in ('outer_moss','city_slope','city_land','city_plaza')
     road=k=='city_tarmac'
     glass=alpha<.998 or (metal>.18 and rough<.295 and any(x in k for x in ('glass','hk0_','window','tint','blue','glacier','fabric','green','fab_','mirr','glaze','ice')))
-    if sea:
+    import skin
+    if k in skin.MOD and alpha>=.999 and emit<=0:
+        skin.field(t,p,k,geo,color)
+    elif sea:
         p.inputs['Metallic'].default_value=.164
         p.inputs['Roughness'].default_value=.147
         p.inputs['IOR'].default_value=1.333
