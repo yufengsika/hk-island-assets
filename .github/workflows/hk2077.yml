@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: hk2077-model-2
   cancel-in-progress: true
@@ -32,6 +33,21 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Restore measured sheets from the existing city run
+        uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49595085066
+          pattern: district-survey-*
+          merge-multiple: true
+          path: Central/atlas
+      - name: Restore building register from the existing city run
+        uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49589700391
+          name: building-register
+          path: Central/city/qa
       - name: Confirm source data and system
         run: |
           ls -lh Central/city/geo
@@ -53,4 +69,4 @@ jobs:
           python -u prepare.py
       - name: Assemble centreline-aligned geometry
         working-directory: HK2077/src
-        run: python -u assembly.py
+        run: python -u probe.py
