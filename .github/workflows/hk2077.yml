@@ -45,7 +45,7 @@ jobs:
           test -s "$source" || source=/etc/apt/sources.list
           ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
           sudo apt-get "${ubuntu[@]}" update -qq
-          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk zstd >/dev/null
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk zstd fonts-dejavu-core imagemagick >/dev/null
           python -m pip install --quiet -r HK2077/src/requirements.txt
           npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
           python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
@@ -63,3 +63,34 @@ jobs:
           node --max-old-space-size=6200 validate.cjs ../Checks/*.glb
 
           python -u publish.py
+      - name: Compare registered sight lines and fixed lights
+        working-directory: HK2077/src
+        run: |
+          set -o pipefail
+          python -u lightstudy.py Pass05 2>&1 | grep -v "^Fra:"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2077-pass05
+          path: HK2077/Studies/Pass05/*.jpg
+          if-no-files-found: error
+          retention-days: 2
+  proofs:
+    name: Save Pass05 views to 2077
+    if: github.ref == 'refs/heads/2077'
+    needs: model
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: 2077-pass05
+          path: HK2077/Studies/Pass05
+      - name: Commit only the branch's model views
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HK2077/Studies/Pass05/HK2077_*_v2.0.jpg
+          git commit -m "2077 v2.0 · Review Pass05 from the reopened master"
+          git push origin HEAD:refs/heads/2077

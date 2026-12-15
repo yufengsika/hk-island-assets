@@ -4,7 +4,7 @@ from pathlib import Path
 import geom as geo
 import skyaccess,green
 import district,west,kowloon,island,harbour,icc,survey,lobbies,square_edge,square,fabric,restore,waterfront,surround,interfaces
-import fixtures,seabed,elements,line09,skyterrace
+import fixtures,seabed,elements,line09,skyterrace,passage
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -49,6 +49,7 @@ def create():
     stage(obj,'IFC and Exchange Square interiors',survey.interiors)
     stage(obj,'Vertical transfer fit',interfaces.build)
     stage(obj,'Room light fittings',fixtures.build)
+    stage(obj,'Exchange passenger approaches',passage.build)
     obj.summary()
     return obj
 if __name__=='__main__':
