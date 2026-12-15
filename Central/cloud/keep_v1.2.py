@@ -8,7 +8,7 @@ inv=json.loads((master/'Inventory_v1.2.json').read_text())
 assert src.stat().st_size==358991988==inv['file_size']
 assert inv['packed']==79==inv['images'] and inv['scene_objects']==14309
 assert inv['geometry_triangles']==11310937
-assert len(json.loads((master/'Travel_v1.0.json').read_text()))==10
+assert len(json.loads((master/'Travel_v1.2.json').read_text()))==10
 expected={'approach','driver','bank','return','cross','marina','north','harbour'}
 data=[s for m in pics.glob('measures-*.json') for s in json.loads(m.read_text())]
 assert {s['id'] for s in data}==expected and len(data)==8
