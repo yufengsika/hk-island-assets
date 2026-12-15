@@ -346,3 +346,60 @@ jobs:
           path: Central/site
           retention-days: 24
           if-no-files-found: error
+  assembly:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'assembly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 39
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Blender CPU worker and authoring dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 xvfb xauth fonts-dejavu-core >/dev/null
+          python -m pip install --quiet bpy==5.2.1 Pillow==11.3.0 numpy==2.2.6
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.cache }}
+          pattern: central-*
+          merge-multiple: true
+          path: Central
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.rooms }}
+          name: central-office
+          path: Central
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49552688895
+          name: central-cab
+          path: Central
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.geo }}
+          name: city-geometry
+          path: Central/stage
+      - name: Make the portable editorial master
+        run: |
+          find stage -type f -name 'island.bin.gz'
+          find . -name '*.blend'
+          python -u cloud/build_surfaces.py
+          xvfb-run -a python -u city/src/native.py
+          xvfb-run -a python -u cloud/reopen.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: central-master
+          path: Central/master
+          retention-days: 21
+          if-no-files-found: error
