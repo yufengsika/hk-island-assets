@@ -1,0 +1,48 @@
+name: 2077 | City model v2.0
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/src/**','.github/workflows/hk2077.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hk2077-model-2
+  cancel-in-progress: true
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '2'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  model:
+    name: Blender 5.2.1 | geometry and QA
+    if: github.ref == 'refs/heads/2077'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm source data and system
+        run: |
+          ls -lh Central/city/geo
+          ls Central/city/src
+          df -h .
+      - name: Prepare the pinned modelling environment
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 >/dev/null
+          python -m pip install --quiet bpy==5.2.1 numpy==2.2.6 shapely==2.1.2 scipy==1.15.3
+          npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
+      - name: Check geometry sources
+        run: |
+          if [ -d HK2077/src ]; then python -m compileall -q HK2077/src; fi
+          python -c "import gzip,json; print('building records',len(json.load(gzip.open('Central/city/geo/build.json.gz'))))"
