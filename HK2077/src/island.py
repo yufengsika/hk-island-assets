@@ -983,7 +983,7 @@ def _station_fit(g,key,floor,rich):
     if rich:
         g.cam('05.Central.TrackDeck',(1.786,2.106,floor+1.635),(39.61,5.84,floor+2.914),26)
     else:
-        g.cam('05.MidLevels.Harbour',(25.004,-9.789,floor+1.721),(134.985,-12.067,floor-23.108),30)
+        g.cam('05.MidLevels.Harbour',(34.153,-10.257,floor+1.708),(164.985,-1.241,floor-21.108),30)
 
 
 def terminus(g,key,floor,base,top,rich,data=None):

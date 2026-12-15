@@ -9,6 +9,9 @@ TAU = 2 * pi
 IV, JA, FE, RN = 'vh_ivory', 'vh_jade', 'vh_ferry', 'vh_ruby'
 LT, LT2, CR, SA, AM = 'vh_redlight', 'vh_cabin', 'vh_crane', 'vh_fabric', 'vh_ochre'
 BR, AL, AQ, CO, TI = 'vh_rust', 'vh_alloy', 'vh_pressureglass', 'vh_coal', 'vh_titanium'
+WALL, PAD, BAR = 'vh_car_enamel', 'vh_moquette', 'vh_grab'
+CG, STRIP, RING = 'vh_car_window', 'vh_car_diffuser', 'vh_window_gasket'
+DEEP, EDGE = 'vh_fish_back', 'vh_fish_flank'
 
 
 def _materials(s):
@@ -20,12 +23,24 @@ def _materials(s):
         (AL, '#9BAFB0', .7, .26), (CO, '#22333E', .52, .57),
         (TI, '#596E78', .75, .32), ('vh_solar', '#19304A', .49, .22),
         ('vh_fruit', '#CC8F42', 0, .62), ('vh_foliage', '#486E48', 0, .78),
-        ('vh_canopy', '#B23728', .03, .75), ('vh_turquoise', '#366F75', .25, .38)
+        ('vh_canopy', '#B23728', .03, .75), ('vh_turquoise', '#366F75', .25, .38),
+        (RING,'#202426',.11,.72),('vh_linoleum','#797B74',.08,.67),
+        ('vh_fabric_red','#964238',.04,.81),('vh_armrest','#775432',.15,.49),
+        (DEEP,'#284748',.12,.49),(EDGE,'#729897',.25,.45),
+        ('vh_plimsoll','#BCA778',.42,.53),('vh_gunwale','#364B40',.38,.36),
+        ('vh_safety_orange','#D34D26',.21,.43),('vh_chart','#C4BBA0',.04,.79),
+        ('vh_dial','#D2CCA5',.09,.65),('vh_packing','#423B36',.08,.86)
     ]:
         s.mat(name, colour, metal=metal, rough=rough)
     s.mat(LT, '#FF3628', emit=2.8, rough=.33)
     s.mat(LT2, '#F7C889', emit=.79, rough=.44)
     s.mat(AQ, '#489790', rough=.14, alpha=.13)
+    s.mat(WALL,'#CEAD82',metal=.23,rough=.42,emit=.115)
+    s.mat(PAD,'#396967',rough=.72,emit=.065)
+    s.mat(BAR,'#F6C067',metal=.54,rough=.31,emit=.10)
+    s.mat(CG,'#849F9E',metal=.07,rough=.19,alpha=.16)
+    s.mat(STRIP,'#FBC782',metal=.02,rough=.48,emit=.36)
+    s.mat('vh_dull_port','#987550',metal=.12,rough=.58,emit=.08)
 
 
 class _Frame:
@@ -100,8 +115,120 @@ class _Frame:
             self.beam((x,y,z+h),(b[0],b[1],b[2]+h),.069,.069,mat)
 
 
+def _rail_window(g,x,y,z,w,h,side):
+    """Open shell with radiused seal and a single translucent recessed pane."""
+    def rim(sw,sh,r,dy):
+        points=[]
+        for k,(a,b) in enumerate(((1,1),(-1,1),(-1,-1),(1,-1))):
+            for j in range(4):
+                t=(k+j/3)*pi/2
+                points.append((x+a*(sw/2-r)+r*cos(t),y+dy*side,z+b*(sh/2-r)+r*sin(t)))
+        return points if side<0 else points[::-1]
+    outside=rim(w,h,.098,-.076)
+    g.loft([outside,rim(w,h,.098,.039),
+            rim(w-.132,h-.132,.064,.045),rim(w-.132,h-.132,.064,-.076),
+            outside],RING,False)
+    glass=rim(w-.115,h-.115,.067,-.011)
+    g.face(glass,CG)
+
+
+def _seating(g,centre,span,side,detail,priority):
+    """Longitudinal seat banks with actual backs inside the carriage."""
+    y=side
+    g.box(centre,1.18*y,.874,span-.106,.48,.372,CO)
+    g.box(centre,1.113*y,1.036,span,.643,.103,AL)
+    g.box(centre,1.398*y,1.36,span-.066,.108,.613,WALL)
+    if not detail:
+        g.box(centre,1.103*y,1.123,span-.07,.536,.122,PAD)
+        g.box(centre,1.284*y,1.446,span-.07,.135,.593,PAD)
+        return
+    seats=max(3,round(span/.526))
+    w=span/seats-.023
+    for i in range(seats):
+        x=centre+(i-(seats-1)*.5)*span/seats
+        m='vh_fabric_red' if priority and i<2 else PAD
+        g.loft([[(x+d*w,side*a,b) for a,b in
+                 ((.872,1.055),(.798,1.122),(.859,1.167+lift),
+                  (1.349,1.137+lift),(1.387,1.056))]
+                 for d,lift in ((-.49,.024),(-.33,.002),(.33,.002),(.49,.024))],m)
+        g.loft([[(x+u,side*a,z) for u,a in
+                 ((-.48*w,b+.039),(-.39*w,b-.044),(.39*w,b-.044),
+                  (.48*w,b+.039),(.42*w,b+.091),(-.42*w,b+.091))]
+                for z,b in ((1.135,1.224),(1.346,1.241),
+                            (1.685,1.286),(1.739,1.311))],m)
+        g.box(x,side*1.245,1.607,.72*w,.024,.033,'vh_armrest')
+    for end in (-1,1):
+        x=centre+end*(span*.5-.016)
+        g.box(x,1.077*y,1.278,.047,.574,.42,AL)
+        g.rod((x,.829*y,1.281),(x,.829*y,2.637),.032,BAR,7)
+        g.rod((x,.829*y,2.637),(x,.69*y,2.813),.032,BAR,7)
+        g.rod((x,.769*y,1.417),(x,1.37*y,1.417),.041,AL,7)
+
+
+def _car_interior(g,half,bay,detail):
+    g.box(0,0,.677,2*half,3.055,.137,'vh_linoleum')
+    g.box(0,0,3.104,2*half,3.027,.13,WALL)
+    for side in (-1,1):
+        g.box(0,side*1.24,2.965,2*half-.05,.539,.199,WALL)
+        g.box(0,side*1.261,2.846,2*half-.05,.286,.051,STRIP)
+        g.rod((-half+.14,side*.69,2.813),(half-.14,side*.69,2.813),.035,AL)
+        g.box(0,side*1.478,.995,2*half,.066,.486,WALL)
+        for middle,count in ((-4,1),(-1.5,2),(1.5,2),(4,1)):
+            _seating(g,middle*bay,count*bay-.091,side,detail,middle<0 and count==1)
+        if detail:
+            for i in range(16):
+                x=(i-7.5)*(half-.79)/7.5
+                y=side*.69
+                if not i%3:
+                    g.rod((x,y,2.823),(x,y,3.068),.024,TI,6)
+                g.box(x,y,2.724,.067,.033,.204,CO)
+                for sign in (-1,1):
+                    g.rod((x,y,2.651),(x+.121*sign,y,2.461),.018,BAR,6)
+                g.rod((x-.121,y,2.461),(x+.121,y,2.461),.018,BAR,6)
+        for k in (-1,0,1):
+            x=k*bay*3
+            g.rod((x,0,2.315),(x,side*.69,2.813),.041,BAR,8)
+            if side>0:
+                g.rod((x,0,.734),(x,0,2.315),.043,BAR,8)
+            g.box(x,side*1.373,2.873,bay-.23,.067,.305,'black')
+            for j in range(5):
+                g.box(x+(j-2)*.245,side*1.323,2.877,.161,.071,.062,STRIP)
+        x=side*(half-.082)
+        for k in (-1,1):
+            g.box(x,k*1.022,1.865,.159,.989,2.391,WALL)
+        g.box(x,0,2.913,.159,1.077,.232,WALL)
+        g.box(x,0,1.681,.07,1.067,1.915,CO)
+
+
+def _car_side(g,half,bay,side):
+    y=side*1.554
+    for k in range(9):
+        x=(k-4)*bay
+        door=k in (1,4,7)
+        g.box(x,y,2.964,bay,.114,.295,AL if door else CO)
+        g.box(x,y,.966,bay,.113,.628,TI if door else AL)
+        g.box(x,side*1.619,1.153,bay-.025,.039,.135,RN)
+        g.box(x,side*1.618,3.047,bay-.025,.032,.051,RN)
+        for j in (-1,1):
+            edge=.083 if not door else .132
+            g.box(x+j*(bay-edge)*.5,y,2.048,edge,.112,1.562,TI if door else CO)
+        if door:
+            g.box(x,side*1.589,2.047,.111,.117,1.594,RING)
+            for j in (-1,1):
+                _rail_window(g,x+j*(bay*.25-.019),side*1.602,2.047,bay*.5-.165,1.592,side)
+                g.box(x+j*bay*.449,side*1.625,1.814,.05,.074,2.26,AL)
+            g.box(x,side*1.639,.968,.047,.038,.566,RING)
+            g.box(x,side*1.649,.718,bay-.046,.12,.056,CR)
+        else:
+            _rail_window(g,x,side*1.601,2.047,bay-.125,1.595,side)
+            g.box(x,side*1.623,2.504,bay-.134,.054,.048,TI)
+    for end in (-1,1):
+        g.box(end*(half-.17),y,1.86,.34,.115,2.418,AL)
+        g.box(end*(half-.197),side*1.634,1.151,.34,.031,.139,RN)
+
+
 def _train(f, first, count, pitch, prefix, cabin_detail):
-    """Along X. Roof crowns, skirts, open luminous passenger bays and tapered cabs."""
+    """The two lines share an open-sided carriage shell with glazed apertures."""
     outline = [(-1.28,.40),(1.28,.40),(1.60,.76),(1.60,3.06),
                (1.42,3.52),(1.04,3.69),(-1.04,3.69),(-1.42,3.52),
                (-1.60,3.06),(-1.60,.76)]
@@ -109,8 +236,13 @@ def _train(f, first, count, pitch, prefix, cabin_detail):
         f.g(prefix+'.Car_%02d' % (i+1))
         g = f.child(first+i*pitch,0)
         half = pitch*.5-.23
-        sections = [(-half,.97),(-half+.35,1),(half-.35,1),(half,.97)]
-        g.loft([[(x, y*k, z) for y,z in outline] for x,k in sections], 'silver')
+        roof=[(-1.612,3.023),(1.612,3.023),(1.578,3.251),
+              (1.42,3.52),(1.04,3.69),(-1.04,3.69),(-1.42,3.52),(-1.578,3.251)]
+        skirt=[(-1.28,.40),(1.28,.40),(1.606,.67),(-1.606,.67)]
+        for cross in (roof,skirt):
+            g.loft([[(x,y,z) for y,z in cross] for x in (-half,half)],'silver')
+        bay=(half*2-.68)/9
+        _car_interior(g,half,bay,cabin_detail)
         g.box(0,0,.36,pitch-1.6,2.23,.5,CO)
         for a in (-1,1):
             g.box(a*half*.51,0,3.76,half*.54,1.86,.18,TI)
@@ -121,30 +253,7 @@ def _train(f, first, count, pitch, prefix, cabin_detail):
                 x = a*(half-1.95) + t*.78
                 g.rod((x,-1.28,.24),(x,1.28,.24),.256,'rubber',10)
         for side in (-1,1):
-            g.box(0,side*1.61,2.31,2*half-.58,.035,1.38,'dark')
-            g.box(0,side*1.61,1.46,2*half-.45,.021,.16,RN)
-            g.box(0,side*1.608,3.039,2*half-.4,.022,.067,RN)
-            for n in range(9):
-                dx = (2*half-.92)/9
-                x = dx*(n-4)
-                is_door = n in (1,4,7)
-                if is_door:
-                    g.box(x,side*1.642,1.879,dx-.31,.047,2.32,AL)
-                    g.box(x,side*1.671,1.881,.055,.04,2.32,'dark')
-                    for k in (-1,1):
-                        g.box(x+k*dx*.20,side*1.679,2.307,dx*.31,.032,1.004,LT2)
-                    g.box(x,side*1.681,1.46,dx-.31,.028,.16,RN)
-                    g.box(x,side*1.681,.71,dx-.35,.081,.06,CR)
-                else:
-                    g.box(x,side*1.642,2.307,dx-.25,.047,1.029,LT2)
-                    g.box(x,side*1.671,2.332,.038,.029,1.073,'dark')
-                    if cabin_detail and side==1:
-                        for k in (-1,1):
-                            if (i+n+k)%4:
-                                xx = x + k*(.22+.055*((n+2*i)%3))
-                                top = 2.2 + ((n+2*i+k)%4)*.094
-                                g.box(xx,1.675,(1.79+top)/2,.31,.025,top-1.79,CO)
-                                g.rod((xx,1.66,top+.068),(xx,1.707,top+.068),.117,CO,9)
+            _car_side(g,half,bay,side)
         if i+1<count:
             for j in range(5):
                 g.box(half+.046+j*.092,0,1.93,.092,2.88-.08*(j%2),3.04,'rubber' if j%2 else TI)
@@ -180,6 +289,22 @@ def _ferry(p):
     strake((17.86,5.05,1.5,.21),(17.88,5.05,1.78,.21),'rubber')
     strake((17.83,4.96,1.78,.21),(17.73,4.89,2.01,.17),FE)
     strake((17.73,4.89,2.01,.17),(17.68,4.87,2.09,.17),IV)
+    # Waterline paint and rub strips follow the same hull stations.
+    for rise,depth,mat in ((.194,.051,'vh_plimsoll'),(.502,.026,'vh_gunwale'),
+                           (.934,.032,'vh_gunwale'),(1.112,.025,'vh_plimsoll')):
+        def offset_shell(d):
+            t=(rise+d)/1.30
+            return shell(17.485+.32*t,4.535+.42*t,.21+rise+d,.12+.09*t)
+        f.loft([offset_shell(0),offset_shell(depth)],mat,False)
+    for side in (-1,1):
+        for sx in (-1,1):
+            # Draft marks at the shoulders of the waterline.
+            for j in range(7):
+                t=.13*j+.125
+                x=sx*(.71*(17.47+.32*t))
+                y=side*(.891*(4.52+.42*t)+.012)
+                z=.21+1.30*t+.358*(.12+.09*t)
+                f.box(x,y,z,.139 if j%2 else .24,.019,.034,IV,-side*sx*.31)
     f.box(0,0,-2.16,24,.48,.34,CO)
     for a in (-1,1):
         f.box(16.1*a,0,-1.37,1.3,.18,1.46,TI)
@@ -191,8 +316,18 @@ def _ferry(p):
     for side in (-1,1):
         for k in (-12,-9,-5,0,5,9,12):
             y=side*(5.10-.45*(abs(k)/12)**2.6)
-            f.rim(k,y,1.25,.455,.21,'rubber',12)
-            f.rod((k,y,1.74),(k+.13,y-side*.38,2.20),.053,'wood')
+            # Curved fender sections with recessed sidewalls and rope eyes.
+            rings=[]
+            for r,offset in ((.314,-.094),(.418,-.152),(.514,-.098),(.523,.084),
+                             (.464,.142),(.334,.142),(.291,.069),(.314,-.094)):
+                rings.append([(k+r*cos(TAU*j/16),y+side*offset,1.25+r*sin(TAU*j/16))
+                              for j in range(16)])
+            f.loft(rings if side<0 else rings[::-1],'rubber',False)
+            for sign in (-1,1):
+                f.rod((k+sign*.137,y+side*.136,1.655),(k+sign*.043,y-side*.299,2.166),
+                      .028,'vh_packing',6)
+                f.rod((k+sign*.043,y-side*.299,2.166),(k+sign*.069,y-side*.577,2.057),
+                      .029,'vh_plimsoll',6)
         for x in (-15.0,-13.1,13.1,15.0):
             f.box(x,side*1.86,2.274,.28,.36,.35,CO)
             f.box(x,side*1.86,2.485,.51,.41,.09,TI)
@@ -218,17 +353,39 @@ def _ferry(p):
                     f.beam((x,y,z+.691),(x2,y2,z+.691),.168,.064,'wood')
                     f.beam((x,y,z+2.09),(x2,y2,z+2.09),.15,.32,m)
                     f.beam((x,y,z+1.84),(x2,y2,z+1.84),.083,.055,'brass')
+                    # Deckhouse rails, sliding sash, narrow paired glass panes.
+                    for h in (.147,.329,.511):
+                        f.beam((x,y+.061*side,z+h),(x2,y2+.061*side,z+h),.019,.016,
+                               'vh_gunwale' if deck==0 else 'vh_plimsoll')
+                    f.beam((x,y,z+1.757),(x2,y2,z+1.757),.052,.052,'wood')
+                    f.beam((x,y,z+.859),(x2,y2,z+.859),.054,.05,AL)
+                    mid=(y+y2)*.5
+                    f.box(x+.85,mid,z+1.317,.032,.054,.929,'wood')
+                    for t in ((.025,.489),(.517,.974)):
+                        u,v=t
+                        pts=[(x+(x2-x)*a,y+(y2-y)*a-.012*side,z+h)
+                             for a,h in ((u,.883),(v,.883),(v,1.735),(u,1.735))]
+                        if i not in (-7,-3,3,6) or deck==1:
+                            f.face(pts if side<0 else pts[::-1],CG)
             for i in (-5,-2,2,5):
-                f.rim(i*1.7,side*(w+.054-.57*(i*1.7/12)**4),z+.68,.347,.12,
-                      RN if i%2 else AM,12)
-                for k in (-1,1):
-                    f.box(i*1.70+k*.34,side*(w+.054-.57*(i*1.7/12)**4),z+.68,.143,.139,.099,IV)
+                y=side*(w+.127-.57*(i*1.7/12)**4)
+                x=i*1.70
+                ringmat='vh_safety_orange' if i%2 else AM
+                f.rim(x,y,z+.68,.347,.119,ringmat,20)
+                f.rim(x,y,z+.68,.447,.018,'vh_chart',16)
+                for n in range(4):
+                    t=(n+.5)*pi/2
+                    u,v=cos(t),sin(t)
+                    f.beam((x+.342*u-.064*v,y,z+.68+.342*v+.064*u),
+                           (x+.342*u+.064*v,y,z+.68+.342*v-.064*u),.144,.146,IV)
+                    f.rod((x+.378*u,y,z+.68+.378*v),(x+.45*u,y,z+.68+.45*v),.024,IV,6)
+                f.box(x,y-side*.081,z+.98,.219,.143,.089,TI)
             f.rail((-10.2,side*3.66,z),(10.2,side*3.66,z),'brass',3.3,.96)
             for x in range(-9,10,2):
                 f.box(x,2*side,z+.40,.54,2.44,.114,'wood')
                 f.box(x+.253,2*side,z+.71,.089,2.44,.555,'wood')
                 f.box(x,2*side,z+.19,.35,1.82,.38,JA)
-                f.box(x,2*side,z+2.17,1.21,.22,.085,'light')
+                f.box(x,2*side,z+2.17,1.21,.22,.085,STRIP)
         for side in (-1,1):
             g=f.child(side*13.36,0,z,pi if side<0 else 0)
             g.clipped(0,0,.055,1.05,2.91,6.0,.75,m)
@@ -240,19 +397,75 @@ def _ferry(p):
                 g.box(0,y,1.56,.095,.139,1.08,m)
             g.box(1.47,0,1.03,.13,4.34,.09,'wood')
             g.rail((1.65,-2.14,.103),(1.65,2.14,.103),m,1.03,.83,True)
+            for j in range(-1,2):
+                y=j*1.21
+                g.rod((1.45,y,.623),(1.502,y,.623),.226,'brass',16)
+                g.rod((1.493,y,.623),(1.516,y,.623),.168,'glass',16)
+            for n in (-1,1):
+                # Gate chains terminate at the last stanchion and the deckhouse.
+                for height in (.46,.979):
+                    path=[(-1.46,n*(w-.55),height),(-1.08,n*(w-.89),height-.078),
+                          (-.803,n*2.989,height+.03)]
+                    for a,b in zip(path,path[1:]):
+                        g.rod(a,b,.024,'brass',6)
+                g.box(-.819,n*3.012,1.244,.11,.082,2.214,m)
+                g.box(-1.46,n*(w-.55),2.107,.163,.166,.304,TI)
+                g.box(-1.46,n*(w-.55),2.021,.189,.183,.087,STRIP)
     f.g('08.Ferry.04_Funnel_bridge_rig')
     for x in (-11.80,11.80):
         h=f.child(x,0,0,pi if x<0 else 0)
         h.clipped(0,0,7.25,8.10,3.42,5.12,.64,IV)
-        h.clipped(0,0,8.10,9.11,3.37,5.1,.63,'glass')
+        # Clear perimeter without double end caps. Each pilothouse has a
+        # console, chart table and two dark-backed radar hoods inside.
+        outline=[(-1.056,-2.55),(1.056,-2.55),(1.686,-1.92),(1.686,1.92),
+                 (1.056,2.55),(-1.056,2.55),(-1.686,1.92),(-1.686,-1.92)]
+        h.loft([[(u,v,z) for u,v in outline] for z in (8.094,9.127)],'clear',False)
+        for u,v in outline:
+            h.pole(u,v,8.07,9.14,.055,IV,8)
+        h.box(-1.621,0,8.598,.15,3.765,1.02,JA)
+        h.box(-1.717,0,8.55,.078,1.07,.899,'glass')
+        h.box(1.254,0,8.157,.717,3.681,.13,'wood')
+        h.box(.194,0,8.369,.143,.553,.635,'vh_armrest')
+        h.box(.38,0,8.163,.512,.559,.15,'vh_packing')
         h.clipped(0,0,9.11,9.36,3.81,5.66,.79,JA)
         h.clipped(0,0,9.35,9.41,3.85,5.70,.79,IV)
         for y in (-1.91,-.96,0,.96,1.91):
             h.box(1.70,y,8.60,.129,.103,1.05,IV)
+        h.box(1.718,0,8.096,.121,3.957,.116,'wood')
+        for i in (-1.434,-.477,.477,1.434):
+            h.rod((1.759,i-.21,9.061),(1.773,i+.138,8.362),.021,CO,6)
+            h.beam((1.784,i-.102,8.527),(1.784,i+.306,8.288),.029,.039,RING)
+            h.rod((1.724,i-.21,9.065),(1.793,i-.21,9.065),.054,'silver')
         for side in (-1,1):
             for xx in (-1,0,1):
                 h.box(xx,2.55*side,8.60,.09,.11,1.04,IV)
+            h.box(1.157,.89*side,8.317,.34,.629,.264,CO)
+            h.box(.977,.89*side,8.317,.038,.5,.18,'vh_dull_port')
+            h.box(.87,side*2.708,9.478,.46,.291,.15,JA)
+            h.pole(.87,side*2.707,9.525,9.722,.107,LT if side>0 else 'cyan',12)
+            h.pole(.87,side*2.707,9.708,9.761,.131,CO,12)
+            h.pole(-.779,side*1.85,9.374,9.763,.072,TI)
+            h.loft([[(u,side*1.85+r*cos(t*TAU/12),9.763+r*sin(t*TAU/12)) for t in range(12)]
+                    for u,r in ((-1.321,.101),(-.662,.068),(-.294,.206))],'brass')
+            h.rod((-.305,side*1.85,9.763),(-.283,side*1.85,9.763),.178,CO,12)
+            h.rod((0,0,11.48),(-1.64,side*1.907,9.395),.012,RING,6)
+            h.box(-.10,3*side,7.198,4.12,.169,.105,IV)
+            for xx in (-2.0,-.81,.42,1.71):
+                h.beam((xx,side*2.374,7.083),(xx,side*3.0,7.179),.073,.084,JA)
             h.rail((-2.1,3*side,7.25),(1.9,3*side,7.25),IV,1.22,.81,True)
+        for dy in (-.287,.287):
+            h.pole(-1.964,dy,7.278,9.979,.026,TI)
+            for z in (7.947,9.209):
+                h.rod((-1.964,dy,z),(-1.663,dy,z),.023,TI)
+        for j in range(8):
+            h.rod((-1.964,-.288,7.556+j*.321),(-1.964,.288,7.556+j*.321),.023,AL)
+        h.pole(1.244,0,9.35,9.727,.061,IV)
+        h.rod((1.083,0,9.776),(1.628,0,9.776),.214,TI,16)
+        h.rod((1.615,0,9.776),(1.659,0,9.776),.184,STRIP,16)
+        h.rod((-.12,-.226,10.78),(-.12,.226,10.78),.101,IV)
+        h.box(0,0,10.949,.17,1.544,.142,IV,.19)
+        h.box(0,0,10.881,.151,1.203,.053,JA,.19)
+        h.pole(-.243,1.29,9.37,11.676,.019,CO,6)
         h.pole(0,0,9.39,12.03,.062,IV)
         h.rod((0,-.94,10.33),(0,.94,10.33),.064,IV)
         h.pole(0,0,11.98,12.24,.107,'light')
@@ -261,6 +474,32 @@ def _ferry(p):
     f.pole(0,0,10.36,11.15,1.064,CO,20)
     f.pole(0,0,11.13,11.23,1.126,'black',20)
     f.pole(0,0,11.22,11.26,.85,'rubber',20)
+    for z in (7.716,8.27,9.776,10.266,10.459):
+        f.pole(0,0,z,z+.064,1.096,JA if z<10.4 else TI,24)
+    for sign in (-1,1):
+        f.pole(.19*sign,0,11.235,11.374,.159,TI,14)
+        f.pole(.19*sign,0,11.361,11.387,.122,'black',14)
+        f.pole(1.216*sign,0,7.343,10.671,.061,TI,10)
+        for z in (8.286,9.8,10.46):
+            f.rod((.996*sign,0,z),(1.228*sign,0,z),.036,TI)
+        # Hand-laid five point star on the stack band, raised off the paint.
+        def star(a,r):
+            return r*cos(a),r*sin(a)
+        def plate(u,v):
+            return (u,sign*(sqrt(1.059**2-u*u)+.014),9.004+v)
+        for j in range(5):
+            t=j*TAU/5+pi/2
+            ua,va=star(t,.597)
+            for d in (-1,1):
+                ub,vb=star(t+d*pi/5,.218)
+                prior=None
+                for i in range(5):
+                    u,v=ua*i/4,va*i/4
+                    a,b=plate(u,v),plate(u+ub*(1-i/4),v+vb*(1-i/4))
+                    if prior is not None:
+                        outline=[prior[0],a,prior[1]] if i==4 else [prior[0],a,b,prior[1]]
+                        f.face(outline if sign*d<0 else outline[::-1],FE)
+                    prior=(a,b)
     for side in (-1,1):
         f.pole(side*4,0,7.37,13.11,.076,IV)
         f.pole(side*4,0,13.11,13.37,.133,LT)
@@ -271,6 +510,7 @@ def _ferry(p):
             f.rod((4*side,0,12.99),(6.59*side,y,7.28),.023,CO,6)
         f.rail((-9.3,3.6*side,7.20),(9.3,3.6*side,7.20),IV,1.62,.79,True)
     f.cam('08b.Ferry', (32,39,7.2), (1,0,5.2), 44)
+    f.cam('08c.Pilothouse', (23.7,15.5,8.74), (10.3,1,7.18), 46)
 
 
 def _arcade(f, width, count, z, h, gates=()):
@@ -438,14 +678,27 @@ def _pier(p):
                for y in (-.89,.89)],IV)
         for j in (-1,1):
             a.beam((0,0,17.00),(j*3.65,0,15.47),2.15,.178,JA)
-        a.rod((0,.86,14.93),(0,1.00,14.93),1.19,JA,24)
-        a.rod((0,.99,14.93),(0,1.04,14.93),1.01,LT2,24)
-        for j in range(12):
-            t=TAU*j/12
-            a.beam((.79*cos(t),1.059,14.93+.79*sin(t)),
-                   (.91*cos(t),1.059,14.93+.91*sin(t)),.049,.05,JA)
-        a.beam((0,1.06,14.93),(.17,1.06,15.69),.065,.08,CO)
-        a.beam((0,1.06,14.93),(-.49,1.06,14.73),.072,.09,CO)
+        a.rod((0,.86,14.93),(0,1.04,14.93),1.225,JA,48)
+        a.rod((0,1.028,14.93),(0,1.075,14.93),1.131,'brass',48)
+        a.rod((0,1.063,14.93),(0,1.102,14.93),1.059,'vh_dial',48)
+        a.rim(0,1.111,14.93,1.046,.041,CO,48)
+        for j in range(60):
+            t=TAU*j/60
+            r,w=(.695,.134) if not j%15 else ((.753,.096) if not j%5 else (.925,.027))
+            a.beam((r*cos(t),1.134,14.93+r*sin(t)),
+                   (.983*cos(t),1.134,14.93+.983*sin(t)),w,w,'black')
+        # 10:09 on each face. Coordinates look reversed from the landward side.
+        for angle,reach,offset,gauge in ((55.5,.603,1.197,.115),(-54,.871,1.266,.077)):
+            t=radians(angle)
+            a.beam((-.127*sin(t),offset,14.93-.127*cos(t)),
+                   (reach*sin(t),offset,14.93+reach*cos(t)),gauge,gauge,'black')
+        a.rod((0,1.104,14.93),(0,1.34,14.93),.103,'brass',14)
+        a.rod((0,1.33,14.93),(0,1.354,14.93),.056,JA,12)
+        for k in (-1,1):
+            a.box(k*2.381,.932,14.167,.97,.109,1.737,JA)
+            for i in range(10):
+                a.box(k*2.381,1.019,13.457+.161*i,.821,.149,.083,FE)
+            a.box(k*2.381,1.022,13.319,1.11,.221,.112,JA)
 
 
 def _hub(p):
@@ -509,6 +762,17 @@ def _hub(p):
     # The numeral is a three dimensional marquee, without raster lettering.
     seven=[(-15.39,49.85),(-4.62,49.85),(-4.62,47.33),(-11.58,30.45),
            (-14.45,30.45),(-7.27,47.23),(-15.39,47.23)]
+    # The view from the harbour looks south. Screen-right is local -X.
+    # Keep the foot of the sign visible above the 35.18 m concourse parapet.
+    seven=[(-20-x,38.12+.685*(z-30.45)) for x,z in seven]
+    for x,z in seven:
+        p.rod((x,26.115,z),(x,26.53,z),.158,TI,8)
+        p.rod((x,26.61,z),(x,27.031,z),.091,LT,8)
+    for x in (-15.86,-4.14):
+        for i in range(8):
+            z=36.49+i*2.15
+            p.box(x,26.242,z,.476,.125,1.42,CO)
+            p.box(x,26.316,z,.182,.062,1.092,RN)
     for j,(x,z) in enumerate(seven):
         x2,z2=seven[(j+1)%len(seven)]
         for y,d,m in ((26.63,.55,RN),(27.03,.215,LT)):
@@ -1145,7 +1409,10 @@ def _glazed_line(f):
         for sign in (-1,1):
             f.box(a+3,4.06*sign,-2.46,6,.325,.356,TI)
             f.box(a+3,3.36*sign,3.41,6,.257,.231,CO)
-            f.box(a+3,3.1*sign,3.23,5.62,.135,.126,LT2)
+            f.box(a+3,3.167*sign,3.279,5.92,.192,.163,CO)
+            f.box(a+3,3.1*sign,3.205,5.62,.115,.073,STRIP)
+            for j in (1,3,5):
+                f.beam((a+j,3.367*sign,3.42),(a+j,3.096*sign,3.192),.111,.083,TI)
     f.g('10.Midchannel.02_Stainless_hoops')
     for i in range(25):
         x=-72+i*6
@@ -1157,6 +1424,12 @@ def _glazed_line(f):
                 t=k*pi/12
                 f.rod((x,5.1*cos(t),5.1*sin(t)),(x,5.273*cos(t),5.273*sin(t)),
                       .112,CO,6)
+                if -18<=x<=24:
+                    # Shoulder washers and inspection paint on the bolt heads.
+                    f.rod((x,5.162*cos(t),5.162*sin(t)),(x,5.217*cos(t),5.217*sin(t)),
+                          .172,TI,10)
+                    f.rod((x,5.255*cos(t),5.255*sin(t)),(x,5.285*cos(t),5.285*sin(t)),
+                          .053,AM if not k else 'brass',6)
         if i%3==0:
             _tube_support(f,-14.2)
         if i%4==0:
@@ -1217,7 +1490,25 @@ def _bay(f):
     g.rail((-9.43,-3.54,-1.49),(10.5,-3.54,-1.49),TI,1.61,1.12,True)
     g.rod((-9.43,-3.54,-.36),(10.5,-3.54,-.36),.061,'brass',10)
     for i in range(15):
-        g.box(-9.11+1.38*i,-3.67,-1.43,.7,.157,.11,'amber')
+        x=-9.11+1.38*i
+        g.box(x,-3.67,-1.455,.765,.207,.079,TI)
+        g.box(x,-3.67,-1.391,.67,.135,.055,STRIP)
+        for end in (-1,1):
+            g.box(x+end*.339,-3.67,-1.404,.059,.194,.076,CO)
+    # Clamp plates at the posts. Keep all services on the seaward side.
+    for i in range(13):
+        x=-9.43+19.93*i/12
+        g.box(x,-3.54,-1.458,.218,.226,.082,TI)
+        g.pole(x,-3.54,-1.431,-1.311,.061,AL)
+        g.rod((x-.057,-3.54,-.36),(x+.057,-3.54,-.36),.076,TI,10)
+        g.rod((x,-3.54,-.532),(x,-3.54,-.40),.054,TI)
+        for dx in (-.072,.072):
+            g.pole(x+dx,-3.478,-1.419,-1.389,.016,AL,6)
+    for z,mat in ((-1.199,TI),(-1.289,CO)):
+        g.rod((-9.43,-3.597,z),(10.50,-3.597,z),.046,mat,8)
+        for i in range(7):
+            x=-9.43+19.93*i/6
+            g.rod((x-.04,-3.597,z),(x+.04,-3.597,z),.058,AL)
     for sign in (-1,1):
         x=sign*6.68
         g.box(x,1.01,.91,3.55,2.92,4.83,CO)
@@ -1290,49 +1581,61 @@ def _service_diver(f):
           (4.27,10.39,-1.88),(4,11.71,-1.30)]
     for a,b in zip(path,path[1:]):
         f.rod(a,b,.028,TI,6)
+    # A loose group in the upper water column, clear of both tube walls.
     f.g('10.Channel.Shoal')
-    for i in range(14):
-        t=1.31*i
-        x=2.9+.49*i
-        y=7.77+1.06*sin(t)
-        z=2.31+.51*sin(t*2.47)+.23*cos(t)
-        u=.83+.23*sin(t)
-        f.loft([[(x+dx*u,y+w*u*cos(k*pi/3),z+h*u*sin(k*pi/3)) for k in range(6)]
-                for dx,w,h in ((-.24,.012,.016),(-.081,.048,.089),(.14,.055,.076),(.253,.018,.024))],AL)
-        f.loft([[(x-.212*u,yy,z),(x-.33*u,yy,z+.086*u),(x-.33*u,yy,z-.079*u)]
-                for yy in (y-.008,y+.008)],TI)
+    for x,y,z,k,yaw in ((5.64,10.28,3.44,.79,.27),(6.18,10.09,3.62,.63,-.19),
+                        (6.77,9.81,3.87,.69,.24),(4.92,10.18,3.52,.51,-.39),
+                        (7.62,9.42,4.19,.75,-.12)):
+        h=f.child(x,y,z,yaw)
+        sections=((-.18,.006,.013),(-.098,.028,.044),(.041,.042,.062),
+                  (.124,.033,.043),(.185,.007,.009))
+        h.loft([[(dx*k,k*w*cos(j*TAU/10),k*r*sin(j*TAU/10)) for j in range(10)]
+                for dx,w,r in sections],DEEP)
+        for a in (-1,1):
+            h.loft([[(-.16*k,d,0),(-.247*k,d,.064*a*k),(-.223*k,d,.009*a*k)]
+                    for d in (-a*.004*k,a*.004*k)],DEEP)
+            h.ball(.127*k,.031*k*a,.011*k,.007*k,.004*k,.007*k,'black',6)
+            h.face([(.094*k,.036*k*a,-.012*k),(-.033*k,.042*k*a,.005*k),
+                    (-.041*k,.066*k*a,-.035*k)],EDGE)
+        h.loft([[(.051*k,d,.051*k),(-.047*k,d,.082*k),(-.126*k,d,.026*k)]
+                for d in (.004*k,-.004*k)],DEEP)
 
 
-def _technician(f):
-    """Unrigged, anonymous scale figure on the dry side of the guardrail."""
-    f.g('10.B9.06_Shift_worker')
-    g=f.child(-2.76,13.53,-1.49,.124)
-    def ellipse(x,y,z,w,d):
-        return [(x+w*cos(j*TAU/12),y+d*sin(j*TAU/12),z) for j in range(12)]
-    g.loft([ellipse(0,0,.78,.212,.161),ellipse(0,.02,.99,.205,.146),
-            ellipse(0,-.018,1.32,.247,.155),ellipse(0,-.039,1.43,.213,.138),
-            ellipse(0,-.054,1.49,.119,.103)],AM)
-    g.loft([ellipse(0,.005,1.14,.234,.154),ellipse(0,-.006,1.19,.242,.158)],IV)
-    g.loft([ellipse(0,-.024,1.37,.239,.156),ellipse(0,-.03,1.411,.23,.147)],IV)
-    g.pole(0,-.054,1.43,1.59,.075,CO)
-    g.ball(0,-.073,1.631,.108,.117,.136,'wood',12)
-    g.ball(0,-.046,1.682,.12,.122,.112,CO,12)
-    g.loft([ellipse(0,-.041,1.706,.139,.152),ellipse(0,-.041,1.763,.121,.125),
-            ellipse(0,-.041,1.821,.06,.065)],CR)
-    g.loft([ellipse(0,-.052,1.706,.152,.181),ellipse(0,-.052,1.724,.151,.178)],CR)
-    for k in (-1,1):
-        dx=.128*k
-        y=.093*k
-        g.clipped(dx,y-.04,0,.135,.166,.298,.039,'rubber')
-        knee=(dx,y*.51-.054,.485)
-        g.rod((dx,y,.09),knee,.094,CO,10)
-        g.rod(knee,(k*.101,0,.858),.106,CO,10)
-        elbow=(k*.27,-.154,1.073)
-        g.rod((.196*k,-.03,1.39),elbow,.087,AM,10)
-        g.ball(*elbow,.086,.081,.085,AM,8)
-        g.rod(elbow,(k*.26,-.443,1.148),.071,AM if k<0 else TI)
-        g.rod((k*.26,-.396,1.135),(k*.26,-.455,1.155),.073,AL)
-        g.ball(k*.26,-.49,1.155,.056,.079,.054,CO,8)
+def _instrumentation(f):
+    """Paired analogue dials and a wired inspection panel behind the rail."""
+    f.g('10.B9.06_Pressure_panel')
+    g=f.child(-2.61,13.33,0,.068)
+    g.clipped(0,0,-1.5,-1.407,.807,.46,.061,TI)
+    for side in (-1,1):
+        g.pole(.276*side,0,-1.422,-.597,.043,AL,10)
+        g.pole(.276*side,0,-1.406,-1.313,.076,TI,12)
+        g.box(.417*side,0,-.435,.039,.327,.504,AM)
+    g.clipped(0,0,-.719,-.182,.81,.307,.039,CO)
+    g.box(0,.16,-.441,.744,.032,.439,TI)
+    for x,t in ((-.178,.88),(.178,2.37)):
+        g.rod((x,.169,-.388),(x,.212,-.388),.137,'brass',24)
+        g.rod((x,.206,-.388),(x,.219,-.388),.121,'vh_dial',24)
+        g.rim(x,.219,-.388,.122,.011,CO,24)
+        for i in range(21):
+            a=-.73+i*.232
+            g.beam((x+.108*cos(a),.222,-.388+.108*sin(a)),
+                   (x+(.088 if i%5 else .072)*cos(a),.222,-.388+(.088 if i%5 else .072)*sin(a)),
+                   .004,.005,CO if i>3 else RN)
+        g.rod((x,.227,-.388),(x+.089*cos(t),.227,-.388+.089*sin(t)),.005,RN,6)
+        g.rod((x,.22,-.388),(x,.235,-.388),.012,CO,10)
+        g.box(x,.181,-.569,.214,.012,.047,'vh_chart')
+        for i in range(6):
+            g.box(x-.081+i*.031,.189,-.569,.016,.005,.022 if i<4 else .008,CO)
+    g.box(0,0,-.175,.895,.398,.038,AM)
+    g.pole(.311,0,-.164,-.113,.052,CO,12)
+    g.pole(.311,0,-.113,-.055,.042,LT,12)
+    for j in range(3):
+        x=-.18+j*.128
+        g.pole(x,.05,-.763,-.712,.033,'brass',8)
+        cable=[(x,.05,-.761),(x,.072,-.934),(x+.068,.095,-1.211),
+               (x+.125,.045,-1.326),(x+.125,.02,-1.431)]
+        for a,b in zip(cable,cable[1:]):
+            g.rod(a,b,.018,RING,6)
 
 
 def build(s):
@@ -1350,4 +1653,6 @@ def build(s):
     _glazed_line(station)
     _bay(station)
     _service_diver(station)
-    _technician(station)
+    _instrumentation(station)
+    station.cam('10c.Bore_East',(-32,-32,8),(4,0,-1),32)
+    station.cam('10d.Channel_traverse',(23.2,11.3,-3.4),(9,0,.48),29)
