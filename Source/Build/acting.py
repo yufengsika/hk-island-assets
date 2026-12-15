@@ -9,8 +9,8 @@ from_types=(worker.BONES,worker.v,worker.fx,worker.fy,worker.fz,worker.apply,wor
 B,V,RX,RY,RZ,pt,link,move,length,unit,turn,ease=from_types
 native=worker.pose_at
 I=np.eye(3)
-EAR=V(.153,.044,1.582)
-PHONE_GRIP=V(.272,.068,.756)
+EAR=V(.110,.044,1.570)
+PHONE_GRIP=V(.261,.068,.756)
 PINCH=V(.248446,.093312,.686616)
 FINGER=V(.272,.106,.694)
 RAIL=V(.23193008,.072,.74608242)
@@ -253,7 +253,7 @@ def vend(f):
     D['Head']=link(RX(-.122-.273*down+.069*collect),pivot,pivot)@D['Head']
     if f<=22:
         R=RX(rad(78))
-        target=SCREEN
+        target=SCREEN-V(0.,.020*(1.-ease(f,10,16)),.0)
         arm(D,target,FINGER,R,V(.64,-.43,-1.),weight)
     elif f<=47:
         R=mixrot(RX(rad(78)),CARD_R,down)
@@ -290,11 +290,14 @@ def board(f):
             if n in ('Neck','Head'):rest=RZ(.259*ease(f,53,72))
             orient(D,n,mixrot(D[n][:3,:3],rest,u))
     y=point(D,'Root')[1]
-    contact=ease(f,1,12)*(1.-ease(f,58,72))
+    contact=max(0.,min(1.,(f+1.)/13.,(72.-f)/14.))
     if contact:
-        target=V(.438,y+.210+.021*sin(f*.125),1.028)
-        R=RX(.03)@RY(-pi/2)@RX(pi/2)
-        arm(D,target,RAIL,R,V(.72,-.96,-.18),contact)
+        hand=point(D,'Hand.R',RAIL)
+        target=V(lerp(hand[0],.438,ease(contact,.34,.89)),
+                 lerp(hand[1],y+.210+.021*sin(f*.125),contact),
+                 lerp(hand[2],1.095,ease(contact,.0,.64))-.067*ease(contact,.73,1.))
+        R=mixrot(D['Hand.R'][:3,:3],RX(.03)@RY(-pi/2)@RX(pi/2),ease(contact,.009,.73))
+        arm(D,target,RAIL,R,V(.49,-.96,-.18),ease(contact,0.,.260))
     return D
 
 def camera(shot,f=1,detail=False):

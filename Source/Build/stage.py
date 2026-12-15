@@ -83,6 +83,19 @@ def plate(src,eye,focus,lens,far=42.,bottom=0.,shadow=.6,widen=1.,contact=True):
     n.clear();out=n.new('ShaderNodeOutputMaterial')
     tex=n.new('ShaderNodeTexImage');tex.image=bpy.data.images.load(str(src.resolve()),check_existing=True)
     tex.extension='EXTEND';tex.interpolation='Linear'
+    # Fixed pinhole source. Divide in shader rather than interpolating across the depth break.
+    src_cam=empty('Plate lens',eye)
+    src_cam.rotation_mode='QUATERNION';src_cam.rotation_quaternion=rot.to_quaternion()
+    tc=n.new('ShaderNodeTexCoord');tc.object=src_cam
+    sep=n.new('ShaderNodeSeparateXYZ');l.new(tc.outputs['Object'],sep.inputs[0])
+    z=n.new('ShaderNodeCombineXYZ')
+    for j in range(3):l.new(sep.outputs[2],z.inputs[j])
+    div=n.new('ShaderNodeVectorMath');div.operation='DIVIDE'
+    l.new(tc.outputs['Object'],div.inputs[0]);l.new(z.outputs[0],div.inputs[1])
+    sc=n.new('ShaderNodeVectorMath');sc.operation='MULTIPLY_ADD'
+    sc.inputs[1].default_value=(-lens/(36.*widen),-lens/(20.25*widen),0.)
+    sc.inputs[2].default_value=(.5,.5,0.)
+    l.new(div.outputs[0],sc.inputs[0]);l.new(sc.outputs[0],tex.inputs[0])
     em=n.new('ShaderNodeEmission')
     l.new(tex.outputs[0],em.inputs['Color'])
     if contact:
@@ -91,7 +104,13 @@ def plate(src,eye,focus,lens,far=42.,bottom=0.,shadow=.6,widen=1.,contact=True):
         rgb=n.new('ShaderNodeShaderToRGB');l.new(diff.outputs[0],rgb.inputs[0])
         rng=n.new('ShaderNodeMapRange')
         for q,val in enumerate([.16,.59,shadow,1.]):rng.inputs[q+1].default_value=val
-        l.new(rgb.outputs['Color'],rng.inputs[0]);l.new(rng.outputs[0],em.inputs[1])
+        l.new(rgb.outputs['Color'],rng.inputs[0])
+        pos=n.new('ShaderNodeNewGeometry');split=n.new('ShaderNodeSeparateXYZ')
+        l.new(pos.outputs['Position'],split.inputs[0])
+        mask=n.new('ShaderNodeMath');mask.operation='GREATER_THAN';mask.inputs[1].default_value=bottom+.01
+        l.new(split.outputs['Z'],mask.inputs[0])
+        mx=n.new('ShaderNodeMath');mx.operation='MAXIMUM';l.new(mask.outputs[0],mx.inputs[0]);l.new(rng.outputs[0],mx.inputs[1])
+        l.new(mx.outputs[0],em.inputs[1])
     l.new(em.outputs[0],out.inputs['Surface']);m.materials.append(mat)
     return obj
 def occlusion(name,x,y,wx,wy,amount=.6,z=.006):
@@ -125,12 +144,12 @@ def walk(s):
     def path(i):
         t=(i-1)/71;u=smooth(0,1,t)
         y=(i-1)*3./71
-        eye=V((.79+.27*u,-4.33+y*.742,1.015+.20*u+.007*sin(i*.375)))
-        focus=V((.62-.20*u,y,1.131+.173*u))
-        return eye,focus,30.0+9.4*u
+        eye=V((.76+.55*u,-4.47+y*.681,1.013+.038*u+.004*sin(i*.375)))
+        focus=V((.61-.12*u,y,1.042-.028*u))
+        return eye,focus,30.0+7.6*u
     camera(s,path)
     eye,focus,lens=path(1)
-    plate(src,eye,focus,28.2,far=39.,shadow=.47)
+    plate(src,eye,focus,27.3,far=48.,shadow=.39)
     sky(s,src,.71)
     rig_light(s,(0,1.5,.92))
     return rig
@@ -148,6 +167,21 @@ def save(s,shot):
     s.render.filepath='//Images/Central_'
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str((p/f'Central_{shot:02}.blend').resolve()),compress=True)
+def sample_camera(s,shot):
+    rows=[]
+    for i in range(1,N+1):
+        s.frame_set(i)
+        cam=s.camera;vd=cam.matrix_world.inverted()
+        projection=cam.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(),x=1920,y=1080)@vd
+        m=np.array(projection).tolist()
+        soles={}
+        if shot==1:
+            pose=acting.pose(shot,i)
+            for b in ('Foot.L','Foot.R'):
+                soles[b]=list(map(float,acting.point(pose,b)))
+        rows.append({'mat':m,'feet':soles})
+    (OUT/f'path_{shot:02}.json').write_text(json.dumps(rows))
+    s.frame_set(1)
 def render_batch(s,shot,frames,folder):
     folder.mkdir(parents=True,exist_ok=True)
     s.render.filepath=str((folder/'c_').resolve())
@@ -165,7 +199,7 @@ if __name__=='__main__':
     req=json.loads(Path('Source/Stage/take.json').read_text())
     for shot in req['shots']:
         s=build(shot,req['width'],req['samples'],req.get('ray',False),req.get('blur',False))
+        sample_camera(s,shot)
         if req.get('save',False):save(s,shot)
         folder=OUT/'Proof'/str(shot) if req['frames']!='all' else Path('/tmp/cut')/str(shot)
         render_batch(s,shot,req['frames'],folder)
-

@@ -3,12 +3,7 @@
     1
   ],
   "width": 1280,
-  "frames": [
-    1,
-    31,
-    58,
-    72
-  ],
-  "samples": 3,
+  "frames": "all",
+  "samples": 2,
   "save": true
 }

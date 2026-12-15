@@ -1,255 +1,687 @@
+import math
 from studio import *
 from piers import cjk
 # X forward. Right hand drive. All lengths in metres.
 R=.311; ax1=1.339;ax2=-1.34
-profile=[(-2.306,.693,.765),(-2.288,.737,.831),(-2.195,.801,.883),(-1.67,.844,.904),(-1.36,.848,.922),(-1.18,.847,.947),(-.64,.842,.94),(.18,.84,.926),(.955,.838,.903),(1.32,.845,.87),(1.74,.838,.826),(2.185,.798,.771),(2.29,.742,.72)]
+# Monotone cubic sections give continuous reflections across the door skins.
+profile=[(-2.304,.592,.801),(-2.295,.658,.829),(-2.268,.731,.852),
+         (-2.204,.788,.869),(-2.058,.816,.884),(-1.67,.842,.904),
+         (-1.36,.848,.922),(-1.18,.847,.94),(-.64,.842,.94),
+         (.18,.84,.926),(.955,.838,.903),(1.32,.845,.87),
+         (1.74,.838,.826),(2.067,.811,.788),(2.194,.793,.772),
+         (2.261,.747,.754),(2.296,.684,.744),(2.305,.519,.737)]
 def interp(x,segment=profile):
     if x<=segment[0][0]:return segment[0][1:]
-    for a,b in zip(segment,segment[1:]):
+    if x>=segment[-1][0]:return segment[-1][1:]
+    def slope(a,b,j):
+        return (b[j]-a[j])/(b[0]-a[0])
+    def tangent(i,j):
+        if i==0:return slope(segment[0],segment[1],j)
+        if i+1==len(segment):return slope(segment[i-1],segment[i],j)
+        a,b,c=segment[i-1:i+2];u=slope(a,b,j);v=slope(b,c,j)
+        return 2*u*v/(u+v) if u*v>0 else 0.
+    for i,(a,b) in enumerate(zip(segment,segment[1:])):
         if x<=b[0]:
-            t=(x-a[0])/(b[0]-a[0]);return [u*(1-t)+t*v for u,v in zip(a[1:],b[1:])]
-    return segment[-1][1:]
+            span=b[0]-a[0];t=(x-a[0])/span
+            return [(1-t*t*(3-2*t))*a[j]+t*t*(3-2*t)*b[j]+span*t*(1-t)*((1-t)*tangent(i,j)-t*tangent(i+1,j)) for j in range(1,len(a))]
 def road(x):return interp(x)[1]
 def width(x,z):
     b,h=interp(x)
-    return b + interp(z,[(0,-.105),(.164,-.072),(.215,-.034),(.286,-.013),(.441,-.003),(.64,.002),(h-.058,-.003),(h-.019,-.018),(h,-.047)])[0]
+    def ease(u):u=min(1,max(0,u));return u*u*(3-2*u)
+    # Sparkle line above the swage and a convex skin under the handles.
+    belly=(1-((z-.571)/.487)**2)*.0102
+    shoulder=.0056*exp(-((z-(h-.084))/.026)**2)
+    return (b+belly-.008+shoulder-.035*ease((z-h+.087)/.087)
+            -.023*ease((.303-z)/.102)-.027*ease((.224-z)/.065))
 def bottom(x):
     u=min(abs(x-ax1),abs(x-ax2))
-    if u<=.35:return .332+sqrt(max(.35**2-u*u,0))
-    if u<.376:return .332-(u-.35)*4.8
-    return .191+max(0,abs(x)-1.79)*.128
+    if u<=.348:return .33+sqrt(max(.348**2-u*u,0))
+    if u<.376:return .33-(u-.348)*4.89
+    return .193+max(0,abs(x)-1.79)*.123
 def patch(m,rows,k,wrap=False,smooth=True):
     w=len(rows[0]);faces=[]
     for j in range(len(rows)-1):
         for i in range(w if wrap else w-1):
             a=j*w+i;b=j*w+(i+1)%w;faces.append((a,b,b+w,a+w))
     m.add([v for a in rows for v in a],faces,k,smooth)
+def capped(m,rows,k):
+    """Sweep a polygonal closed profile with explicit end faces."""
+    w=len(rows[0]);n=len(rows)*w;f=[]
+    for j in range(len(rows)-1):
+        for i in range(w):
+            a=j*w+i;b=j*w+(i+1)%w;f.append((a,b,b+w,a+w))
+    f.extend([tuple(range(w-1,-1,-1)),tuple(range(n-w,n))])
+    m.add([v for row in rows for v in row],f,k,[True]*(len(f)-2)+[False,False])
 def skin(m,sign,x1,x2,top,bot,fill='Red'):
     cuts=[x1,x2]+[p[0] for p in profile if x1<p[0]<x2]
     for base in [ax1,ax2]:
-        cuts+=[base+.35*cos(t*pi/34) for t in range(35) if x1<base+.35*cos(t*pi/34)<x2]
+        cuts+=[base+.348*cos(t*pi/42) for t in range(43) if x1<base+.348*cos(t*pi/42)<x2]
         cuts+=[base+j for j in [-.376,.376] if x1<base+j<x2]
-    xs=sorted(set(round(x,6) for x in cuts+[x1+(x2-x1)*i/18 for i in range(19)]))
+    for a,b in zip(profile,profile[1:]):
+        if abs(a[0])>2:
+            cuts+=[a[0]+(b[0]-a[0])*j/8 for j in range(1,8) if x1<a[0]+(b[0]-a[0])*j/8<x2]
+    xs=sorted(set(round(x,6) for x in cuts+[x1+(x2-x1)*i/32 for i in range(33)]))
     def points(x):
         l=bot(x);h=top(x)
-        pts=[l,l+.015,l+(h-l)*.31,l+(h-l)*.61,h-.061,h-.025,h]
+        pts=[l,l+.009]+[l+(h-l-.119)*j/9 for j in range(1,10)]+[h-t for t in [.104,.095,.084,.071,.052,.036,.024,.011,0]]
+        pts=sorted(set(round(z,6) for z in pts if l<=z<=h+.00001))
+        if len(pts)!=20:
+            # Keep the ring index stable where the arch nearly meets the shoulder.
+            pts=[l+(h-l)*t for t in [0,.02,.08,.15,.22,.29,.36,.43,.50,.57,.64,.69,.74,.79,.84,.89,.93,.96,.984,1.]]
         a=[(x,sign*width(x,z),z) for z in pts]
-        return a+[(x,sign*(width(x,h)-.043),h-.01),(x,sign*(width(x,l)-.043),l+.008)]
-    rows=[points(x) for x in xs];patch(m,rows,fill,True)
-    for j in [0,-1]:m.add(rows[j],[range(len(rows[j]))],fill)
+        return a+[(x,sign*(width(x,h)-.05),h-.008),(x,sign*(width(x,l)-.063),l+.008)]
+    capped(m,[points(x) for x in xs],fill)
+
+def _taxi_materials():
+    pal.update({
+        'Red':('b7071c',.173,.275),'Cherry':('a80c1e',.229,.22),
+        'RedDark':('540e1a',.32,.18),'RedLight':('940b12',.143,.19),
+        'Clear':('79918d',.122,.18),'PaintedSilver':('d2d4d1',.216,.49),
+        'DoorReveal':('35151b',.48,.06),'WindowChrome':('bdc5c6',.194,.79),
+        'Taillight':('a60912',.164,.24),'TaillightEdge':('54080e',.165,.27),
+        'TailAmber':('c66912',.166,.23),'TailReflect':('bb141b',.137,.37),
+        'AmberGlass':('a16326',.159,.34),'PrismWarm':('d28c3a',.187,.33),
+        'ReverseLens':('b4ad9d',.159,.46),'PrismSilver':('dadad3',.153,.54),
+        'Headlamp':('bfc8c4',.151,.49),'LightEdge':('252724',.214,.32),
+        'Refractor':('e1dcd0',.158,.37),'TyreWall':('232522',.615,.02),
+        'TyreStamp':('313330',.64,.02),'WheelWell':('1b1d1c',.73,.04),
+        'RimPearl':('c2bcae',.286,.577),'WheelShade':('7d7770',.36,.49),
+        'Disc':('564e44',.51,.49),'Bumper':('222426',.413,.031),
+        'BumperLip':('393b3a',.397,.087),'LensWhite':('e8e6d8',.22,.21),
+        'Wiper':('202121',.51,.16),'PlateGold':('f8bc31',.35,.14),
+        'BadgeGreen':('0d533f',.41,.05),'Rocker':('910f1e',.267,.23),
+        'Moulding':('292a29',.451,.07),'GearCloth':('545757',.72,.0),
+        'WarmMirror':('a5bfbe',.083,.88),'MeterRed':('eb5236',.306,.09),'Gunmetal':('455050',.34,.72)})
+    for key in ['Red','PaintedSilver','Cherry','Rocker','Taillight','TaillightEdge','TailReflect','TailAmber',
+                'PrismWarm','ReverseLens','PrismSilver','Headlamp','Refractor','AmberGlass','WindowChrome']:
+        p=material(key).node_tree.nodes.get('Principled BSDF')
+        p.inputs['Coat Weight'].default_value=.497 if key in ('Red','PaintedSilver') else .383
+        p.inputs['Coat Roughness'].default_value=.102 if key in ('Red','PaintedSilver') else .144
+    p=material('Clear').node_tree.nodes.get('Principled BSDF')
+    p.inputs['Alpha'].default_value=.363;p.inputs['Transmission Weight'].default_value=.24
+    p.inputs['IOR'].default_value=1.474
+    p=material('LensWhite').node_tree.nodes.get('Principled BSDF')
+    p.inputs['Emission Color'].default_value=(*rgb('e6e3da'),1)
+    p.inputs['Emission Strength'].default_value=.29
+
 def tire(x,y,sign,label,r=R,half=.095):
-    m=Mesh(label);Y=y;z=r
-    def surf(rad,p,k):
-        m.tube((x,y+sign*p,z),(x,y+sign*(p+.008),z),r*rad,k,44)
-    def ring(rad,p,th,k):
-        m.ring((x,y+sign*p,z),(0,1,0),r*rad,th,k,56,8)
-    rows=[]
-    for a in range(65):
-        t=tau*a/64
-        prof=[(-1,.587),(-1.01,.788),(-.98,.863),(-.87,.948),(-.74,.989),(-.58,1),(.58,1),(.74,.989),(.87,.948),(.98,.863),(1.02,.78),(.945,.56),(-.83,.54)]
-        rows.append([(x+d*r*cos(t),y+sign*b*half,z+d*r*sin(t)) for b,d in prof])
-    patch(m,rows,'Rubber',True)
-    for f in [-.5,-.18,.18,.5]:ring(.993,f*half,.0031,'Black')
-    for a in range(48):
-        t=tau*a/48
-        for s in [-1,1]:
-            m.box((x+r*.985*cos(t),y+half*.615*s,z+r*.985*sin(t)),(.008,.7*half,.008),'Tread',(0,-t,.11*s))
-    m.tube((x,y-.071,z),(x,y+.071,z),r*.572,'Graphite',40)
-    surf(.5,half*.78,'Seal');surf(.364,half*.818,'Steel')
-    ring(.598,half*.947,.009,'Chrome');ring(.63,half*.956,.007,'Seal');ring(.82,half*1.006,.002,'Tread')
-    for i in range(6):
-        t=tau*i/6+.05;q=r*.393
-        m.box((x+q*cos(t),y+sign*(half*.938),z+q*sin(t)),(r*.379,.023,.088),'Silver',(0,-t,0))
-        a=t+pi/6;b=r*.185
-        m.tube((x+b*cos(a),y+sign*half,z+b*sin(a)),(x+b*cos(a),y+sign*(half+.012),z+b*sin(a)),.0115,'Chrome',6)
-    surf(.236,half*.944,'Rim');surf(.114,half*1.027,'Chrome')
-    ring(.514,half*.924,.014,'Silver');ring(.566,half*.925,.009,'Rim')
+    m=Mesh(label);s=sign
+    def polar(t,d,p):
+        return x+d*cos(t),y+s*p,r+d*sin(t)
+    def lathe(seq,k,n=72,closed=True):
+        # Circumferential welding gives a single smooth contour on the tyre.
+        v=[polar(tau*i/n,d,p) for i in range(n) for d,p in seq]
+        w=len(seq);f=[]
+        for i in range(n):
+            for j in range(w if closed else w-1):
+                a=i*w+j;b=i*w+(j+1)%w
+                f.append((a,b,(b+w)%len(v),(a+w)%len(v)))
+        m.add(v,f,k,True)
+    def disc(d,p0,p1,k,n=56):
+        m.tube((x,y+s*p0,r),(x,y+s*p1,r),d,k,n)
+    def ring(d,p,a,k,n=64):
+        lathe([(d+a*cos(tau*j/8),p+a*sin(tau*j/8)) for j in range(8)],k,n)
+    lathe([(.165,-.069),(.184,-.091),(.215,-.099),(.246,-.098),(.27,-.093),
+           (.289,-.086),(.303,-.073),(.308,-.063),(.308,.063),(.303,.073),
+           (.29,.086),(.27,.093),(.254,.097),(.227,.0995),(.211,.099),
+           (.197,.094),(.187,.087),(.177,.081),(.165,.059)],'TyreWall')
+    for p,d in [(.079,.298),(.093,.273),(.098,.25),(.1,.225),(.098,.21),(.095,.2)]:
+        ring(d,p,.00091,'TyreStamp')
+    # Recessed longitudinal grooves and staggered, diagonally cut tread bands.
+    for a in range(56):
+        t=tau*a/56
+        for j,(u,v) in enumerate([(-.083,-.058),(-.055,-.022),(-.018,.018),(.022,.055),(.058,.083)]):
+            offset=.009*(j%2)
+            def layer(p):
+                h= .31095-.012*max(0,(abs(p)-.061)/.024)**1.5
+                t0=t+offset+.741*abs(p)
+                return [polar(t0,h-.007,p),polar(t0,h-.001,p),polar(t0+.012,h,p),
+                        polar(t0+.081,h,p),polar(t0+.092,h-.001,p),polar(t0+.092,h-.007,p)]
+            capped(m,[layer(u),layer((u+v)/2),layer(v)],'Rubber')
+        if a%7!=0:
+            p=.09821;t=tau*a/56
+            m.tube(polar(t,.24,p),polar(t+.029,.253,p-.0006),.00091,'TyreStamp',5)
+    disc(.071,-.083,.056,'Graphite');disc(.165,-.043,.049,'WheelWell')
+    disc(.136,.043,.057,'Disc');disc(.118,.052,.06,'Graphite')
+    for rad,p in [(.121,.058),(.128,.058),(.135,.057)]:
+        ring(rad,p,.00081,'WheelShade')
+    lathe([(.173,-.091),(.184,-.089),(.189,-.084),(.188,.082),(.192,.087),
+           (.192,.092),(.187,.097),(.169,.097),(.166,.093),(.169,.085)],'Steel')
+    # Dished five-hole wheel. The cutouts are actual openings, with a rolled
+    # back edge and view through to the brake rotor rather than dark stickers.
+    lathe([(.152,.078),(.157,.088),(.168,.095),(.176,.096),
+           (.18,.099),(.183,.101),(.187,.098),(.188,.092),(.183,.087),(.169,.076)],'RimPearl')
+    ring(.184,.1,.0019,'WindowChrome');ring(.191,.093,.0027,'WheelShade')
+    for j in range(5):
+        angle=tau*j/5+.115
+        seq=[(.064,.103,.0),(.075,.104,.0),(.083,.104,.0),(.087,.103,.084),(.092,.1,.151),
+             (.104,.095,.24),(.125,.089,.289),(.145,.086,.307),(.153,.086,.27),
+             (.158,.088,.207),(.162,.09,.14),(.165,.092,0)]
+        rows=[]
+        for rad,p,notch in seq:
+            rows.append([polar(angle+(pi/5-notch)*q,rad,p+.0041*(1-q*q))
+                         for q in np.linspace(-1,1,13)])
+        patch(m,rows,'RimPearl')
+        for sign2 in (0,-1):
+            verts=[]
+            for row in rows[2:]:
+                q=row[sign2]
+                verts.append([q,(q[0],q[1]-.0024*s,q[2]),(q[0],q[1]-.012*s,q[2])])
+            patch(m,verts,'WheelShade')
+        q=polar(angle,.048,.106)
+        m.tube(q,(q[0],q[1]+s*.004,q[2]),.01,'WheelShade',10)
+        m.tube((q[0],q[1]+s*.004,q[2]),(q[0],q[1]+s*.011,q[2]),.0083,'Rim',6)
+    disc(.081,.064,.101,'RimPearl')
+    disc(.069,.093,.106,'RimPearl');ring(.068,.106,.0022,'WheelShade')
+    ring(.023,.108,.0022,'Chrome',36);disc(.019,.103,.107,'WheelShade')
+    for a in [0.,pi/3,tau/3]:
+        m.tube(polar(a,.017,.109),polar(a+pi,.017,.109),.0017,'RimPearl',6)
+    m.tube(polar(1.84,.161,.078),polar(1.84,.155,.105),.0042,'Seal',8)
     return m.finish(0,pivot=(x,y,r))
 def label3(name,word,pos,height,k,yaw=0,typ=None,thick=.001):
     return text3(name,word,pos,height,k,(pi*.5,0,yaw),typ,thick)
-def build():
-    clean()
-    pal['Red']=('ba0711',.184,.31);pal['RedLight']=('980412',.136,.26)
-    pal['Clear']=('66888e',.12,.13);pal['PaintedSilver']=('adbbbd',.225,.58)
-    body=Mesh('Coachwork');edge=Mesh('Body_Mouldings');pillars=Mesh('Silver_Roof_Pillars');trim=Mesh('Window_Seals')
-    glass=Mesh('Cabin_Glazing');dash=Mesh('Right_Hand_Drive');cush=Mesh('Seat_Leather')
-    f=Mesh('Front_Grille');l=Mesh('Dual_Lamps');c=Mesh('Taxi_Sign');base=Mesh('Undertray')
-    body.box((0,0,.191),(3.93,1.38,.093),'Graphite')
-    base.box((-.04,0,.283),(2.32,1.51,.104),'Seal')
-    for x in [ax1,ax2]:
-        base.tube((x,-.696,.304),(x,.696,.304),.052,'Black')
-    base.tube((-2.29,-.535,.193),(-1.44,-.535,.193),.033,'Steel');base.tube((-2.292,-.535,.193),(-2.27,-.535,.193),.026,'Black')
-    for sign in (-1,1):
-        for a,b in [(-2.306,-1.034),(.916,2.29)]:skin(body,sign,a,b,road,bottom)
-        for x in (ax1,ax2):
-            lip=[(x+.352*cos(i*pi/36),sign*(width(x,.512)+.002),.332+.352*sin(i*pi/36)) for i in range(37)]
-            edge.path(lip,.009,'RedDark',8)
-            patch(base,[[(xx,y,z),(xx,y-sign*.26,z-.004)] for xx,y,z in lip],'Black')
-        for cx in [-1.91,1.907]:
-            edge.box((cx,sign*.815,.437),(.394,.014,.024),'RedDark')
-        edge.box((-.006,sign*.793,.189),(1.94,.07,.047),'Red')
-        for xx in [-1.704,1.007]:base.box((xx,sign*.715,.192),(.017,.21,.196),'Rubber',(0,-.06,0))
-        for x in [-.099]:
-            pillars.box((x,sign*.754,1.177),(.104,.066,.558),'PaintedSilver',(sign*.172,-.041,0))
-        # A and C pillars are closed swept sections
-        for a,b,r in [((.958,sign*.782,.892),(.39,sign*.672,1.448),.048),((-1.4,sign*.773,.92),(-.946,sign*.674,1.461),.073)]:
-            pillars.tube(a,b,r,'PaintedSilver',16,r*.86)
-        panel=[(-1.432,sign*.779,.923),(-1.054,sign*.779,.938),(-.755,sign*.676,1.451),(-.987,sign*.676,1.448)]
-        pillars.add(panel,[(0,1,2,3)],'PaintedSilver')
-        pillars.path([(-1.43,sign*.776,.931),(-1.058,sign*.78,.948),(-.099,sign*.795,.928),(.981,sign*.774,.898)],.014,'Chrome',10)
-        trim.path([(-1.23,sign*.719,1.223),(-1.052,sign*.674,1.424),(-.935,sign*.669,1.47),(-.38,sign*.663,1.497),(.327,sign*.675,1.472),(.443,sign*.691,1.411)],.023,'PaintedSilver',10)
-    # Bonnet, boot and domed silver roof
-    for x1,x2 in [(-2.306,-1.38),(.946,2.29)]:
-        rows=[]
-        for j in range(30):
-            x=x1+j*(x2-x1)/29;h=road(x);w=width(x,h)
-            rows.append([(x,t*w,h+.025*(1-t*t)+.007*exp(-((abs(t)-.78)*27)**2)) for t in [(i-12)/12 for i in range(25)]])
-        patch(body,rows,'Red')
-        for i in (2,22):edge.path([row[i] for row in rows],.0033,'RedDark',6)
-    rows=[]
-    for j in range(21):
-        t=j/20;x=-1.013+1.458*t;w=.671-.016*(2*t-1)**4
-        rows.append([(x,q*w,1.473-.033*(2*t-1)**4+.041*(1-q*q)) for q in [i/12 for i in range(-12,13)]])
-    patch(pillars,rows,'PaintedSilver')
-    for i in (0,20):trim.path(rows[i],.018,'PaintedSilver')
-    for i in (0,24):trim.path([r[i] for r in rows],.019,'PaintedSilver')
-    for x0,x1,z0,z1,sign in [(.988,.406,.91,1.443,1),(-1.419,-.974,.95,1.447,-1)]:
-        rows=[]
-        for j in range(13):
-            t=j/12;x=x0+(x1-x0)*t;w=(.759-.097*t)
-            rows.append([(x+sign*.061*(1-q*q),w*q,z0+(z1-z0)*t+.026*(1-q*q)) for q in [i/13 for i in range(-13,14)]])
-        patch(glass,rows,'Clear')
-        for i in [0,12]:trim.path(rows[i],.017,'Seal')
-        for i in (0,26):trim.path([r[i] for r in rows],.014,'Seal')
-        if sign<0:
-            for j in range(2,11):trim.path(rows[j],.0012,'Copper',6)
+
+
+from functools import lru_cache
+@lru_cache(maxsize=8192)
+def _station(s,absy):
+    """Invert the real body envelope. Lamp casings come back around each flank."""
+    lo,hi=1.918,(2.305 if s>0 else 2.304)
+    if width(s*hi,.612)>=absy:return hi
+    for _ in range(19):
+        t=(lo+hi)*.5
+        if width(s*t,.612)>=absy:lo=t
+        else:hi=t
+    return (lo+hi)*.5
+def _lamps(m,trim,front,side):
+    e=1 if front else -1
+    def point(u,v,b=0.):
+        # Shape the outer corner, limiting lens wrap as it meets the deck lid.
+        if front:
+            z=.446+.286*v+.0025*sin(pi*u)
+            y=.39+.429*u-.014*u*v*v+.01*v
+            face=.013+.007*sin(pi*v)+.004*sin(pi*u)
         else:
-            for a in [-.692,-.021]:
-                trim.tube((1.028,a,.946),(.987,a+.367,.997),.007,'Graphite',8)
-                trim.tube((.996,a+.108,.98),(.99,a+.61,1.012),.0082,'Black',8)
-    # Clear the side apertures through the frame when a door swings
+            z=.441+.352*v-.0025*u+.0011*sin(pi*v)
+            y=.543+.267*u+.011*v-.017*v*v-.112*u*max(0,(v-.487)/.513)**2.85
+            face=.015+.004*sin(pi*v)+.003*sin(pi*u)
+        # A normal offset at the outermost flank prevents radial seams.
+        normal= min(1.,max(0.,(y-.685)/.126))
+        normal=normal*normal*(3-2*normal)
+        x=_station(e,round(y,6))+face*(1-.81*normal)+b*(1-.89*normal)
+        return (e*x,side*(y+normal*(face*.28+b)),z)
+    def field(u0,u1,v0,v1,col,relief,nx=23,ny=9):
+        rows=[]
+        for v in np.linspace(v0,v1,ny+1):
+            rows.append([point(float(u),float(v),relief) for u in np.linspace(u0,u1,nx+1)])
+        patch(m,rows,col)
+    def line(points,r,col):
+        trim.path(points,r,col,7)
+    def upright(u,v0,v1,b,r,col):
+        line([point(float(u),float(t),b) for t in np.linspace(v0,v1,12)],r,col)
+    def across(v,u0,u1,b,r,col):
+        line([point(float(t),float(v),b) for t in np.linspace(u0,u1,25)],r,col)
+    field(0.,1.,0.,1.,'LightEdge',.0001,36,18)
+    # Rubber reveal and a return flange close the lamp body against coachwork.
+    for u in [0.,1.]:
+        sidewall=[]
+        for v in np.linspace(0.,1.,22):
+            p=point(u,float(v),0.)
+            sidewall.append([p,(p[0]-e*.022,p[1]-side*.026,p[2])])
+        patch(m,sidewall,'LightEdge')
+        upright(u,0.,1.,.0021,.0043,'LightEdge')
+    for v in [0.,1.]:
+        cap=[]
+        for u in np.linspace(0.,1.,36):
+            p=point(float(u),v,0.)
+            cap.append([p,(p[0]-e*.026,p[1]-side*.005,p[2])])
+        patch(m,cap,'LightEdge')
+        across(v,0.,1.,.0017,.0041,'LightEdge')
+    if front:
+        field(.019,.773,.038,.958,'Headlamp',.0038,32,8)
+        # Scalloped reflector cups with horizontal prism features.
+        for u0,u1 in [(.038,.412),(.418,.756)]:
+            for v0,v1,k in [(.053,.182,'PrismSilver'),(.19,.343,'ReverseLens'),(.349,.49,'PrismSilver'),
+                            (.496,.811,'Refractor'),(.818,.938,'Headlamp')]:
+                field(u0,u1,v0,v1,k,.0043,12,2)
+        for u in np.linspace(.056,.748,32):
+            upright(u,.082,.935,.0056,.00093,'Headlamp')
+        for v in (.113,.173,.397,.651,.849,.923):
+            across(v,.026,.766,.0057,.0009,'PrismSilver')
+        for u in (.023,.767):
+            upright(u,.053,.95,.0054,.0034,'WindowChrome')
+        field(.797,.979,.04,.946,'AmberGlass',.0037,12,8)
+        field(.813,.965,.284,.634,'TailAmber',.0041,11,4)
+        for u in np.linspace(.811,.972,10):
+            upright(u,.073,.916,.005,.00114,'PrismWarm')
+        for v in np.linspace(.116,.902,10):
+            across(v,.802,.971,.0055,.00087,'AmberGlass')
+    else:
+        for v0,v1,k,glint,groove in [(.032,.42,'Taillight','TailReflect','TaillightEdge'),
+                                    (.451,.62,'ReverseLens','PrismSilver','LightEdge'),
+                                    (.647,.964,'TailAmber','PrismWarm','AmberGlass')]:
+            field(.029,.974,v0,v1,k,.0039,29,10)
+            for j,v in enumerate(np.linspace(v0+.018,v1-.018,4 if v0>.44 else 7)):
+                across(v,.03,.973,.0048,.00124,glint if j%2==0 else groove)
+            for u in np.linspace(.044,.954,23):
+                upright(u,v0+.01,v1-.008,.0053,.00091,glint)
+        across(.132,.059,.922,.0066,.0027,'TailReflect')
+        for v in (.024,.431,.636,.972):
+            across(v,.009,.992,.0034,.00237,'LightEdge')
+
+def _curved_ends(body,edge,bump,f,l):
+    # The long, high crease of the rear panel flows into a recessed plate well.
+    ys=[-.557,-.553,-.529,-.474,-.426,-.351,-.262,-.236,-.217,-.206,-.193,-.177,-.168,-.132,-.09,0.]
+    ys=ys+[-v for v in ys[-2::-1]]
+    def ease(t):t=max(0,min(t,1));return t*t*(3-2*t)
+    def deckface(y,z):
+        dy=ease((.228-abs(y))/.044)
+        dz=ease((z-.483)/.038)*ease((.736-z)/.033)
+        k=(z-.441)/.362
+        return -2.304+.034*dy*dz-.009*(1-(y/.567)**2)*sin(pi*k)-.003*z
+    zs=[.409,.43,.444,.456,.469,.483,.491,.5,.508,.517,.527,.557,.599,.634,.689,.701,.711,.721,.73,.74,.754,.77,.781,.793,.798]
+    rows=[]
+    for z in zs:
+        rows.append([(deckface(y,z),y,z+.023*ease((z-.765)/.039)*(1-(y/.557)**2)) for y in ys])
+    # Finish at exactly the same crown as the lid.
+    rows.append([(-2.303,y,.802+.025*(1-(y/.557)**2)) for y in ys])
+    patch(body,rows,'Red')
+    edge.path([(deckface(y,.463)-.001,y,.462) for y in ys],.0026,'Cherry',6)
+    for sy in (-1,1):
+        edge.path([(deckface(sy*.539,z)-.003,sy*(.539+.007*(z-.444)),z) for z in zs[2:]],
+                  .0038,'DoorReveal',6)
+        _lamps(l,edge,False,sy)
+        _lamps(l,edge,True,sy)
+    # Concealed inner end wall and shaped brow at the bonnet lip.
+    patch(body,[[(2.287,y,z) for y in np.linspace(-.454,.454,13)] for z in (.234,.45,.68,.732)],'WheelWell')
+    # Pressed bumpers are swept continuously around both corners, with a
+    # fine seam separating the energy absorber and the body-colour valance.
+    for s in (-1,1):
+        a=2.366 if s<0 else 2.369
+        feed=[(.844,2.038),(.845,2.052),(.846,2.106),(.844,2.148),
+              (.839,2.193),(.827,2.242),(.809,2.279),(.784,2.306),
+              (.751,2.331),(.708,2.346),(.658,2.354),(.552,a-.007),
+              (.394,a-.004),(.233,a-.002),(.102,a-.0005),(0.,a)]
+        feed=[(-y,x) for y,x in feed[:-1]]+list(reversed(feed))
+        def sweep(contour,col,m):
+            rings=[]
+            for j,(y,x) in enumerate(feed):
+                p,q=feed[max(0,j-1)]
+                t,u=feed[min(len(feed)-1,j+1)]
+                n=V((t-p,q-u)).normalized()
+                rings.append([(s*(x+n.x*dx),y+n.y*dx,z) for dx,z in contour])
+            capped(m,rings,col)
+            return rings
+        shell=sweep([(-.12,.268),(-.041,.267),(-.019,.268),(-.009,.272),(-.004,.28),
+                     (-.001,.291),(.002,.368),(.001,.376),(-.001,.383),(-.003,.386),
+                     (-.001,.391),(-.002,.407),(-.004,.42),(-.009,.428),(-.017,.435),
+                     (-.038,.441),(-.062,.442),(-.131,.439)],'Bumper',bump)
+        for ix,r,k in [(9,.0023,'Black'),(13,.0022,'BumperLip'),(16,.0017,'Seal')]:
+            bump.path([row[ix] for row in shell],r,k,7)
+        apron=sweep([(-.15,.179),(-.123,.178),(-.103,.178),(-.088,.181),(-.064,.19),
+                     (-.034,.207),(-.021,.224),(-.017,.246),(-.018,.261),
+                     (-.025,.265),(-.047,.267),(-.111,.268)],'Red',bump)
+        bump.path([row[4] for row in apron],.0023,'Cherry',7)
+        for v in (-1,1):
+            edge.path([(s*2.039,v*.833,.234),(s*2.039,v*.844,.268),
+                       (s*2.039,v*.845,.412),(s*2.039,v*.834,.435)],.002,'DoorReveal',7)
+        # License numbers and through-fixings. Front is externally mounted.
+        x=s*(2.375 if s>0 else 2.2825)
+        z=.324 if s>0 else .612
+        f.box((x,0,z),(.012,.338,.204),'Moulding')
+        f.box((x+s*.007,0,z),(.004,.324,.193),'LensWhite' if s>0 else 'PlateGold')
+        for y in [-.134,.134]:
+            f.tube((x,y,z+.068),(x+s*.012,y,z+.068),.0054,'Rim',10)
+            f.tube((x,y,z-.069),(x+s*.012,y,z-.069),.0054,'Rim',10)
+        for h,t in [(.039,'HK'),(-.042,'0729')]:
+            label3('Plate_Inscription',t,(x+s*.0106,0,z+h),.103 if h>0 else .109,'Black',s*pi*.5)
+    # Chrome boot finger pull with downward-facing plate illumination.
+    f.box((-2.314,0,.74),(.023,.379,.031),'WindowChrome')
+    f.box((-2.315,0,.724),(.017,.351,.009),'DoorReveal')
+    for y in (-.106,.106):f.box((-2.314,y,.718),(.016,.064,.009),'LensWhite')
+    f.tube((-2.307,0,.778),(-2.321,0,.778),.027,'Moulding',28)
+    f.ring((-2.322,0,.778),(1,0,0),.028,.0033,'Chrome',32,7)
+    f.tube((-2.323,-.019,.786),(-2.323,.019,.786),.0031,'Rim',7)
+    f.tube((-2.323,0,.786),(-2.323,0,.762),.0031,'Rim',7)
+    # Rounded green passenger-capacity medallion, plus restrained original trim.
+    for yy,col,rad,depth in [(.353,'Pearl',.112,.0016),(.353,'BadgeGreen',.107,.003)]:
+        arc=[(yy+rad*cos(t),.536+rad*sin(t)) for t in np.linspace(0,pi,28)]
+        f.prism([(yy-rad,.517),(yy+rad,.517)]+arc,-2.3148-depth,-2.3148-depth+.0012,col,axis=0)
+    label3('Capacity_5','5',(-2.319,.353,.597),.088,'Pearl',-pi*.5)
+    label3('Capacity_Seats','SEATS',(-2.319,.353,.544),.036,'Pearl',-pi*.5)
+    label3('SaloonMark','HARBOUR',(-2.316,-.378,.744),.042,'WindowChrome',-pi*.5)
+    # Recessed radiator. Radiused ribs curve toward the front corner lamps.
+    f.box((2.302,0,.585),(.032,.799,.294),'LightEdge')
+    def grid(y,z,p):return (2.319+p-.008*(y/.401)**2,y,z+.0061*(1-(y/.401)**2))
+    for j in range(11):
+        row=[grid(y,.464+j*.023,.004) for y in np.linspace(-.397,.397,21)]
+        edge.path(row,.0043,'Graphite',8)
+    for z,w in [(.444,.007),(.719,.012),(.731,.007)]:
+        edge.path([grid(y,z,.0058) for y in np.linspace(-.404,.404,21)],w,'WindowChrome',9)
+    for sy in (-1,1):
+        edge.path([grid(sy*(.392+.006*t),.448+t*.273,.003) for t in np.linspace(0,1,8)],.0078,'WindowChrome',8)
+        f.box((2.334,sy*.605,.235),(.014,.188,.06),'LightEdge')
+        f.box((2.342,sy*.604,.235),(.009,.166,.044),'AmberGlass')
+        for j in range(7):
+            f.box((2.347,sy*(.542+.021*j),.235),(.002,.002,.034),'PrismWarm')
+    f.box((2.34,0,.235),(.018,.904,.067),'LightEdge')
+    f.box((2.351,0,.236),(.005,.897,.007),'Graphite')
+    f.ring((2.336,0,.592),(1,0,0),.049,.0058,'Rim',36,8)
+    f.tube((2.336,0,.558),(2.336,0,.622),.0048,'Silver',8)
+    f.tube((2.336,-.028,.622),(2.336,.028,.622),.0048,'Silver',8)
+
+
+def _roof_and_glass(body,pillars,trim,glass,edge):
+    # Deck lids share each station with the side skins. Cowl and rear shelf
+    # disappear below the rubber, avoiding any holes at the glass corners.
+    for x1,x2 in [(-2.304,-1.376),(.933,2.305)]:
+        rows=[]
+        xs=sorted(set([x1+(x2-x1)*i/58 for i in range(59)]+[p[0] for p in profile if x1<p[0]<x2]))
+        for x in xs:
+            h=road(x);w=width(x,h)
+            rows.append([(x,t*w,h+.025*(1-t*t)+.0058*exp(-((abs(t)-.783)*23)**2))
+                         for t in [i/24 for i in range(-24,25)]])
+        patch(body,rows,'Red')
+        for i in (4,44):
+            trim.path([row[i] for row in rows],.0029,'DoorReveal',7)
+            trim.path([(row[i][0],row[i][1]+(.006 if i>24 else -.006),row[i][2]-.0005) for row in rows],
+                      .0017,'Cherry',6)
+        if x1<0:
+            # Rear tonneau tray, integral upper brake lamp, and antenna.
+            body.box((-1.286,0,.904),(.314,1.485,.059),'GearCloth')
+            trim.box((-1.314,0,.962),(.088,.309,.037),'Wiper')
+            trim.box((-1.36,0,.966),(.009,.271,.021),'Taillight')
+            trim.cyl(-1.582,.513,.929,.029,.036,'Wiper',18,.022)
+            trim.cyl(-1.582,.513,.955,.018,.023,'Black',13,.011)
+            trim.tube((-1.582,.513,.96),(-1.653,.513,1.369),.0041,'Wiper',9,.0029)
+        else:
+            trim.box((.965,0,.901),(.158,1.446,.046),'Wiper')
+            for j in range(27):
+                trim.box((.966,(j-13)*.046,.923),(.088,.031,.005),'LightEdge')
+    def roof(t,q):
+        u=2*t-1
+        return (-.97+1.373*t,q*(.676-.026*u**4),1.466-.026*u**4+.041*(1-q*q))
+    xs=[i/32. for i in range(33)]
+    cover=[[roof(t,q) for q in np.linspace(-1,1,35)] for t in xs]
+    patch(pillars,cover,'PaintedSilver')
+    for side in [-1,1]:
+        lip=[]
+        for t in xs:
+            x,y,z=roof(t,side)
+            lip.append([(x,y,z),(x,y+.006*side,z-.002),(x,y+.012*side,z-.008),
+                        (x,y+.016*side,z-.016),(x,y+.017*side,z-.026),
+                        (x,y-.038*side,z-.036),(x,y-.039*side,z-.014)])
+        capped(pillars,lip,'PaintedSilver')
+        trim.path([r[4] for r in lip],.0046,'WindowChrome',8)
+        trim.path([(x,y,z-.005) for x,y,z in [r[4] for r in lip]],.0041,'Seal',7)
+        # Pressed B pillar with rubber-covered forward and rear channels.
+        rail=[]
+        for t in np.linspace(0,1,17):
+            z=.914+.524*t;y=side*(.797-.109*t);x=-.113+.013*t
+            rail.append([(x+dx,y+side*dy,z) for dx,dy in [
+                (-.056,-.058),(-.058,-.009),(-.052,.005),(-.037,.008),
+                (.027,.008),(.043,.005),(.045,-.013),(.039,-.052)]])
+        capped(pillars,rail,'PaintedSilver')
+        for i in (1,6):trim.path([r[i] for r in rail],.005,'Seal',7)
+    def screen(e,t,q):
+        front=e>0
+        x0,x1=(.982,.403) if front else (-1.428,-.97)
+        z0=.906 if front else .925
+        w=(.738 if front else .721)*(1-t)+.61*t
+        twist=.053*sin(pi*t)*.44
+        dx=(.044*(1-t)+twist)*(1-q*q)
+        return x0+(x1-x0)*t+e*dx,w*q,z0+(1.44-z0)*t+(.025+.016*t)*(1-q*q)
+    for e in (-1,1):
+        rows=[[screen(e,t,q) for q in np.linspace(-1,1,39)] for t in np.linspace(0.,1.,21)]
+        patch(glass,rows,'Clear')
+        for i in [0,-1]:
+            trim.path(rows[i],.0105 if i else .0131,'Seal',9)
+        # The crown transitions into a partly concealed silver return under glass.
+        head=[[(x,y,z),(x+.007*e,y,z-.004),(x+.009*e,y,z-.012),
+               (x-.017*e,y,z-.027),(x-.025*e,y,z-.014)] for x,y,z in rows[-1]]
+        capped(pillars,head,'PaintedSilver')
+        for s in (-1,1):
+            # Each column is a compound-curved, closed stamped shell.
+            # The broad C-pillar flows into quarter panel and rear window frame.
+            cross=[]
+            for t in np.linspace(0.,1.,29):
+                a=screen(e,t,s);z=a[2]
+                if e>0:
+                    sx=.907-.523*t
+                    sy=.799-.126*t
+                else:
+                    sx=-1.038+.267*t-.039*sin(pi*t)
+                    sy=.8-.125*t
+                sz=z+(.011 if e>0 else .014)*(1-t)+.005*t
+                midx=a[0]+(sx-a[0])*(.535 if e>0 else .184)
+                over=.004 if e>0 else .009
+                seq=[]
+                for u in np.linspace(0,1,14):
+                    x=(1-u)**2*a[0]+2*u*(1-u)*midx+u*u*sx
+                    y=(1-u)**2*abs(a[1])+2*u*(1-u)*(sy+over)+u*u*sy
+                    seq.append((x,s*y,z*(1-u)+sz*u+.004*sin(pi*u)))
+                inner=[(x-e*.022,y-s*.023,z1-.006) for x,y,z1 in reversed(seq)]
+                cross.append(seq+inner)
+            capped(pillars,cross,'PaintedSilver')
+            # Form the lower painted return directly onto the wing moulding.
+            rows0=cross[0][:14]
+            foot=[]
+            for x,y,z in rows0:
+                w=width(x,road(x))
+                foot.append([(x,y,z+.0006),(x,(y+s*w)*.5,z-.003),
+                             (x,s*w,road(x)-.001),(x,s*(w-.037),road(x)-.046)])
+            patch(body,foot,'Red')
+            trim.path([(a[0]+e*.004,a[1]+s*.005,a[2]+.002) for a in [r[0] for r in cross]],.0091,'Seal',8)
+            trim.path([r[13] for r in cross],.0057,'WindowChrome',8)
+            trim.path([r[12] for r in cross],.0031,'Seal',8)
+            # Upper shoulder patch closes the underside of the roof overhang.
+            shoulder=[]
+            for x,y,z in cross[-1][:14]:
+                top=roof(max(0,min(1,(x+.97)/1.373)),s)
+                shoulder.append([(x,y,z),(x,(y+top[1])*.5,(z+top[2])*.5+.002),top])
+            patch(pillars,shoulder,'PaintedSilver')
+        if e<0:
+            for j in range(2,18,2):
+                trim.path([(x+.0028,y,z-.001) for x,y,z in rows[j][1:-1]],.00086,'Copper',6)
+        else:
+            for a in [-.668,-.026]:
+                trim.tube((1.017,a,.946),(.984,a+.354,.986),.0063,'Wiper',8)
+                trim.tube((.999,a+.095,.974),(.981,a+.593,1.001),.0078,'Black',8)
+                trim.tube((1.01,a,.944),(1.026,a,.957),.012,'Wiper',9)
+
+def _sills_and_liners(edge,base):
+    for sign in (-1,1):
+        for x in [ax1,ax2]:
+            lip=[];liner=[];shadow=[]
+            for t in np.linspace(0.,pi,53):
+                xx=x+.348*cos(t);z=.33+.348*sin(t);y=sign*width(xx,z)
+                lip.append((xx,y+.001*sign,z))
+                liner.append([(xx,y-.005*sign,z),(xx,y-.064*sign,z+.011),(xx,sign*.49,z+.011)])
+                shadow.append((xx,sign*.49,z+.011))
+            edge.path(lip,.0063,'Cherry',8)
+            patch(base,liner,'WheelWell')
+            base.add(shadow,[list(range(len(shadow)))],'WheelWell')
+            base.cyl(x-.08,sign*.578,.47,.043,.378,'Graphite',10)
+            base.tube((x,-.691,.302),(x,.691,.302),.054,'Black',12)
+            # Mud flaps have a tapered, three-part section with bolt heads.
+            flap=[(x-.393,.092),(x-.389,.147),(x-.376,.269),
+                  (x-.36,.354),(x-.346,.357),(x-.366,.181),(x-.378,.094)]
+            base.prism(flap,sign*.627,sign*.835,'TyreWall',axis=1)
+            for j in range(3):
+                yy=sign*(.679+j*.063)
+                base.tube((x-.393,yy,.239),(x-.371,yy,.239),.0079,'WheelShade',7)
+        rocker=[]
+        for x in np.linspace(-.955,.958,21):
+            rocker.append([(x,sign*d,z) for d,z in [(.769,.187),(.8,.183),(.81,.185),(.82,.194),
+                           (.828,.209),(.829,.221),(.823,.228),(.796,.228)]])
+        capped(edge,rocker,'Rocker')
+        trimline=[(x,sign*(width(x,.44)+.001),.44+.023*(abs(x)-1.72)) for x in np.linspace(-2.038,-1.741,15)]
+        edge.path(trimline,.0034,'Cherry',6)
+    # Driver-side fuel flap. The edges follow body camber instead of hovering.
+    def cap(t):
+        a=cos(t);b=sin(t)
+        x=-1.416+.107*math.copysign(abs(a)**.477,a)
+        z=.786+.074*math.copysign(abs(b)**.477,b)
+        return (x,width(x,z)+.0012,z)
+    edge.path([cap(tau*i/48) for i in range(48)],.00221,'DoorReveal',6,True)
+
+def _mirrors(seal,s):
+    # Door-mounted mirror with a triangular sail, swept neck and recessed glass.
+    seal.prism([(.696,.922),(.901,.913),(.746,1.067)],s*.761,s*.798,'Seal',axis=1)
+    neck=[]
+    for t in np.linspace(0.,1.,8):
+        x=.803-.049*t;y=s*(.776+.114*t);z=.949+.022*t
+        neck.append([(x+.0391*cos(a),y,z+.0184*sin(a)) for a in np.linspace(0,tau,15)[:-1]])
+    capped(seal,neck,'Seal')
+    xc=.743;yc=s*.943;zc=1.016
+    def profilepoint(t,offset,w,h):
+        a=cos(t);b=sin(t)
+        dy=w*math.copysign(abs(a)**.605,a);dz=h*math.copysign(abs(b)**.654,b)
+        return (xc+offset-.0813*dy,yc+s*dy,zc+dz+.032*dy)
+    rings=[]
+    for d,w,h in [(-.0532,.092,.057),(-.058,.098,.06),(-.056,.108,.066),
+                  (-.043,.112,.069),(-.005,.113,.07),(.027,.106,.067),(.051,.079,.052),
+                  (.064,.044,.029),(.068,.021,.013)]:
+        rings.append([profilepoint(tau*j/28.,d,w,h) for j in range(28)])
+    capped(seal,rings,'Seal')
+    back=[[profilepoint(tau*j/32.,d,w,h) for j in range(32)] for d,w,h in [
+        (-.052,.091,.055),(-.055,.092,.055),(-.058,.057,.033),(-.060,.023,.013)]]
+    capped(seal,back,'WarmMirror')
+
+
+def _doors(edge):
     doors={};children=[];typ=cjk()
-    for s in [-1,1]:
-        edge.box((-.021,s*.782,.201),(2.074,.054,.064),'RedDark')
+    for s in (-1,1):
         for rear in (True,False):
-            x1,x2=(-1.024,-.128) if rear else (-.116,.909)
+            x1,x2=(-1.029,-.126) if rear else (-.118,.909)
             prefix='Door_'+('R' if rear else 'F')+('L' if s>0 else 'R')
             m=Mesh(prefix);seal=Mesh(prefix+'_Trim');seal0=Mesh(prefix+'_Glass')
             skin(m,s,x1,x2,road,bottom)
-            # Upholstered door back
-            zl=.62 if rear else .594
-            seal.box(((x1+x2)/2,s*.773,zl),(x2-x1-.034,.036,.559),'Fabric')
-            seal.box(((x1+x2)/2,s*.737,.576),(.323,.071,.058),'Graphite')
-            seal.box(((x1+x2)/2+.083,s*.718,.702),(.108,.031,.034),'Silver')
-            seq=([(x1,.952),(-.872,1.31),(-.8,1.4),(-.691,1.441),(-.153,1.451),(x2,.94)] if rear else [(x1,.942),(-.12,1.451),(.318,1.442),(.403,1.402),(.904,.92)])
-            def p3(u,z,dy=0):return (u,s*(.796-.209*(z-.92)+dy),z)
+            mid=(x1+x2)/2
+            # Large armrest with a recessed pull, speaker and lower map pocket.
+            seal.box((mid+.043 if rear else mid,s*.766,.623),(.775 if rear else .948,.043,.528),'GearCloth')
+            seal.box(((mid if rear else .255),s*.737,.576),(.337,.077,.057),'Graphite')
+            seal.box(((mid+.083 if rear else .307),s*.717,.702),(.145,.041,.052),'Seal')
+            seal.box(((mid+.088 if rear else .312),s*.694,.712),(.09,.014,.014),'Silver')
+            seal.box((mid+.08,s*.737,.43),(.492,.066,.09),'Graphite')
+            seal.box((mid+.08,s*.731,.448),(.451,.066,.033),'Seal')
+            seal.tube((mid+.27,s*.739,.503),(mid+.27,s*.718,.503),.059,'Graphite',13)
+            seq=([(-1.017,.951),(-.885,1.28),(-.837,1.383),(-.796,1.421),(-.744,1.436),
+                  (-.214,1.444),(-.162,1.417),(-.157,.94)] if rear else [
+                  (-.071,.941),(-.069,1.428),(-.049,1.443),(.284,1.433),(.341,1.416),
+                  (.406,1.366),(.875,.926)])
+            def p3(u,z,dy=0):return (u,s*(.793-.217*(z-.92)+dy),z)
             pg=[p3(x,z) for x,z in seq]
             seal0.add(pg,[list(range(len(pg)))],'Clear')
-            seal.path([p3(x,z,.001) for x,z in seq],.014,'Seal',8,True)
-            seal.path([p3(x,z,.008) for x,z in seq[1:-1]],.011,'Chrome',8)
-            seal.rail(p3(x1,.931),p3(x2,road(x2)+.008),.039,.041,'Seal')
+            seal.path([p3(x,z,.001) for x,z in seq],.013,'Seal',8,True)
+            seal.path([p3(x,z,.0133) for x,z in seq[:-1]],.0049,'WindowChrome',7)
+            seal.path([p3(x,z,.008) for x,z in seq[1:-1]],.0068,'PaintedSilver',8)
+            seal.path([p3(x,road(x)+.006,.003) for x in np.linspace(x1+.007,x2-.007,15)],.012,'Seal',8)
+            seal.path([p3(x,road(x)+.01,.011) for x in np.linspace(x1+.007,x2-.007,15)],.0042,'Rim',8)
             if rear:
-                seal.tube(p3(-.82,.95),p3(-.767,1.403),.012,'Seal')
-            for u in [x1+.012,x2-.012]:
-                seal.path([(u,s*(width(u,z)+.001),z) for z in [bottom(u)+.012,.499,.738,road(u)-.016]],.003,'RedDark',6)
-            seal.box(((x1+x2)/2,s*.845,.43),(x2-x1-.012,.029,.066),'Black')
-            seal.box(((x1+x2)/2,s*.861,.46),(x2-x1-.012,.005,.006),'Steel')
-            xx=x1+.159
-            seal.box((xx,s*.845,.797),(.168,.016,.064),'Silver')
-            seal.box((xx,s*.853,.79),(.133,.014,.041),'Black')
-            seal.box((xx,s*.868,.806),(.129,.022,.023),'Chrome')
-            if not rear:
-                seal.tube((.813,s*.774,.944),(.741,s*.936,1.001),.023,'Black',10)
-                seal.ell((.741,s*.95,1.028),(.066,.104,.07),'Black')
-                seal.ell((.689,s*.952,1.029),(.014,.089,.057),'Steel')
+                seal.tube(p3(-.819,.95),p3(-.737,1.433),.012,'Seal',8)
+                seal.tube(p3(-.817,.95,.009),p3(-.735,1.433,.009),.003,'Gunmetal',7)
+            for u in [x1+.003,x2-.003]:
+                z1=bottom(u)+.004;z2=road(u)-.013
+                seal.path([(u,s*(width(u,z)+.001),z) for z in np.linspace(z1,z2,24)],.0025,'DoorReveal',6)
+            # Rolled rubbing strips run along the surface, including the
+            # shallow waist and wheel-arch relief at the rear door.
+            section=[]
+            for x in np.linspace(max(x1+.024,-.962),x2-.011,14):
+                z=.43+.016*abs(x)
+                h=width(x,z)
+                section.append([(x,s*(h+dy),z+dz) for dy,dz in [
+                    (-.005,-.036),(.006,-.036),(.01,-.033),(.012,-.027),(.013,.021),
+                    (.009,.029),(.006,.033),(-.005,.034)]])
+            capped(seal,section,'Moulding')
+            seal.path([r[5] for r in section],.0022,'WindowChrome',7)
+            xx=x1+.158
+            a=width(xx,.796)+.001
+            seal.box((xx,s*a,.794),(.165,.014,.061),'WindowChrome')
+            seal.box((xx,s*(a+.007),.79),(.143,.009,.042),'LightEdge')
+            seal.box((xx,s*(a+.015),.801),(.13,.016,.021),'WindowChrome')
+            seal.box((xx,s*(a+.015),.808),(.129,.014,.006),'Chrome')
+            seal.tube((xx+.105,s*a,.792),(xx+.105,s*(a+.008),.792),.0087,'Steel',10)
+            if not rear:_mirrors(seal,s)
             pivot=(x2,s*.806,.748)
-            parent=m.finish(.004,pivot=pivot);doors[prefix]=parent
-            children+=[(seal.finish(.0031),parent),(seal0.finish(),parent)]
+            parent=m.finish(0,pivot=pivot);doors[prefix]=parent
+            children.extend([(seal.finish(.0017),parent),(seal0.finish(),parent)])
             if rear:
-                ysign=s*.853
-                if typ:children.append((label3('TaxiHK','的士',(-.466,ysign,.737),.239,'Pearl',pi if s>0 else 0,typ),parent))
-                children.append((label3('TaxiType','TAXI',(-.466,ysign,.587),.139,'Pearl',pi if s>0 else 0),parent))
+                ysign=s*.8461
+                if typ:children.append((label3('TaxiHK','的士',(-.462,ysign,.71),.255,'Pearl',pi if s>0 else 0,typ),parent))
+                children.append((label3('TaxiType','TAXI',(-.462,s*.8481,.564),.132,'Pearl',pi if s>0 else 0),parent))
+            if not rear:
+                # Small fictional service decal with independent background,
+                # border and green seal. It moves with the door.
+                xx=.767
+                y=width(xx,.627)+.001
+                seal2=Mesh('HK_Shuttle_Certificate')
+                seal2.box((xx,s*y,.632),(.171,.002,.216),'SandGold')
+                seal2.box((xx,s*(y+.0014),.632),(.157,.001,.2),'Pearl')
+                seal2.box((xx,s*(y+.0023),.7),(.141,.0011,.049),'BadgeGreen')
+                for j in range(4):
+                    seal2.box((xx,s*(y+.0025),.554+.014*j),(.117-.016*(j%2),.001,.005),'Gunmetal')
+                seal2.tube((xx,s*(y+.0021),.641),(xx,s*(y+.0031),.641),.023,'SandGold',13)
+                children.append((seal2.finish(),parent))
+                children.append((label3('HK_Service','HK',(.767,s*(y+.0034),.697),.047,'Pearl',pi if s>0 else 0),parent))
+    return doors,children
+
+def _roof_lamp(c):
+    # Overmoulded, slightly tapered housing with a recessed black pedestal.
+    def rounded(xr,yr,z,corner):
+        points=[]
+        for i,(u,v) in enumerate([(1,1),(-1,1),(-1,-1),(1,-1)]):
+            for j in range(6):
+                t=(i+j/5)*pi/2.
+                points.append((-.284+(xr-corner)*u+corner*cos(t),(yr-corner)*v+corner*sin(t),z))
+        return points
+    capped(c,[rounded(a,b,h,r) for a,b,h,r in [(.124,.213,1.493,.023),(.126,.217,1.505,.023),
+                 (.126,.217,1.517,.023),(.12,.21,1.524,.019)]],'Moulding')
+    capped(c,[rounded(a,b,h,r) for a,b,h,r in [(.114,.206,1.518,.017),(.114,.208,1.524,.019),
+                 (.109,.201,1.55,.02),(.093,.183,1.634,.018),(.087,.178,1.644,.016),
+                 (.079,.169,1.648,.014)]],'LensWhite')
+    for side in (-1,1):
+        text3('Taxi_Light','TAXI',(-.284+side*.106,0,1.58),.126,'Cherry',
+              (pi*.5-.184,0,side*pi*.5),None,.0016)
+
+def build(reset=True):
+    if reset:clean()
+    _taxi_materials()
+    body=Mesh('Coachwork');edge=Mesh('Body_Mouldings');pillars=Mesh('Silver_Roof_Pillars');trim=Mesh('Window_Seals')
+    glass=Mesh('Cabin_Glazing');dash=Mesh('Right_Hand_Drive');cush=Mesh('Seat_Leather')
+    f=Mesh('Front_Grille');l=Mesh('Dual_Lamps');c=Mesh('Taxi_Sign');base=Mesh('Undertray')
     bump=Mesh('Wrap_Bumpers')
-    # Bumper bars, enclosed ends, radiator and lighting details
-    for s in [-1,1]:
-        fg=s==1
-        body.box((s*2.203,0,.477),(.167,1.502,.459 if fg else .557),'Red')
-        # Real swept bumper volume with radius transitions at the quarter panels
-        prof=[(-.825,1.993),(-.831,2.105),(-.823,2.182),(-.803,2.246),(-.762,2.293),(-.71,2.319),(-.581,2.335),(-.313,2.344),(0,2.347),(.313,2.344),(.581,2.335),(.71,2.319),(.762,2.293),(.803,2.246),(.823,2.182),(.831,2.105),(.825,1.993)]
-        edges=[]
-        for j,(y,x) in enumerate(prof):
-            a,b=prof[max(0,j-1)];c1,d=prof[min(len(prof)-1,j+1)]
-            normal=V((c1-a,b-d)).normalized()
-            edges.append([(s*(x+normal.x*dx),y+normal.y*dx,z) for dx,z in [(-.037,.266),(-.017,.267),(-.004,.281),(.0,.314),(.0,.374),(-.006,.388),(-.001,.401),(-.002,.421),(-.014,.434),(-.034,.443),(-.129,.43),(-.12,.275)]])
-        patch(bump,edges,'Seal',True)
-        for side in (0,-1):bump.add(edges[side],[range(len(edges[0]))],'Seal')
-        bump.path([r[6] for r in edges],.0051,'Graphite',8)
-        body.box((s*2.192,0,.244),(.197,1.489,.132),'Red')
-        xplate=s*(2.349 if fg else 2.312)
-        zplate=.326 if fg else .582
-        f.box((xplate,0,zplate),(.02,.329,.197),'Graphite')
-        f.box((xplate+s*.011,0,zplate),(.006,.313,.187),'Pearl' if fg else 'Yellow')
-        for zz,t in [(.041,'HK'),(-.042,'0729')]:
-            label3('Plate_Inscription',t,(xplate+s*.016,0,zplate+zz),.087 if zz>0 else .093,'Black',s*pi*.5)
-        for dy in [-.134,.134]:
-            f.tube((xplate,dy,zplate+.065),(xplate+.019*s,dy,zplate+.065),.006,'Steel',10)
-    f.box((2.292,0,.592),(.046,.858,.286),'Rim')
-    f.box((2.319,0,.59),(.015,.825,.246),'Black')
-    for j in range(10):f.box((2.329,0,.487+j*.0224),(.01,.811,.009),'Graphite')
-    f.box((2.326,0,.718),(.023,.88,.027),'Chrome')
-    f.box((2.301,0,.24),(.022,.967,.069),'Black')
-    f.box((-2.309,0,.714),(.025,.39,.041),'Chrome')
-    f.box((-2.292,0,.787),(.016,1.26,.01),'RedDark')
-    f.ring((2.337,0,.595),(1,0,0),.049,.007,'Rim')
-    f.tube((2.335,0,.557),(2.335,0,.633),.005,'Silver',8)
-    for sy in [-1,1]:
-        f.box((2.267,sy*.585,.596),(.118,.318,.248),'Graphite',(0,0,-sy*.104))
-        f.box((2.313,sy*.584,.597),(.044,.286,.219),'Silver',(0,0,-sy*.106))
-        f.box((2.293,sy*.749,.597),(.049,.081,.215),'Amber',(0,0,-sy*.268))
-        for j in range(2):
-            q=sy*(.518+j*.136)
-            l.ell((2.328,q,.6),(.019,.065,.088),'Enamel',20,10)
-            l.ring((2.334,q,.6),(1,0,0),.058,.004,'Chrome')
-        for j in range(15):l.box((2.351,sy*(.46+j*.017),.598),(.004,.0015,.195),'Steel')
-        f.box((2.302,sy*.61,.24),(.02,.18,.061),'Amber')
-        f.box((-2.273,sy*.642,.615),(.119,.245,.354),'Black',(0,0,sy*.19))
-        for z,h,k in [(.532,.16,'RedLight'),(.665,.083,'Silver'),(.743,.07,'Amber')]:
-            l.box((-2.316,sy*.64,z),(.042,.229,h*.957),k,(0,0,sy*.195))
-        for j in range(9):l.box((-2.337,sy*.64,.466+j*.034),(.003,.208,.0025),'RedDark',(0,0,sy*.195))
-        f.box((-2.223,sy*.788,.628),(.157,.035,.266),'RedDark')
-        f.box((-2.225,sy*.806,.709),(.115,.009,.07),'Amber')
-    l.tube((-1.564,.546,.918),(-1.564,.546,.973),.032,'Seal',18,.017)
-    l.tube((-1.564,.546,.97),(-1.634,.546,1.366),.006,'Black',10,.003)
-    # A recessed boot panel and moulded body-colour lower valance.
-    body.box((-2.279,0,.787),(.044,1.094,.046),'Red')
-    f.box((-2.308,0,.798),(.012,1.015,.009),'RedDark')
-    for s in [-1,1]:
-        l.box((-2.321,.635*s,.808),(.048,.214,.013),'RedDark',(0,0,s*.16))
-        f.box((-2.279,.772*s,.478),(.126,.044,.083),'RedDark')
-        edge.path([(-2.172,.801*s,.472),(-2.11,.808*s,.475),(-2.021,.826*s,.479),(-1.95,.828*s,.48)],.0043,'Chrome',6)
-    # Roof light is lit, with legible rear and front markings
-    c.box((-.278,0,1.534),(.242,.44,.032),'Black')
-    c.box((-.278,0,1.607),(.211,.401,.137),'LED')
-    for side in [-1,1]:label3('Taxi_Light','TAXI',(-.278+side*.107,0,1.6),.123,'Red',side*pi*.5)
-    dash.box((.67,0,.758),(.46,1.528,.256),'Graphite')
+    body.box((0,0,.176),(3.93,1.237,.061),'Graphite')
+    base.box((-.04,0,.182),(1.92,1.51,.055),'Seal')
+    base.tube((-2.317,-.535,.174),(-1.44,-.535,.174),.031,'Steel',16)
+    base.tube((-2.32,-.535,.174),(-2.31,-.535,.174),.027,'Black',16)
+    for s in (-1,1):
+        for a,b in [(-2.304,-1.038),(.917,2.305)]:skin(body,s,a,b,road,bottom)
+    _roof_and_glass(body,pillars,trim,glass,edge)
+    _sills_and_liners(edge,base)
+    _curved_ends(body,edge,bump,f,l)
+    doors,children=_doors(edge)
+    _roof_lamp(c)
+
+    dash.box((.708,0,.758),(.383,1.436,.256),'Graphite')
     dash.box((.81,0,.873),(.349,1.51,.081),'Seal')
     dash.box((.404,.02,.738),(.151,.37,.21),'Black')
     dash.box((.343,.02,.751),(.057,.304,.142),'Screen')
     dash.box((.556,.1,.955),(.119,.226,.103),'Black')
     dash.box((.494,.1,.96),(.018,.202,.073),'Panel')
-    dash.tube((.544,-.41,.717),(.269,-.41,.885),.035,'Black')
-    dash.ring((.257,-.41,.888),(-.82,0,.56),.174,.0178,'Seal',40,12)
-    dash.box((.26,-.41,.887),(.061,.161,.109),'Graphite',(0,.513,0))
-    dash.tube((.253,-.571,.885),(.253,-.245,.885),.0148,'Black',12)
+    dash.tube((.544,-.41,.717),(.31,-.41,.947),.035,'Black')
+    dash.ring((.31,-.41,.947),(-.82,0,.56),.174,.0178,'Seal',40,12)
+    dash.box((.31,-.41,.947),(.061,.161,.109),'Graphite',(0,.513,0))
+    dash.tube((.309,-.571,.947),(.309,-.245,.947),.0148,'Black',12)
     for y in (-.398,.398):
-        cush.box((-.119,y,.432),(.489,.502,.157),'Fabric')
-        cush.box((-.369,y,.766),(.142,.485,.627),'Fabric',(0,-.12,0))
-        cush.box((-.398,y,1.152),(.13,.29,.162),'Fabric',(0,-.12,0))
-        for dy in [-.099,.099]:dash.cyl(-.405,y+dy,1.072,.008,.119,'Chrome')
+        cush.box((-.119,y,.363),(.489,.502,.141),'Fabric')
+        cush.box((-.414,y,.766),(.142,.485,.627),'Fabric',(0,-.12,0))
+        cush.box((-.433,y,1.152),(.13,.29,.162),'Fabric',(0,-.12,0))
+        for dy in [-.099,.099]:dash.cyl(-.436,y+dy,1.072,.008,.119,'Chrome')
         cush.box((-1.195,y,1.106),(.115,.29,.161),'Felt')
     cush.box((-.884,0,.472),(.474,1.411,.15),'Felt')
     cush.box((-1.17,0,.786),(.16,1.39,.583),'Felt',(0,-.15,0))
-    for m,w in [(bump,0),(body,.008),(edge,.005),(pillars,.008),(trim,0),(glass,0),(f,.005),(l,0),(c,.011),(base,.012),(cush,.037),(dash,.009)]:
+    for m,w in [(bump,0),(body,0),(edge,0),(pillars,0),(trim,0),(glass,0),(f,.002),(l,0),(c,0),(base,.0031),(cush,.039),(dash,.012)]:
         m.finish(w)
     wheels={}
     for x,ax in [(ax1,'F'),(ax2,'R')]:
@@ -295,7 +727,7 @@ def produce():
     id='SM_HK_UrbanTaxi'
     inf={'wheel_radius_m':R,'wheelbase_m':ax1-ax2,'track_m':1.466,'axis_source':'+X forward, Z up; driver at -Y','hinges':list(doors.keys())}
     export('Transport',id,'市区红的 · 可拆分','Right-hand-drive four-door saloon, independent wheel and door origins. Body and hardware reconstructed with photographs as visual guides.',extras=inf)
-    render(id,(-6.91,5.48,2.086),(0,0,.78),55,1176,1.83,env='motor',samples=11)
+    render(id,(-5.81,4.603,1.351),(-.09,.021,.812),44,1312,1.78,env='motor',samples=11)
     render(id+'_Front',(6.22,-4.556,2.09),(0,0,.76),49,1090,1.74,env='motor',samples=11)
     inf['bones_m']=rig_car({**wheels,**doors})
     export('Transport','SK_HK_UrbanTaxi','市区红的 · 车体骨架','Root, four wheels and four independent door hinge bones. Rigid skinning. Configure vehicle movement in the target engine.',rig=True,extras=inf)
