@@ -9,7 +9,7 @@ from math import sin,cos,pi,tau,radians,sqrt
 from mathutils import Vector,Matrix,Euler
 start=time.monotonic()
 def note(*a):print('MASTER',int(time.monotonic()-start),*a,flush=True)
-Ver=os.environ.get('SCENE_VERSION','1.0')
+Ver=os.environ.get('SCENE_VERSION','1.1')
 ROOT=Path.cwd();DATA=ROOT/'stage/city/build';TEX=ROOT/'site/tex'
 OUT=ROOT/'master';OUT.mkdir(exist_ok=True)
 FILE=OUT/('Central_Master_v'+Ver+'.blend')
@@ -101,6 +101,7 @@ def material(key,desc):
     global met
     if key in met:return met[key]
     base,rough,metal,light,alpha,kind,coat=desc;v=rgb(base)
+    if key in ('Basalt','BaseStone','PaleKerb'):kind='granite'
     m=bpy.data.materials.new('HK | '+key);m.use_nodes=True;m.diffuse_color=v
     met[key]=m;m['family']=kind or 'opaque'
     bs=m.node_tree.nodes.get('Principled BSDF');bs.location=(172,231);m.node_tree.nodes.get('Material Output').location=(561,231)
@@ -114,7 +115,7 @@ def material(key,desc):
         inp(m,bs,'Alpha',min(.672,alpha+.114))
         try:m.surface_render_method='DITHERED'
         except:pass
-    if kind not in [*facade,'asphalt','earth','leaf','water','roadpaint','tiles','stone','wood','mirror'] and not (metal>.45 and light<=0):return m
+    if kind not in [*facade,'asphalt','earth','leaf','water','roadpaint','tiles','stone','wood','mirror','bark','granite'] and not (metal>.45 and light<=0):return m
     uv=node(m,'TexCoord',-1552,410).outputs['UV']
     wp=node(m,'NewGeometry',-1552,-132).outputs['Position']
     if kind in facade:
@@ -146,8 +147,14 @@ def material(key,desc):
         d=colour(m,r,e,.417,'MIX',-702,403);bump(m,bs,d,.278,.418,-382,71)
         inp(m,bs,'Base Color',ramp(m,r,[(.16,'061c21'),(.838,'297472')],-389,554))
         inp(m,bs,'Roughness',.157);inp(m,bs,'Metallic',.171);inp(m,bs,'IOR',1.333);inp(m,bs,'Coat Weight',.509)
-    elif kind in ('tiles','stone'):
-        p=tex(m,'hkPaver.jpg',uv,-1011,575)
+    elif kind in ('tiles','stone','granite'):
+        mineral=kind=='granite'
+        p=tex(m,'hkGranite.jpg' if mineral else 'hkPaver.jpg',uv,-1011,575)
+        rn=tex(m,'hkMineralNormal.jpg' if mineral else 'hkStoneNormal.jpg',uv,-1130,-696,False)
+        rr=tex(m,'hkMineralRough.jpg' if mineral else 'hkStoneRough.jpg',uv,-1170,-230,False)
+        mapping=node(m,'NormalMap',-610,-633)
+        inp(m,mapping,'Color',rn);inp(m,mapping,'Strength',.335 if mineral else .40)
+        inp(m,bs,'Roughness',ramp(m,rr,[(.118,max(.124,rough-.27)),(.9,min(.92,rough+.142))],-367,238))
         col=colour(m,v,p,.47,'MULTIPLY',-324,647)
         ink=noise(m,wp,1.41,4,-956,68)
         if kind=='tiles':
@@ -156,8 +163,18 @@ def material(key,desc):
             inp(m,n,'Mortar',rgb('3b3a36'));inp(m,n,'Scale',3.25);inp(m,n,'Mortar Size',.0048);inp(m,n,'Mortar Smooth',.016)
             inp(m,n,'Brick Width',.856);inp(m,n,'Row Height',.572)
             col=colour(m,col,n.outputs[0],.641,'MULTIPLY',-97,636);ink=colour(m,n.outputs[0],p,.21,'MIX',-486,18)
-            inp(m,bs,'Roughness',ramp(m,p,[(.09,.078),(.49,.352)],-274,276))
-        inp(m,bs,'Base Color',col);bump(m,bs,ink,.016 if kind=='tiles' else .005,.28)
+            inp(m,bs,'Roughness',ramp(m,rr,[(.12,.118),(.831,.478)],-274,276))
+        inp(m,bs,'Base Color',col);b=bump(m,bs,ink,.016 if kind=='tiles' else .005,.28)
+        inp(m,b,'Normal',mapping.outputs['Normal'])
+    elif kind=='bark':
+        coord=scale(m,wp,(11.53,13.4,1.04),-1242,515)
+        surface=noise(m,coord,2.3,4,-885,550)
+        bark=ramp(m,surface,[(.19,'31261f'),(.812,'938276'),(.546,'635242')],-600,555)
+        inp(m,bs,'Base Color',colour(m,bark,v,.3,'MIX',-290,712));bump(m,bs,surface,.008,.444)
+    elif metal>.45 and key in ('Steel','Alloy','Iron','Chrome','AmberTrim','Bronze'):
+        rr=tex(m,'hkSteel.jpg',uv,-886,418,False)
+        inp(m,bs,'Roughness',ramp(m,rr,[(.09,max(.058,rough-.123)),(.85,rough+.147)],-433,382))
+        bump(m,bs,rr,.00045,.077)
     elif kind=='earth':
         a=noise(m,wp,.043,7,-920,614,.73);c=noise(m,wp,.913,4,-920,157,.625);r=colour(m,a,c,.38,'MIX',-665,541)
         elevated=key in ('Alpine','Hill','Ridge','Grass')
@@ -194,7 +211,7 @@ def uvmap(me,v,f,idx,tags,palette,o):
             dx,dy=facade[cls]
             data[mask,:,0]/=dx
             data[mask,:,1]=(data[mask,:,1]-(45.26 if cls=='ifc' else .92))/dy
-        else:data[mask,:,:]/=3.58 if cls in ('asphalt','roadpaint') else 3.25
+        else:data[mask,:,:]/=3.0 if cls in ('asphalt','roadpaint') else 2.3 if k in ('Basalt','BaseStone','PaleKerb') or cls=='granite' else 3.25
     uv=me.uv_layers.new(name='Metres')
     uv.data.foreach_set('uv',data.ravel())
 def geometry(key):
@@ -215,7 +232,7 @@ def geometry(key):
         for tag in tags:me.materials.append(mats[tag])
         me.polygons.foreach_set('material_index',idx.astype(np.int32))
         me.update(calc_edges=True)
-        if key!='flora' and any(palette[t][5] in [*facade,'asphalt','tiles','stone','roadpaint'] for t in tags):
+        if key!='flora' and any(palette[t][5] in [*facade,'asphalt','tiles','stone','granite','roadpaint'] or t in ('Steel','Alloy','Iron','Chrome','AmberTrim','Bronze','Basalt','PaleKerb') for t in tags):
             uvmap(me,v,f,idx,tags,palette,rec['o'])
         if key=='island':me.polygons.foreach_set('use_smooth',np.ones(k,bool))
         assert len(me.polygons)==k and me.polygons[-1].loop_total==3,rec['name']
@@ -297,6 +314,14 @@ def cast_and_station():
         prototype(key,key+' • '+str(i+1).zfill(2),mxy(x,y,z),angle+r)
     prototype('TR_Bus12M','722 · Central',mxy(47.51,-6.683,3.976),angle+pi)
     prototype('TR_Van','Panel van 1',mxy(11.11,-23.45,3.974),angle+pi)
+    for number,(k,x,y,z,r) in enumerate([
+        ('TR_Bus12M',59.2208,-36.2509,3.96,-2.1014),('TR_Van',-82.7975,-23.599,3.968,2.5902),('TR_Van',187.7605,109.9369,3.96,2.5902),('TR_Van',-137.7616,29.4331,3.968,-.5514),
+        ('Crowd_FerryWait',-108.4213,-30.5218,4.115,-.0814),('Crowd_SatchelWalk',-81.9361,10.9025,4.115,-2.1222),('Crowd_OfficeWalk',-85.6318,-45.7698,4.115,1.0194),
+        ('Crowd_FerryWait',-48.3588,-15.4762,4.115,2.4986),('Crowd_OfficeWalk',-15.7022,-29.6077,4.115,-2.1222),('Crowd_SatchelWalk',-65.144,-60.3889,4.115,1.0194),
+        ('Crowd_OfficeWalk',70.8268,-31.3905,4.106,2.5902),('Crowd_SatchelWalk',82.8293,-10.8431,4.106,-.5514),('Crowd_OfficeWalk',114.9465,45.1029,4.106,-.4434),
+        ('Crowd_FerryWait',171.8026,146.9422,4.11,-.0241),('Crowd_SatchelWalk',182.4755,154.6123,4.11,-.3941),('Crowd_OfficeWalk',195.9993,150.516,4.11,-1.9649),
+        ('Crowd_OfficeWalk',182.0317,170.5004,4.135,-.3941),('Crowd_FerryWait',192.4002,169.2864,4.135,2.3159),('Crowd_SatchelWalk',191.3082,160.3833,4.135,2.7475)]):
+        prototype(k,'Quay • '+k+' %02d'%number,(x,y,z),r,proto if k.startswith('Crowd') else '22 Street / Placed objects')
     for j,(x,y,r) in enumerate([(32.1,6.16,0),(-4.2,-26.8,pi)]):
         dest=entity('Crown %02d'%(j+2),'22 Street / Placed objects',None,mxy(x,y,3.979),angle+r)
         def copytree(ordered,owner):
@@ -335,7 +360,7 @@ def lighting():
         elif kind=='POINT':data.shadow_soft_size=size
         if target is not None:k.rotation_euler=(Vector(target)-k.location).to_track_quat('-Z','Y').to_euler()
         return k
-    lamp('Rain break • WNW','SUN',(-262,96,181),(0,0,0),'ffdcaa',2.813,2.13)
+    lamp('Rain break • WNW','SUN',(-225,52,239),(0,0,0),'ffe4ba',4.662,.78)
     for s in [1,-1]:
         y=20.75 if s>0 else -33.46
         for j,u in enumerate(range(-114,112,11)):
@@ -468,6 +493,9 @@ def assemble():
         if p.name in ('avenue.json','interior.json'):bpy.data.texts.new(p.name).write(p.read_text())
     for p in [TEX/'sources.json',Path('marine/marine_points.json'),Path('office/office_points.json'),Path('vendors/vending_points.json')]:
         if p.is_file():bpy.data.texts.new(p.name).write(p.read_text())
+    for p in sorted((DATA.parent/'qa').glob('*.json')):
+        if p.name.startswith(('architectural_detail','building_register','open_structures','audit','cover','structures')):
+            bpy.data.texts.new(p.name).write(p.read_text())
     hk=bpy.data.texts.new('AFTERWAVE  ·  Read me')
     hk.write('逆潮   /   香港島 中環  v'+Ver+'\n1 unit = 1 metre. HK1980, local origin E834450 N816250. Z = mPD.\nPlay 1–720 at 24 fps; camera markers change automatically. Open at f316 for street lighting.\nAll collections and materials are appended and editable. Geometry far from the harbour is context massing.\nThe lobby and workspace layout are interpretive. See README and Credits.\nInteractive scene: https://yufengsika.github.io/hk-island-assets/central/')
     for screen in bpy.data.screens:

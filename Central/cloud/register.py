@@ -19,7 +19,7 @@ if not matches():
 assert matches(),'data checksum'
 base=json.loads(gzip.decompress((geo/'build.json.gz').read_bytes()))
 ids={s['id']:s for s in base}
-stats=collections.Counter();unresolved=[];missing=[];existing=[];allparts=[];infill=[]
+stats=collections.Counter();open_structures=[];unresolved=[];missing=[];existing=[];allparts=[];infill=[]
 convert=Transformer.from_crs(4326,2326,always_xy=True)
 central=box(-961,-942,1051,452)
 core=box(-590,-579,590,430)
@@ -50,8 +50,7 @@ for chunk in pq.ParquetFile(src).iter_batches(batch_size=32000,columns=['Buildin
         low,high=row['BaseHeight'],row['TopHeight']
         if low==None or high==None or not math.isfinite(low+high) or high<=low or p.is_empty:
             if is_near:
-                if p.area>=160:
-                    print("BOUNDARY",json.dumps([code,name,low,high,row["Storeys"],row["BuildingBlockType"],[rings(t.simplify(.03)) for t in good(p)]],ensure_ascii=False),flush=True)
+                open_structures.append(dict(id=code,name=name,type=row['BuildingBlockType'],p=[rings(a) for a in good(p)],b=low,h=high,f=row['Storeys']))
                 unresolved.append([code,name,round(p.area,1),list(map(lambda a:round(a,2),p.bounds))])
             continue
         if is_near:
@@ -77,7 +76,9 @@ unresolved.sort(key=lambda q:-q[2])
 missing.sort(key=lambda q:-(q[3]-q[2]))
 unmapped=[q for q in allparts if q[0] not in ids and q[0] not in ex]
 print('REGISTRY',dict(stats),'existing_near',len(existing),'unresolved',len(unresolved),'degenerate',len(unmapped),flush=True)
-print('UNCERTAIN',json.dumps(unresolved,ensure_ascii=False),flush=True)
+assert len(open_structures)==len(unresolved)
+(qa/'open_structures_v1.0.json').write_text(json.dumps(open_structures,ensure_ascii=False,separators=(',',':')))
+print('UNMEASURED TYPE',collections.Counter(b['type'] for b in open_structures),flush=True)
 print('SUPPLEMENT',missing[:11],flush=True)
 print('SOURCE DATA',len(infill),'rows',len(base)+len(infill),'parts total')
 report={'credit':'© HKSAR Government and relevant organisations. Lands Department via CSDI and milleleaf/hk-buildings.',

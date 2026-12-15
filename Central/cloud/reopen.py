@@ -21,4 +21,4 @@ pack=[i for i in bpy.data.images if i.source=='FILE' and i.users and not i.packe
 print('REOPEN',len(sc.objects),len(bpy.data.meshes),len(bpy.data.images),'external',[i.name for i in pack][:14], 'libraries',len(bpy.data.libraries))
 assert len(sc.objects)>100 and len(bpy.data.armatures)>0 and len(bpy.data.libraries)==0
 assert not [i for i in pack if i.filepath and not i.packed_file and i.size[0]>0]
-(home/'Travel_v1.0.json').write_text(json.dumps(measure,indent=2,ensure_ascii=False))
+(home/src.name.replace('Central_Master','Travel').replace('.blend','.json')).write_text(json.dumps(measure,indent=2,ensure_ascii=False))
