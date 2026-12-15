@@ -1,3 +1,4 @@
+import {initStreetLife} from './streetlife.js';
 import {play} from './walk.js';
 import {occlusion} from './ambient.js';
 import {mergeHarbour} from './batch.js';
@@ -59,7 +60,7 @@ function initCast(){
  const select=pat=>{const clip=clips.find(c=>c.name.includes(pat));if(!clip)throw Error(pat);return mixer.clipAction(clip)};
  let idle=select('01_Idle').play(),walk=select('03_WalkInPlace').play(),hand=select('05_RightHand');walk.setEffectiveWeight(0);
  mixers.push(mixer);items.heroMove={mixer,idle,walk,hand};
- let roster=[['OfficeWalk','Office_Walk',ave(-15.7,17.225,4.124),A-Math.PI/2],['Umbrella','Rain_Walk',ave(5.8,15.71,4.124),A+Math.PI/2],
+ let roster=[['OfficeWalk','Office_Walk',ave(-15.7,17.52,4.124),A-Math.PI/2],['Umbrella','Rain_Walk',ave(5.8,16.42,4.124),A+Math.PI/2],
  ['SatchelWalk','Satchel_Walk',ave(13.44,18.29,4.124),A-Math.PI/2],['FerryWait','Ferry_Wait',pier(-2.105,-20,.088),H-.3],
  ['OfficeWalk','Office_Walk',pier(1.8,-7.72,.088),H],['FerryWait','Ferry_Wait',ave(44.6,-29.78,4.115),A],
  ['FerryWait','Ferry_Wait',ave(53.49,18.22,4.115),A+1.1]];
@@ -95,6 +96,16 @@ function grade(v){
  stage.grade(v);for(let k of ['pier','office','vendor'])if(items[k])items[k].visible=true
 }
 const cameraList={
+ 'harbourfront':[zone(482,373,194),zone(-76,-87,33),40],
+ 'centralnorth':[zone(132.,510.,95),zone(1,-132.,95),52],
+ 'servicebays':[zone(141,193,45),zone(65.,38.,13.25),45],
+ 'return':[ave(140.7,169.1,8.17),ave(103.,62.11,17.01),56],
+ 'crossing':[ave(121.96,43.3,6.233),ave(123.,118.02,13.1),49.5],
+ 'eastbank':[ave(112.1,55.291,6.42),ave(155.526,84.771,17.741),53.5],
+ 'ifcEast':[ave(107.75,11.57,6.1),ave(68.4,2.61,12.44),50.5],
+ 'mancheung':[ave(-39.135,10.472,5.917),ave(27.433,10.175,7.521),47],
+ 'bay7':[pier(-7.127,-98.165,1.897),pier(4.41,-68.58,5.77),48],
+ 'centralroof':[zone(297.1,-52,187.9),zone(-100,-132,59),60],
  'skyline':[zone(623,735,291),zone(-27,4,144),37],
  'towers':[zone(340,-667,202),zone(-73,12,190),45],
  'aerial':[ave(-59,2.18,41.8),ave(35,-3.96,10.26),47],
@@ -113,12 +124,12 @@ const cameraList={
  'desk':[ave(61.72,86.55,127.56),ave(63.33,94.25,127.14),60]
 };
 function figureCam(key,light=0){
- const rec=cameraList[key];cam.near=['skyline','aerial','towers'].includes(key)?.58:.066;
+ const rec=cameraList[key];cam.near=['skyline','aerial','towers','harbourfront','centralnorth','centralroof'].includes(key)?.58:.066;
  const [from,to,fov]=rec;cam.position.copy(from);cam.lookAt(to);cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  ctl.target.copy(to);shot=key;
  grade(light);
  items.hero.visible=key!=='street'?key!=='aerial'&&key!=='promenade':true;
- stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial'].includes(key),true);
+ stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof'].includes(key),true);
  render(true);window.sampleReport={view:key,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,loaded:report};
  return window.sampleReport
 }
@@ -192,6 +203,8 @@ async function boot(){
  const drv=new T.AnimationMixer(d);drv.clipAction(model.crowd.animations.find(c=>c.name==='Driver_Idle')).play();mixers.push(drv);items.driver=seat;
  mixers.forEach(m=>m.update(.115));scene.updateMatrixWorld(true);progress(.89,'日光與反射');
  const params={scene,cam,view,renderer,stage,items,folks,model,assets,mixers,rigs,zones,low,test,render};
+ params.streetlife=initStreetLife({...params,streetObject,paint,place,spawn});
+ params.streetlife.update(0);
  let sim=null;
  const inspect=q.get('view');
  if(inspect){figureCam(cameraList[inspect]?inspect:'street',Number(q.get('light'))||0);ctl.enabled=true}

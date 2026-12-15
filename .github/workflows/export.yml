@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -264,7 +264,9 @@ jobs:
           python-version: '3.13'
       - name: Install GIS geometry libraries
         run: |
-          python -m pip install --quiet numpy==2.2.6 scipy==1.15.3 shapely==2.1.2 mapbox-earcut==2.0.0 Pillow pyproj==3.7.2
+          sudo apt-get update -qq
+          sudo apt-get install -q -y --no-install-recommends fonts-noto-cjk >/dev/null
+          python -m pip install --quiet numpy==2.2.6 scipy==1.15.3 shapely==2.1.2 mapbox-earcut==2.0.0 Pillow pyproj==3.7.2 fonttools
           npm install --ignore-scripts --no-save --no-fund --no-audit gltf-validator@2.0.0-dev.3.10
           node marine/validate_glb.cjs Buildings/*.glb
       - name: Generate 3D building shells and measured terrain
@@ -431,7 +433,7 @@ jobs:
       - name: Visit Pages over HTTPS in two new browser contexts
         run: node cloud/cold-start.mjs
       - if: always()
-        run: python cloud/proof.py landing deskboot mobileboot
+        run: python cloud/proof.py landing deskboot smallboot
   proofs:
     if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'proofs'
     runs-on: ubuntu-24.04
@@ -579,3 +581,68 @@ jobs:
           path: Central/site
           retention-days: 26
           if-no-files-found: error
+
+  district:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'district'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    strategy:
+      fail-fast: false
+      matrix:
+        spot:
+          - { name: roofs, shots: 'harbourfront centralnorth centralroof servicebays' }
+          - { name: street, shots: 'mancheung crossing eastbank return bay7' }
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49553136468
+          name: gallery-web
+          path: Central/site
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.geo }}
+          name: city-geometry
+          path: Central/stage
+      - name: Package the same geometry for WebGL
+        run: |
+          mkdir -p site/central site/geo site/play
+          cp city/web/redirect.html site/play/index.html
+          test ! -e site/lite-game.js && test ! -e site/play/lite-game.js
+          find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' -o -name 'coast.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
+          ls -lh site/geo
+          python -m pip install -q Pillow fonttools brotli
+          python cloud/materials.py
+          cp city/web/index.html site/central/
+          cp city/web/city.css site/
+          sed -i 's@id="world" class="world" href="../" hidden@id="world" class="world" href="./central/"@' site/index.html
+          cp gallery/credits.html site/credits.html
+          ls -l site/models/*.json
+          python cloud/resources.py traffic
+          python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
+          node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
+      - name: Camera survey of the assembled district
+        run: |
+          python3 -m http.server 8863 --bind 127.0.0.1 --directory site > /tmp/central-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          ENTRY=http://127.0.0.1:8863/central/ SHOTS="${{ matrix.spot.shots }}" node cloud/district.mjs
+      - if: always()
+        run: python cloud/proof.py $(ls site/previews/district-*.jpg | xargs -n1 basename | sed 's/.jpg$//')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: Central/site/previews/district*
+          name: district-${{ matrix.spot.name }}
+          retention-days: 14

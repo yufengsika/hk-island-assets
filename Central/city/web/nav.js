@@ -42,7 +42,7 @@ export function network(zones){
       vehicle.push([Math.min(a[0],b[0])-d,Math.min(a[1],b[1])-d,Math.max(a[0],b[0])+d,Math.max(a[1],b[1])+d,a,b,w/2,name])
    }
  }
- const pol=zones.footprints;
+ const pol=zones.footprints.concat((zones.avenue.newWalls||[]).map((p,i)=>['Eastern quay '+i,4.08,15,p]));
  for(let [name,low,hi,pts]of pol){
     if(low>5.65||hi<4.49||name==='P7'||zones.avenue.porous?.includes(name))continue;
     const sx=pts.map(v=>v[0]),sy=pts.map(v=>v[1]);
@@ -183,6 +183,7 @@ export function domain(state){
    if(state.ticket.gate&&a>=18.572&&a<27&&b>0&&b<28)return boatSurface(p,a,b);
    if(a>=-14.53&&a<19.02&&b>=-39.65&&b<=38.75)return onMarine(p,a,b,c);
    if(b>=-39.65&&Math.abs(a)<38.201&&b<51)return false;
+   if(state.streetlife?.collides(p,.218))return false;
    if(intersectsCar(p,items.cab,2.61,1.086)||intersectsCar(p,items.bus,6.27,1.497)||intersectsCar(p,items.van,2.63,1.206)||intersectsCar(p,items.trafficTaxi,2.54,1.077)||intersectsCar(p,items.standTaxi,2.54,1.085))return false;
    if(a>-31&&a<30&&b>=-58.86&&b< -39.65){
       if(nearPosts.x.some(v=>Math.abs(a-v)<.302)&&[-54,-49,-44].some(v=>Math.abs(b-v)<.285))return false;

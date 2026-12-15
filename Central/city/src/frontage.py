@@ -461,7 +461,7 @@ def _ifc(world,group):
     pitch=(stop-start)/n;at=lambda i:start+i*pitch
     solid=[(x-w*.5-.142,x+w*.5+.142) for x,w in PIERS]+[(SKIP_A,SKIP_B),(75.38,98.246)]
     screens=[(LOW+.144,-98.18),(-87.809,at(12)),(at(21),-16.679),
-             (-11.641,at(24)),(at(30),42.372),(98.368,107.691)]
+             (-11.641,at(24)-.052),(at(30)+.052,42.372),(98.368,107.691)]
     for j,(a,b) in enumerate(screens,1):
         m=_batch(world,group,'IFC | return ventilation and fritted end walls',j)
         _airside(m,a,b)

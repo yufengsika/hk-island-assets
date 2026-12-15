@@ -360,7 +360,7 @@ export function play(ctx){
        event.step(elapsed/event.duration,elapsed);
        if(elapsed>=event.duration-1e-6&&event===now){now=null;s.busy=false;event.done()}
     }
-    E.parts(dt);hero.tick(dt);S.update(dt);detect();
+    E.parts(dt);hero.tick(dt);s.streetlife?.update(dt);S.update(dt);detect();
     if(draw){camera(dt);U.update(dt);ctx.render()}
  }
  let drag=null;

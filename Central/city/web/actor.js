@@ -42,11 +42,6 @@ export function actor(s){
       a.obj.position.copy(a.pos).addScaledVector(heading(a.rot),offset);
       a.obj.rotation.y=angular(a.obj.rotation.y,a.rot+(sign<0?Math.PI:0),1-Math.exp(-dt*8.9));
    }
-   let info=s.items.trafficTaxi;
-   if(!s.test){
-     const x=((s.clock*7.29+137.92)%221.85)-105.82,q=ave(x,5.769,3.982);
-     if(distance(q,root.position)>3.31&&distance(q,s.items.cab.position)>5.18)info.position.copy(q)
-   }
  }
  function seatPosition(info){
    if(!info.travel)return;
