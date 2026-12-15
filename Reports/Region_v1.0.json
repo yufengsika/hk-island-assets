@@ -1,0 +1,15 @@
+[
+  {
+    "file": "GLB/Region/SC_HongKong_Metric_v1.0.glb",
+    "bytes": 39121604,
+    "sha256": "446ac6999c568e536ddf680a61f259faaec2edb9dcd3aa01b8b7826f552ed8a1",
+    "meshes": 6,
+    "materials": 4,
+    "images": 1,
+    "triangles": 2096304,
+    "skins": 0,
+    "animations": [],
+    "errors": 0,
+    "warnings": 0
+  }
+]
