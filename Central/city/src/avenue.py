@@ -209,6 +209,7 @@ def shop(world,points,north):
     for i in range(count):
         a=begin+i*gap;b=a+gap;x=.5*(a+b)
         if north and a<hall[1] and b>hall[0]:continue
+        if i in ((22,23) if north else (2,)):continue
         tile(m,a,b,min(v,v+6*d),max(v,v+6*d),K+.004,'WarmTile')
         m.box((x,v+d*3.085,8.436),(gap-.023,6.19,.194),'Sand')
         m.box((x,v+.58*d,7.975),(gap-.054,1.09,.17),'AmberTrim')
@@ -261,10 +262,21 @@ def shop(world,points,north):
         yn=y+d*(1.2615 if north else 0.)
         w=abs(v+12*d-y)
         spans=[(begin,50.682),(72.71,end)] if north and deck<2 else [(begin,end)]
-        for head,tail in spans:m.box(((head+tail)/2,y+d*w/2,z+.106),(tail-head,w,.297),'Roof')
+        for head,tail in spans:
+            # Occupied bridge junctions need uninterrupted vertical clearance at both ends.
+            voids=([(-104.38,-97.46),(-14.13,-1.01),(76.,97.85)] if north else
+                   [(-108.28,-100.51),(76.,97.85)])
+            for left,right in (voids if deck<2 else []):
+                if head<left<tail:m.box(((head+left)/2,y+d*w/2,z+.106),(left-head,w,.297),'Roof')
+                if left<tail:head=max(head,min(tail,right))
+            if tail-head>.001:m.box(((head+tail)/2,y+d*w/2,z+.106),(tail-head,w,.297),'Roof')
         for i in range(count):
             a=begin+i*gap;x=a+.5*gap
             if north and deck<2 and 47.8<x<75.66:continue
+            if deck<2 and min(a+gap,97.8)>max(a,76.05):continue
+            if deck==0 and not north and i==2:continue
+            if deck==0 and north and -105.2<x< -97.05:continue
+            if north and deck<2 and i in (22,23):continue
             if i%2==0:
                 m.box((a,y+4*d,z+2.16),(.42,.52,4.35),'Stone')
             if i%5!=1:
@@ -273,7 +285,8 @@ def shop(world,points,north):
                 for j in range(3):
                     m.box((a+1.12+j*1.92,y+d*(3.51 if north else 2.18),z+.631),(1.54,.557,.716),'Walnut')
                     m.box((a+1.12+j*1.92,y+d*(3.51 if north else 2.18),z+1.407),(.66,.041,.41),'ShadowWall')
-            m.box((x,y+8*d,z+2.21),(gap,.092,4.355),'Transom' if i%3 else 'BaseStone')
+            if not ((not north and deck==0 and i==1) or (north and deck<=3 and -128<x<105)):
+                m.box((x,y+8*d,z+2.21),(gap,.092,4.355),'Transom' if i%3 else 'BaseStone')
             for j in range(3):
                 p=a+j*gap/3;q=p+gap/3
                 # A pair of separate glass thickness and painted panel edge returns.
@@ -289,8 +302,8 @@ def shop(world,points,north):
         m.box(((begin+end)*.5,y-d*.29,z+.087),(end-begin,.39,.249),'Steel')
         if len(m.v)>100000:m.chunksubmit()
     if north:
-        for x,w in [(-148.,5.2),(-93.,9.86),(-14.15,4.5),(45.48,5.6),(76.65,3.35),(109.44,2.87)]:
-            m.box((x,27.205,20.57),(w,10.70,24.38),'Portland')
+        for x,w in [(-148.,5.2),(-93.,9.86),(-15.181,2.37),(45.48,5.6),(75.012,1.54),(109.44,2.87)]:
+            m.box((x,26.271,20.57),(w,8.833,24.38),'Portland')
             for z in np.arange(8.9,32.44,.75):
                 m.box((x,21.828,z),(w+.036,.11,.047),'Armour')
             for side in [-1,1]:m.box((x+side*w*.49,21.81,20.46),(.164,.27,24.04),'Alloy')

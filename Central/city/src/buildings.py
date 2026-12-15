@@ -101,10 +101,17 @@ def survey_mesh(world,b,meta):
     v,f,si=q;v=toaxis(v)
     from exchange_rooms import cut_exchange
     v,f,si=cut_exchange(k,v,f,si,excise)
+    from one_ifc import cut_one
+    v,f,si=cut_one(k,v,f,si,excise)
     # The two street facades are replaced by fitted shop bays on this side only.
     if k=='FM':
         v,f,si=excise(v,f,si,(-172.,-1.,-5.),(122.,32.1,33.4))
         v,f,si=excise(v,f,si,(50.,15.,-5.),(73.,89.,15.2))
+        # Intersect the as-built podium skin only where fitted floors replace it.
+        for lo,hi in [((-127.,27.,3.988),(30.15,77.58,23.26)),((-127.,76.,9.54),(-120.56,83.58,13.38)),
+                      ((29.8,27.,4.027),(50.83,44.586,19.958)),((72.52,20.5,8.73),(106.,43.24,14.132)),
+                      ((103.6,35.,10.72),(112.26,41.41,14.34))]:
+            v,f,si=excise(v,f,si,lo,hi)
     if k=='3432516207':
         v,f,si=excise(v,f,si,(-122.,-43.,-5.),(113.,-8.,23.6))
         # The surveyed station spans the road, with a separate crossing already modelled bay-by-bay.
@@ -112,6 +119,7 @@ def survey_mesh(world,b,meta):
         v,f,si=excise(v,f,si,(-122.,-34.8,-5.),(113.,24.5,37.8))
     if k=='F2':
         v,f,si=excise(v,f,si,(50.,7.,-4.),(73.2,89.,15.4))
+        v,f,si=excise(v,f,si,(26.,30.,4.),(50.9,43.96,19.57))
         v,f,si=excise(v,f,si,(31.,40.,126.012),(93.,102.,129.462))
     shade_list=['Clad','Roof','Iron','Stone','BaseStone','BlueBand','BlueGlass','SkyGlass','SkyGlass','Transom','OfficeBand','Granite','PierGreen','P7White','WhiteTower','WarmOffice','Alloy','ThinGlass','WarmStone','BlueGlass']
     nrm=tri_normals(v,f)

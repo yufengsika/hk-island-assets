@@ -43,7 +43,7 @@ SOUTH=(-119.75,110.71,-34.17,-1,37)
 LOW,HIGH=-109.966,109.966
 SKIP_A,SKIP_B=49.2,74.2
 WEST,EAST=76.04,97.8
-PIERS=((-93.,9.86),(-14.15,4.5),(45.48,5.6),(76.65,3.35),(109.44,2.87))
+PIERS=((-93.,9.86),(-15.181,2.37),(45.48,5.6),(75.012,1.54),(109.44,2.87))
 ZP=4.115
 
 def _cut(a,b,holes):
@@ -337,6 +337,7 @@ def _shops(world,group,grid):
             a=start+i*gap;b=a+gap
             if d>0 and a<SKIP_B and b>SKIP_A:continue
             if a<LOW or b>HIGH:continue
+            if i in ((22,23) if d>0 else (2,)):continue
             _fittings(lower,i,a,b,v,d)
             _dress(contents,i,(a+b)*.5,v,d)
             _canopy(roof,i,a,b,v,d)
@@ -471,6 +472,7 @@ def _ifc(world,group):
         m=_batch(world,group,'IFC | coping, jambs and glazed roof rail',slot)
         for i in range(i0,min(n,i0+5)):
             a=at(i);b=at(i+1)
+            if i in (22,23) or min(b,-97.65)>max(a,-104.4):continue
             if a<LOW or b>HIGH:continue
             if not any(min(b,hi)-max(a,lo)>.243 for lo,hi in solid+screens):
                 _rake(g,i,a,b)
@@ -614,6 +616,7 @@ def _station(world,group):
         for i in range(i0,min(i0+5,n)):
             a=start+i*gap;b=a+gap
             if a<LOW or b>HIGH or min(b,98.25)-max(a,75.46)>.10:continue
+            if i==2:continue
             _hall(m,i,a,b)
         m.done()
     _zinc(world,group)

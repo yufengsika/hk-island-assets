@@ -130,6 +130,12 @@ class Register:
         if found is None:return False
         v,f,e=found
         key=b['id'][:10]
+        if key=='3421916245':
+            from survey3d import toaxis,togrid
+            from buildings import excise
+            from one_ifc import cut_one
+            v,f,_=cut_one(key,toaxis(v),f,np.zeros(len(f),dtype=np.uint8),excise)
+            v=togrid(v)
         m={**meta,'sheet':e['sheet'],'survey':e['source'],'model_bottom':float(e['min'][2]),'model_top':float(e['max'][2]),'source_class':'3D Map GLTF0'}
         if key in garden_road.IDS:
             tags,mi=np.unique(garden_road.base_tags(v,f),return_inverse=True)

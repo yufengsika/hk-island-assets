@@ -77,14 +77,20 @@ def atrium(w,out):
         a.box((0,(a0+b0)/2,top-.049),(1.804,b0-a0-.02,.09),'Opal')
         for side in [-1,1]:
             x=side*r
-            a.box((x,(a0+b0)/2,top/2),(.313,b0-a0,top+.01),'Emperador')
-            a.box((x-side*.182,(a0+b0)/2,.09),(.073,b0-a0,.185),'Mezz')
+            limits=[(a0,b0,0,top)]
+            if r>8:
+                limits=[(a0,30.665,0,top),(30.665,34.464,0,5.485),(34.464,36.302,0,top)]
+                limits+=([(36.302,40.704,3.71,top),(40.704,b0,0,top)] if side<0 else [(36.302,b0,0,top)])
+            for start,stop,base,cap in limits:
+                a.box((x,(start+stop)/2,(base+cap)/2),(.313,stop-start,cap-base+.006),'Emperador')
+                if base==0:a.box((x-side*.182,(start+stop)/2,.09),(.073,stop-start,.185),'Mezz')
             for dist in [1.433,3.891]:
                 a.box((dist*side,(a0+b0)/2,top-.056),(.132,b0-a0,.114),'BronzeDark')
                 a.box((dist*side,(a0+b0)/2,top-.119),(.042,b0-a0,.016),'RodLamp')
             for i in range(round((b0-a0)/1.36)):
                 n=round((b0-a0)/1.36);gap=(b0-a0)/n
                 y=a0+(i+.5)*gap
+                if r>8 and (30.665-.5*gap<y<34.464+.5*gap or (side<0 and 36.302-.5*gap<y<40.704+.5*gap)):continue
                 a.box((x-side*.181,y,top/2),(.026,gap-.013,top-.121),'SnowQuartz' if i%6 not in [2,3] else 'Walnut')
                 if i%6 in [2,3]:
                     for j in range(9):a.box((x-side*.245,y+gap*((j+.5)/9.-.5),top/2),(.142,.078,top-.322),'Henna' if j%4 else 'WoodSilk')
@@ -138,7 +144,7 @@ def atrium(w,out):
         xx=-4.44+i*.0814
         hh=1.118+.429*sin(xx*2.113)+.541*cos(xx*1.341+.529)+.39*cos(xx*3.13)
         a.box((xx,48.424,5.776+hh/2+.214*sin(xx*1.61)),(.063,.128,hh+.46),'AmberTrim' if i%4 else 'Patina')
-    for y in [29.84,39.797]:
+    for y in [26.33,41.917]:
         for j in range(3):
             x=sin(j*pi*.66)*1.128;v=y+cos(j*pi*.66)*1.122
             z=6.191+.73*j;radius=2.341-.384*j
