@@ -287,3 +287,59 @@ jobs:
             Central/Buildings/*.qa.json
           retention-days: 21
           if-no-files-found: error
+  play:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'play'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 33
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49553136468
+          name: gallery-web
+          path: Central/site
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.geo }}
+          name: city-geometry
+          path: Central/stage
+      - name: Package the same geometry for WebGL
+        run: |
+          mkdir -p site/central site/geo
+          find stage -type f \( -name '*.bin.gz' -o -name 'avenue.json' -o -name 'footprints.json' -o -name 'roads.json' -o -name 'interior.json' -o -name 'flora.json' \) ! -path '*/qa/*' -exec cp '{}' site/geo/ \;
+          ls -lh site/geo
+          python -m pip install -q Pillow fonttools brotli
+          python cloud/materials.py
+          cp city/web/index.html site/central/
+          cp city/web/city.css site/
+          python cloud/resources.py traffic
+          python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html city/web/*.js city/web/index.html
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
+          node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
+      - name: Inspect the world from the locked cameras
+        run: node cloud/check-world.mjs
+      - name: Review geometry, lighting and camera composition
+        if: always()
+        run: python cloud/proof.py street aerial skyline counter ferry desk promenade street-night
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: Central/site/previews/
+          name: camera-review
+          retention-days: 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-web
+          path: Central/site
+          retention-days: 24
+          if-no-files-found: error
