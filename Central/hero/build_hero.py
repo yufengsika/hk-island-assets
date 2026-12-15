@@ -1394,7 +1394,7 @@ def _material_maps(m,k,base,roughness,metalness):
     kind=_TEXTURE_CLASSES.get(k,'skin')
     if k=='Portrait':color,packed,normal=_skin_field(1024)
     else:
-        if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind,384 if WEB_ASSET else 512)
+        if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind,512)
         diff,dust,rough,normal=_TILE_DATA[kind]
         # The authored base swatches are sRGB, normal and roughness textures remain linear.
         srgb=np.array(list(bytes.fromhex(base)),dtype=np.float32)/255.
@@ -1910,6 +1910,42 @@ def _rest_at_first_key(path):
         doc=json.loads(f.read(z));chunk=f.read()
     assert kind==b'JSON' and chunk[4:8]==b'BIN\0'
     widths={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
+    # Blender may emit zero Mikk tangents on a minute zipper or a straight
+    # cuff strip after reduction. Orthonormalise the base frame only, never
+    # the relative morph normal deltas. Recover collapsed axes in the tangent plane.
+    chunk=bytearray(chunk)
+    def vectors(index):
+        acc=doc['accessors'][index]
+        assert acc['componentType']==5126
+        view=doc['bufferViews'][acc['bufferView']]
+        n=widths[acc['type']]
+        return np.ndarray((acc['count'],n),dtype='<f4',buffer=chunk,
+            offset=8+view.get('byteOffset',0)+acc.get('byteOffset',0),strides=(view.get('byteStride',n*4),4))
+    for mesh in doc.get('meshes',[]):
+        for primitive in mesh['primitives']:
+            attrs=primitive['attributes']
+            if 'NORMAL' not in attrs:continue
+            N=vectors(attrs['NORMAL'])
+            bad=np.linalg.norm(N,axis=1)<1.e-5
+            if np.any(bad):
+                X=vectors(attrs['POSITION'])
+                ix=doc['accessors'][primitive['indices']]
+                bv=doc['bufferViews'][ix['bufferView']]
+                idx=np.frombuffer(chunk,dtype={5121:'u1',5123:'<u2',5125:'<u4'}[ix['componentType']],count=ix['count'],
+                     offset=8+bv.get('byteOffset',0)+ix.get('byteOffset',0)).reshape(-1,3)
+                normal=np.zeros_like(N);tri=np.cross(X[idx[:,1]]-X[idx[:,0]],X[idx[:,2]]-X[idx[:,0]])
+                for i in range(3):np.add.at(normal,idx[:,i],tri)
+                N[bad]=normal[bad]
+                N[np.linalg.norm(N,axis=1)<1.e-13]=(0.,1.,0.)
+            N/=np.linalg.norm(N,axis=1,keepdims=True)
+            if 'TANGENT' not in attrs:continue
+            T=vectors(attrs['TANGENT'])
+            xyz=T[:,:3];xyz-=N*(N*xyz).sum(1,keepdims=True)
+            bad=np.linalg.norm(xyz,axis=1)<1.e-6
+            Q=N[bad]
+            if len(Q):xyz[bad]=np.cross(Q,np.eye(3)[np.argmin(abs(Q),axis=1)])
+            xyz/=np.linalg.norm(xyz,axis=1,keepdims=True)
+            T[:,3]=np.where(T[:,3]<0.,-1.,1.)
     seen=set()
     for clip in doc.get('animations',[]):
         for ch in clip['channels']:
