@@ -5,7 +5,7 @@ import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id), v=(...a)=>new T.Vector3(...a),D=Math.PI/180;
 const spec={
-ferry:['雙層小輪','HARBOUR FERRY','維多利亞港',[-1,.39,-.72],'收起艙門','雙層客艙以木條長椅、深綠窗框和白色上蓋分層。沿舷側靠近扶手，檢查乘客門的摺疊方向。','原生工程包含小輪、七號碼頭和海面。GLB 為獨立船體。'],
+ferry:['雙層小輪','HARBOUR FERRY','維多利亞港',[-1.18,.37,-.696],'收起艙門','雙層客艙以木條長椅、深綠窗框和白色上蓋分層。沿舷側靠近扶手，檢查乘客門的摺疊方向。','原生工程包含小輪、七號碼頭和海面。GLB 為獨立船體。'],
 taxi:['市區的士','URBAN TAXI','民祥街',[.95,.43,-1.16],'打開車門','銀色車頂、紅漆車身。四扇門各有一個鉸位，門內側保留扶手、縫線和車窗膠邊。','前後軸距 2.785 米。車頭朝局部 +X，方向盤在車身右側。'],
 bus:['雙層巴士','DOUBLE DECKER','交易廣場',[.85,.32,-1.16],'打開車門','雙層客艙、上落車梯級、分離車門和輪組。轉至上層窗邊觀察座椅與扶杆。','BLEND 另附街道設施、客貨車等原型。'],
 pier:['七號碼頭','CENTRAL PIER 7','中環海旁',[.99,.68,.96],'打開閘機','從售票處到上下兩層登船口。棧橋兩側均有立柱、欄杆、燈具和獨立玻璃閘翼。','建築底圖採用地政總署分體輪廓。內部為藝術重建。'],
@@ -51,17 +51,73 @@ const plane=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparen
 plane.rotation.x=-Math.PI/2;plane.renderOrder=-1;scene.add(plane);
 let idx=0,obj,raw,bbox,center,size,dist,radius,night=false,disposed=0,toggle=false,prog=0,animating=0,mode='ferry',time=0,ready=false,stage=0,mix,actions=[],data,marine,vending,lights=[],triggers=[],chair,token=0,dirty=true,busy=false;
 const mark=()=>{dirty=true;renderer.shadowMap.needsUpdate=true};
+const contactRT=new T.WebGLRenderTarget(512,512,{minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
+const contactCamera=new T.OrthographicCamera(-1,1,1,-1,.001,150),umax={value:1};
+const matte=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});
+matte.onBeforeCompile=shader=>{
+ shader.uniforms.uMax=umax;
+ shader.vertexShader='varying float gap;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngap = -mvPosition.z;');
+ shader.fragmentShader='uniform float uMax; varying float gap;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor=vec4(vec3(1.-smoothstep(0.,uMax,gap)),1.);')
+};
+plane.material.fragmentShader=`varying vec2 st;uniform sampler2D mask;uniform float opacity;
+void main(){vec2 pt=vec2(st.x,1.-st.y);float m=.0;
+for(int i=0;i<12;i++){float t=6.2831853*float(i)/12.;vec2 d=vec2(cos(t),sin(t));m+=.54*texture2D(mask,pt+d*.007,1.25).r+.46*texture2D(mask,pt+d*.026,3.38).r;}
+gl_FragColor=vec4(.043,.065,.063,opacity*m/12.);}`;
+plane.material.uniforms.mask={value:contactRT.texture};plane.material.uniforms.opacity.value=.61;
+function contact(){
+ if(mode==='office')return;
+ const W=Math.max(size.x*1.56,radius*.81),H=Math.max(size.z*1.56,radius*.81);
+ Object.assign(contactCamera,{left:-W/2,right:W/2,bottom:-H/2,top:H/2,near:.0002,far:radius*6});
+ contactCamera.position.set(0,-size.y*.5-.0009,0);contactCamera.up.set(0,0,1);contactCamera.lookAt(0,0,0);contactCamera.updateProjectionMatrix();
+ umax.value=mode==='ferry'?4.7:mode==='pier'?7.1:radius*.36;
+ plane.scale.set(W,H,1);plane.visible=floor.visible=backdrop.visible=false;
+ scene.overrideMaterial=matte;renderer.setRenderTarget(contactRT);renderer.setClearColor(0);renderer.render(scene,contactCamera);
+ renderer.setRenderTarget(null);scene.overrideMaterial=null;plane.visible=floor.visible=backdrop.visible=true;
+}
+function displays(){
+ if(mode==='office'){
+ const target=obj.getObjectByName('Screen_Work');
+ if(!target)throw Error('找不到顯示器');
+ const c=document.createElement('canvas');c.width=1280;c.height=720;
+ const ctx=c.getContext('2d'),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=4;
+ const m=new T.MeshBasicMaterial({map,toneMapped:false,side:T.DoubleSide});
+ target.traverse(n=>{if(n.isMesh)n.material=m});
+ const offset=1+Math.round(time/1000)%5;
+ const text=(s,x,y,p=24,color='#e6e8d9',w=600)=>{ctx.fillStyle=color;ctx.font=w+' '+p+'px system-ui, Harbour';ctx.fillText(s,x,y)};
+ const bg=ctx.createLinearGradient(0,0,1250,730);bg.addColorStop(0,'#122d32');bg.addColorStop(1,'#0f1d24');ctx.fillStyle=bg;ctx.fillRect(0,0,1280,720);
+ text('▰▰   維港調度所',52,65,28,'#ffca67');text('船務系統     /     中環',342,64,23);text('18 : 42     HKT',1000,64,24);
+ ctx.fillStyle='#55716f';ctx.fillRect(48,94,1184,2);
+ text('中環  →  尖沙咀',48,194,52,'#f1ecde',800);text('七號碼頭     07',940,189,36,'#86cbbb');
+ let xs=[56,284,632,886,1070];
+ ['開航','船名','月台','狀態','登船'].forEach((a,i)=>text(a,xs[i],286,23,'#82a49d'));
+ [['18 : 45','海風  07','上層','登船中','03 min'],['18 : 55','晨光  11','下層','候船','13 min'],['19 : 05','映月  04','上層','預定','23 min']].forEach((r,j)=>{
+ let y=360+j*93;ctx.fillStyle=j?'#1a3438':'#28534f';ctx.fillRect(44,y-47,1189,76);
+ r.forEach((a,i)=>text(a,xs[i],y+4,31,j===0?'#f9ce78':'#cfdfd9'))
+ });
+ text('85.2    /    頻道正常',54,663,24,'#6ebfac');text('AFTERWAVE      //      運作示例',830,663,22,'#aebab1');
+ }
+ if(mode==='vendor'){
+ const root=obj.getObjectByName('Vending')||raw.scene;
+ for(const [w,h,x,y,z,str] of [[.208,.064,.424,1.537,.432,'凍飲   READY'],[.142,.040,.424,1.406,.437,'$ 10.0']]){
+ const c=document.createElement('canvas');c.width=384;c.height=116;const ct=c.getContext('2d');const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
+ const q=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));
+ q.position.set(x,y,z);root.add(q);let prev='';
+ triggers.push(t=>{const name=(t>.56&&y>1.45)?'請取貨':str;if(name===prev)return;prev=name;
+ ct.fillStyle='#092322';ct.fillRect(0,0,384,116);ct.fillStyle=y>1.45?'#a3f7d6':'#ffc774';ct.textAlign='center';ct.font=y>1.45?'bold 51px system-ui, Harbour':'bold 83px monospace';ct.fillText(name,192,y>1.45?79:86);tx.needsUpdate=true})
+ }
+ }
+}
 function resize(){
  const W=innerWidth,H=innerHeight;
  cam.aspect=W/H;renderer.setPixelRatio(single?1:Math.min(2,devicePixelRatio));renderer.setSize(W,H,false);
  cam.clearViewOffset();
  if(!shot){const width=W<=900||H<476;
  cam.setViewOffset(W,H,Math.round(width?0:.049*W),Math.round(width?-.025*H:-.015*H),W,H)}
- cam.updateProjectionMatrix();if(ready)align();dirty=true
+ cam.updateProjectionMatrix();if(ready){align();if(single)render()}dirty=true
 }
 function align(){
  if(mode==='office'){
-  const dest=toggle?[3.55,1.218,-8.267]:[.11,1.57,-.55],target=toggle?[3.55,1.19,-9.01]:[1.74,1.19,-8.27];
+  const dest=toggle?[3.55,1.218,-8.267]:[.11,1.57,-.55],target=toggle?[3.55,1.19,-9.01]:[1.74,1.37,-8.27];
   cam.fov=toggle?50:65;cam.near=.016;cam.far=380;
   cam.position.set(...dest);ctl.target.set(...target);ctl.minDistance=.065;ctl.maxDistance=23;
  }else{
@@ -74,7 +130,7 @@ function align(){
     const p=v((i&1?1:-1)*size.x,(i&2?1:-1)*size.y,(i&4?1:-1)*size.z).multiplyScalar(.5);
     dist=Math.max(dist,p.dot(dir)+Math.max(Math.abs(p.dot(right))/(tan*cam.aspect*fW),Math.abs(p.dot(up))/(tan*fH)));
   }
-  if(['bus','ferry','taxi','hero','pier'].includes(mode))dist*=mode==='pier'?.91:mode==='hero'?.925:.936;
+  if(['bus','ferry','taxi','hero','pier'].includes(mode))dist*=mode==='pier'?.87:mode==='ferry'?.912:mode==='hero'?.925:.936;
   cam.near=Math.max(.00034,radius*.002);cam.far=radius*42+20;
   cam.position.copy(dir).multiplyScalar(dist);ctl.target.set(0,0,0);
   ctl.minDistance=.033*radius;ctl.maxDistance=Math.max(8*radius,dist*3.5);
@@ -85,10 +141,10 @@ function lighting(){
  const room=mode==='office';
  document.body.classList.toggle('room',room);document.documentElement.classList.toggle('night',night);
  $('time').textContent=night?'藍調':'日光';
- renderer.toneMappingExposure=night?.86:1.04;
- scene.environmentIntensity=room?(night?.23:1.03):(night?.26:.73);
- hemi.intensity=night?.51:room?1.06:.65;key.color.setHex(night?0xffc683:0xffedcf);rim.color.setHex(night?0x94ceff:0xc4e3fa);
- key.intensity=night?1.18:2.92;rim.intensity=night?1.47:1.03;floor.material.opacity=night?.54:.34;
+ renderer.toneMappingExposure=night?1.08:1.016;
+ scene.environmentIntensity=room?(night?.23:1.03):(night?.42:.70);
+ hemi.intensity=night?.84:room?.65:.6;key.color.setHex(night?0xffc683:0xffedcf);rim.color.setHex(night?0x94ceff:0xc4e3fa);
+ key.intensity=night?1.35:2.64;rim.intensity=night?1.47:1.03;floor.material.opacity=['ferry','pier'].includes(mode)?(night?.12:.075):(night?.32:.205);
  backdrop.material.uniforms.night.value=+night;backdrop.material.uniforms.office.value=+room;floor.visible=plane.visible=!room;
  for(const l of lights)l.intensity=night?14:9;
  mark()
@@ -183,11 +239,13 @@ const label={ferry:'打開艙門',taxi:'關上車門',bus:'關上車門',pier:'�
 function act(){
  if(!ready||busy)return;toggle=!toggle;
  $('verb').textContent=toggle?(label[mode]||'回到正面'):spec[mode][4];$('action').classList.toggle('active',toggle);
- if(mode==='office')align();animating=1;
- if(single){prog=+toggle;triggers.forEach(f=>f(prog));mix?.update(.25);animating=0;mark();render()}
+ if(mode==='office')align();
+ if(mode==='pier'){if(toggle){cam.fov=63;cam.near=.016;cam.position.set(-1.56,1.59,18.55).sub(center);ctl.target.set(0,1.02,13.41).sub(center);ctl.minDistance=.08;ctl.update();cam.updateProjectionMatrix()}else align()}
+ animating=1;
+ if(single){prog=+toggle;triggers.forEach(f=>f(prog));mix?.update(.25);animating=0;contact();mark();render()}
 }
 function reset(){
- if(!ready)return;toggle=false;prog=0;animating=0;triggers.forEach(f=>f(0));mix?.setTime(0);refresh();align();mark()
+ if(!ready)return;toggle=false;prog=0;animating=0;triggers.forEach(f=>f(0));mix?.setTime(0);refresh();align();contact();mark();if(single)render()
 }
 function render(){renderer.render(scene,cam);dirty=false}
 async function select(k){
@@ -201,7 +259,7 @@ async function select(k){
   const res=await gltf.loadAsync(data[k].src,e=>{if(id===stage&&e.total)$('progress').style.setProperty('--p',(95*e.loaded/e.total)+'%')});
   if(id!==stage){free(res.scene);return}
   mix?.stopAllAction();mix=null;triggers=[];actions=[];lights=[];if(obj)free(obj);
-  raw=res;obj=new T.Group();obj.add(res.scene);scene.add(obj);arrange();bind();align();lighting();mix?.update(shot?.27:0);
+  raw=res;obj=new T.Group();obj.add(res.scene);scene.add(obj);arrange();bind();displays();triggers.forEach(f=>f(0));align();lighting();mix?.update(shot?.27:0);contact();
   ready=true;busy=false;
   if(params.has('active'))act();mark();render();$('action').disabled=false;$('progress').hidden=true;
   window.ready=true;window.modelInfo={key:mode,triggers:triggers.length,clips:actions.length,bounds:size.toArray(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
@@ -213,7 +271,7 @@ function update(t){
  let dt=Math.min(.079,(t-time)/1000);time=t;if(!ready||document.hidden||single)return;ctl.update();
  if(animating){
  const inc=dt*(mode==='vendor'?1.05:mode==='hero'?3.8:1.4);
- prog=T.MathUtils.clamp(prog+(toggle?inc:-inc),0,1);let s=prog*prog*(3-2*prog);triggers.forEach(f=>f(s));if(prog===+toggle)animating=0;mark()
+ prog=T.MathUtils.clamp(prog+(toggle?inc:-inc),0,1);let s=prog*prog*(3-2*prog);triggers.forEach(f=>f(s));if(prog===+toggle){animating=0;contact()}mark()
  }
  if(mix&&mix.timeScale!==0){mix.update(dt);mark()}
  if(dirty)render()
@@ -229,7 +287,7 @@ async function init(){
   try{const img=await new RGBELoader().loadAsync('models/day.hdr');scene.environment=pmrem.fromEquirectangular(img).texture;img.dispose()}catch(e){const room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;room.dispose()}
   pmrem.dispose()
  };
- [data,marine]=await Promise.all([json('index'),json('marine_points'),illuminate()]);
+ [data,marine]=await Promise.all([json('index'),json('marine_points'),illuminate(),document.fonts.load('700 34px Harbour','逆潮中環')]);
  keys.forEach((k,i)=>{let b=document.createElement('button');b.innerHTML='<small>'+number(i+1)+'</small>'+spec[k][0]+'<i></i>';b.onclick=()=>select(k);$('catalog').appendChild(b)});
  addEventListener('resize',resize);addEventListener('keydown',gesture);
  $('next').onclick=()=>select(keys[(idx+1)%keys.length]);$('prev').onclick=()=>select(keys[(idx+keys.length-1)%keys.length]);

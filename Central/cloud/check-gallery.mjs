@@ -18,7 +18,7 @@ page.on('pageerror',e=>{err.push(e.message);console.log('script',e.stack?.slice(
 const dir='site/previews/';fs.mkdirSync(dir,{recursive:true});
 async function snap(id,publish=false){
  const b=await page.screenshot({path:dir+id+'.jpg',type:'jpeg',quality:94,timeout:70000});console.log('frame',id,b.byteLength);
- assert.ok(b.length>11000,'empty frame '+id);
+ assert.ok(b.length>(id==='mobile'?25500:11000),'empty frame '+id);
 }
 try{
  await page.goto('http://127.0.0.1:8686/?still&asset=ferry',{waitUntil:'domcontentloaded'});
@@ -30,11 +30,11 @@ try{
   console.log('loaded',id,JSON.stringify(q));report[id]=q;
   assert(q.triangles>1000&&q.key===id);
   await snap(id);await page.keyboard.press('e');
-  if(['taxi','vendor','hero','office','bus','ferry'].includes(id))await snap(id+'-action');
+  if(['taxi','vendor','hero','office','bus','ferry','pier'].includes(id))await snap(id+'-action');
   await page.keyboard.press('r');
  }
  await page.evaluate(async()=>{await window.switchModel('taxi');window.switchShot(false)});
- await page.setViewportSize({width:393,height:852});await page.evaluate(()=>window.renderNow());await snap('mobile');
+ await page.setViewportSize({width:393,height:852});await page.waitForFunction(()=>innerWidth===393&&document.querySelector('canvas').width===393);await page.waitForTimeout(160);await page.evaluate(()=>window.renderNow());await snap('mobile');
  await page.setViewportSize({width:1366,height:768});
  await page.evaluate(async()=>{await window.switchModel('bus')});await page.keyboard.press('l');await snap('blue');
  fs.writeFileSync('site/qa.json',JSON.stringify({report,err},null,2));assert.equal(err.length,0,err.join(' ').slice(0,750))

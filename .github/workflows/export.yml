@@ -171,9 +171,11 @@ jobs:
           path: Central/site/models
       - name: Build standalone gallery
         run: |
-          python -m pip install --quiet Pillow
+          python -m pip install --quiet Pillow fonttools brotli
           python cloud/resources.py lighting
           cp ref/Platz.hdr site/models/day.hdr
+          python cloud/resources.py traffic
+          python cloud/type.py gallery/index.html gallery/view.js gallery/credits.html
           npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
           cp node_modules/three/LICENSE site/three-license.txt
           cp gallery/{index.html,mark.svg,gallery.css,credits.html} site/
@@ -183,7 +185,7 @@ jobs:
         run: node cloud/check-gallery.mjs
       - name: Proof of the active WebGL views
         if: always()
-        run: python cloud/proof.py desktop taxi taxi-action bus pier vendor vendor-action hero office office-action crowd mobile blue
+        run: python cloud/proof.py desktop mobile taxi-action office-action pier-action vendor-action hero-action blue
       - uses: actions/upload-artifact@v4
         if: always()
         with:

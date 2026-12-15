@@ -1,8 +1,9 @@
+@font-face{font-family:Harbour;font-style:normal;font-weight:100 1000;font-display:swap;src:url('harbour.woff2') format('woff2')}
 *{box-sizing:border-box}
 :root{--ink:#122423;--paper:#f4f2e9;--soft:#47544d;--faint:#16282538;--h:#ecad24;--selected:#122423;--tag:#fffdf8;--bx:clamp(21px,3.65vw,102px);--by:clamp(16px,4.5vh,68px);--ground:#dedccf;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 :root.night{--ink:#f6ede0;--paper:#1b292e;--soft:#cbcec7;--faint:#f8ecd454;--h:#ffbc43;--selected:#eac772;--tag:#1d2c2c;--ground:#273a45}
 html,body,main{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden}
-body{background:var(--ground);color:var(--ink);font-family:"Helvetica Neue","PingFang HK","Noto Sans CJK HK","Microsoft JhengHei",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--ground);color:var(--ink);font-family:"Helvetica Neue","PingFang HK","Noto Sans CJK HK","Microsoft JhengHei",Arial,Harbour,sans-serif;-webkit-font-smoothing:antialiased}
 main{position:relative;isolation:isolate;user-select:none}
 #view,canvas,.plate{position:absolute;inset:0;width:100%;height:100%}
 canvas{touch-action:none;cursor:grab;outline:0}canvas:active{cursor:grabbing}
@@ -15,7 +16,7 @@ header{position:absolute;left:var(--bx);right:var(--bx);top:var(--by);height:39p
 svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;fill:none}
 .mast{font-size:clamp(22px,2.05vw,39px);letter-spacing:.02em;font-weight:1000;transform:skew(-10deg);gap:9px;line-height:1}.mast svg{height:1em;width:auto;fill:currentColor;stroke:none}
 .eyebrow{padding-left:22px;border-left:1px solid var(--faint);gap:10px;height:22px;font:600 10px var(--mono);letter-spacing:.15em}
-.eyebrow b{font:700 13px sans-serif;letter-spacing:.2em}.eyebrow em{background:var(--ink);color:var(--paper);padding:3px 5px;font-style:normal;letter-spacing:0}
+.eyebrow b{font:700 13px Harbour,sans-serif;letter-spacing:.2em}.eyebrow em{background:var(--ink);color:var(--paper);padding:3px 5px;font-style:normal;letter-spacing:0}
 .end{margin-left:auto;gap:22px}header button,.downloads button,.downloads a{gap:7px;font-size:13px;letter-spacing:.04em;font-weight:600;height:38px}
 .world{border-bottom:2px solid var(--h);font-weight:800;gap:7px;padding:5px}
 nav{position:absolute;right:var(--bx);top:48.5%;transform:translateY(-50%);display:grid;gap:clamp(0px,.6vh,9px);justify-items:end}
