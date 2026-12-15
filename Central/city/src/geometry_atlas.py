@@ -12,6 +12,7 @@ from landscape import grd
 from zipfile import ZipFile
 from shapely.geometry import Polygon,box
 import central_elevations as ce
+import garden_road
 import hashlib
 from functools import lru_cache
 
@@ -129,11 +130,16 @@ class Register:
         v,f,e=found
         key=b['id'][:10]
         m={**meta,'sheet':e['sheet'],'survey':e['source'],'model_bottom':float(e['min'][2]),'model_top':float(e['max'][2]),'source_class':'3D Map GLTF0'}
-        tags,mi=labels(b,v,f,choose(b,baseline))
+        if key in garden_road.IDS:
+            tags,mi=np.unique(garden_road.base_tags(v,f),return_inverse=True)
+            tags=tags.tolist();mi=mi.reshape(-1)
+        else:tags,mi=labels(b,v,f,choose(b,baseline))
         world.put((b['name'] or 'Building')+' · '+key,'04 測繪 / '+e['sheet'],v,f,tags,mi,m)
         before=details.nf
         status=''
-        if key not in SPECIAL:
+        if key in garden_road.IDS:
+            garden_road.furnish_boc(details,b,v,f,meta);status='Garden Road'
+        elif key not in SPECIAL:
             status=facades(details,b,g,cx,cy,meta,v,f,self.probes)
         if details.nf>before:
             self.stat['reclad']+=1;self.stat['finish_triangles']+=details.nf-before

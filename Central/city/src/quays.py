@@ -377,6 +377,8 @@ def dress(world,geo):
     furnish_exchange(world,marks,geo)
     from wheelpark import dress_park
     dress_park(world,marks,geo)
+    from concourse import placements
+    placements(marks)
     marks['civil']['minTreeCentre']=round(min(spine.distance(Point(x,y)) for x,y,*_ in marks['canopy']),3)
     print('QUAYS',{k:v for k,v in marks['civil'].items() if not isinstance(v,dict)},len(marks['paths']),'pavements',len(marks['obstacles']),'solids',flush=True)
     a.write_text(json.dumps(marks,ensure_ascii=False,separators=(',',':')))

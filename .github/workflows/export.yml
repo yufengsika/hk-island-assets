@@ -604,10 +604,11 @@ jobs:
       fail-fast: false
       matrix:
         spot:
-          - { name: exchange, shots: 'buslane substructure islandbay concourse' }
-          - { name: west, shots: 'garden2 promenade2 garden3 goods5' }
-          - { name: wheel, shots: 'wheelgate wheelbooth anchor eastshore' }
-          - { name: street, shots: 'mancheung crossing forecourt bay7' }
+          - { name: boc, shots: 'bow fold porch door' }
+          - { name: finance, shots: 'foreshore centralwest crossing' }
+          - { name: exchange, shots: 'concourse buslane islandbay' }
+          - { name: opposing, shots: 'opposite eastbank2 roofwalk' }
+          - { name: street, shots: 'mancheung return ifcnorth' }
     defaults:
       run:
         working-directory: Central

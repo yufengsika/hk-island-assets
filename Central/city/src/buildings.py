@@ -278,6 +278,7 @@ def build_all():
         rows.extend(added)
         print('MEASURED additions',len(added),flush=True)
     from geometry_atlas import Register,Foundation
+    from opposite import furnish_opposite
     north=QA/'north_bank_v1.0.json'
     if north.exists():
         nrows=json.loads(north.read_text())
@@ -309,6 +310,7 @@ def build_all():
             in_atlas=True
             stats['GLTF0 survey']+=1
             foundation.support(dest,b,g,cx,cy,atlas.used[gid][5],meta)
+        elif furnish_opposite(dest,b,g,cx,cy,meta):stats['Opposite shore']+=1
         else:
             stock(dest,b,g,cx,cy,details,meta)
             foundation.support(dest,b,g,cx,cy,b['b'],meta)

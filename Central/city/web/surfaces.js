@@ -40,7 +40,7 @@ vec3 cloudSky(vec3 ray){
     float theta=atan(ray.z,ray.x);
     vec2 uvSky=vec2(fract(.5+.159154943*theta+.283),.5007+.318309886*asin(clamp(g,.0,.99999)));
     vec3 real=texture2D(hkSky,uvSky).rgb;
-    real=min(real*vec3(.627,.693,.781),vec3(9.5));
+    real=min(real*vec3(.604,.742,.869),vec3(9.5));
     real=mix(vec3(.919,1.173,1.323),real,smoothstep(-.004,.108,g));
     real+=vec3(1.89,1.271,.674)*pow(facing,111.)+.39*vec3(20.,17.,13.)*smoothstep(.99988,.99991,facing);
     col=mix(col,real,hdrWeight*(1.-.942*uDusk));
@@ -62,7 +62,7 @@ export async function lightStage(scene,renderer,low){
  pm.dispose();
  try{
    const skybox=await new RGBELoader().loadAsync('tex/hkSky.hdr');skybox.wrapS=T.RepeatWrapping;skybox.magFilter=T.LinearFilter;skybox.minFilter=T.LinearFilter;
-   props.hkSky.value=skybox;props.hdrWeight.value=.91
+   props.hkSky.value=skybox;props.hdrWeight.value=.79
  }catch(e){console.warn('Weather fallback')}
  const sky=new T.Mesh(new T.SphereGeometry(6700,32,17),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:props,
@@ -95,7 +95,7 @@ export async function lightStage(scene,renderer,low){
  function grade(s=0){
    state=s;
    const q=[
-    [.726,.795,.681,.581,.372,5.107,.765,.048,0,.000573,0xb4c7d5,0xffe5c3,1.093],
+    [.28,.74,.577,.776,.427,4.863,.78,.025,0,.000453,0xabbfcf,0xffe6c4,1.047],
     [.44,.82,-.555,.22,.478,3.48,.835,.19,0,.000419,0xb3c8d5,0xffedcf,1.026],
     [.435,.59,.24,.94,1,.775,1.04,.454,0,.00198,0xafb7b6,0xffebcd,1.035],
     [.81,.31,.23,.932,.084,.155,.219,1.,1,.00135,0x38475c,0xa0bfee,.80]][s];
@@ -175,7 +175,7 @@ const color=`
     vec2 hills=wp.xz+vec2(wp.y*.729,-wp.y*.447);
     float woods=.341*fb(hills/96.4)+.408*fb(hills/21.97)+.251*fb(hills/3.465);
     float cool=fb(wp.xz/125.);
-    vec3 hillside=mix(vec3(.011,.033,.03),vec3(.121,.178,.068),smoothstep(.19,.78,woods));
+    vec3 hillside=mix(vec3(.011,.033,.03),vec3(.089,.152,.074),smoothstep(.19,.78,woods));
     hillside*=.912+.145*cool;
     diffuseColor.rgb=mix(diffuseColor.rgb,hillside,smoothstep(21.,61.5,wp.y));
  }else if(cls==8.||cls==10.||cls==11.||cls==17.){
@@ -203,7 +203,7 @@ const color=`
  }else if(cls==9.){
    // Light passing through the crown on the back side, cooler beneath the canopy.
    float l=.6+.48*fb(wp.xz*.745+wp.y*.215)+max(0.,wn.y)*.222;
-   diffuseColor.rgb*=vec3(1.035,1.164,.934)*l;
+   diffuseColor.rgb*=vec3(1.117,1.141,.864)*l;
    float thru=pow(max(0.,dot(direction,normalize(wp-cameraPosition))),3.);
    glow=(.092+.562*thru)*abs(dot(wn,direction))*(1.-uNight);
    lumaColor=diffuseColor.rgb*vec3(1.721,1.322,.45);
@@ -251,14 +251,14 @@ const color=`
      float lane=(uv.y>14.&&uv.x>110.)?uv.x:uv.y;
      float shoulders=1.-smoothstep(.035,.816,abs(abs(lane)-13.21));
      float wheel=.5+.5*cos(3.682*lane+.25*sin(uv.x*.249));
-     float pool=fb(vec2(st2.x*.296,st2.y*.732)+171.7)*.63+fb(st2*2.37)*.184+grain.r*.163+.069*rough;
-     float limit=.253+.205*uWet+.044*shoulders;
+     float pool=fb(vec2(st2.x*.296,st2.y*.732)+171.7)*.63+fb(st2*2.37)*.152+grain.r*.186+.071*rough;
+     float limit=.246+.227*uWet+.049*shoulders;
      standing=(1.-smoothstep(limit-.028,limit+.048,pool))*smoothstep(.285,.917,uWet);
-     wet=clamp((.063+.192*wear+.043*wheel+.113*shoulders)*uWet+.836*standing,0.,.952);
+     wet=clamp((.083+.197*wear+.065*wheel+.163*shoulders)*uWet+.836*standing,0.,.952);
      micro=(rough-.682)*.454-.065*wheel+.104*cracks;
      slope=bump*mix(1.91,.382,standing);
      if(cls==7.){
-       diffuseColor.rgb*=clamp(.344+grain*3.491,vec3(.33),vec3(1.655))*(.816+wear*.42-.088*wheel);
+       diffuseColor.rgb*=clamp(.288+grain*3.296,vec3(.24),vec3(1.614))*(.816+wear*.42-.088*wheel);
        diffuseColor.rgb*=mix(vec3(.915,.963,1.),vec3(1.097,1.04,.982),wear);
      }else{
        diffuseColor.rgb*=.592+.474*smoothstep(.25,.875,rough+.24*grain.g);
@@ -266,7 +266,7 @@ const color=`
        slope*=.515;
      }
    }
-   diffuseColor.rgb*=1.-.444*wet;
+   diffuseColor.rgb*=1.-.468*wet;
  }
 `;
 const wetNormals=`
@@ -280,19 +280,19 @@ const wetNormals=`
  }
 `;
 const finalColor=`
- if(cls>0.&&cls<5.5&&vert<.43){
+ if(((cls>0.&&cls<5.5)||cls==15.)&&vert<.43){
    vec3 re=reflect(normalize(wp-cameraPosition),wn);
    vec3 sk=cloudSky(re)*vec3(.434,.526,.62);
    float f=1.-abs(dot(normalize(cameraPosition-wp),wn));
-   float skyweight=pane*(.056+.22*f)*smoothstep(-.14,.412,re.y);
+   float skyweight=(cls==15.?1.:pane)*(.073+.325*f)*smoothstep(-.146,.338,re.y);
    outgoingLight+=sk*skyweight;
  }
  if(cls==13.){
    float F=pow(1.-abs(dot(normalize(cameraPosition-wp),wn)),3.);
-   diffuseColor.a=clamp(vOpacity+F*.385,.1,.894);
+   diffuseColor.a=clamp(.948*vOpacity+F*.432,.1,.88);
    vec3 reflected=reflect(normalize(wp-cameraPosition),wn);
    vec3 skyLight=cloudSky(reflected);
-   outgoingLight+=min(vec3(1.87),skyLight)*(.037+.12*F)*smoothstep(-.19,.26,reflected.y);
+   outgoingLight+=min(vec3(1.87),skyLight)*(.076+.248*F)*smoothstep(-.19,.26,reflected.y);
    outgoingLight+=vec3(.008,.021,.022)*(1.-uNight);
  }
  #ifdef CITY_STREET
@@ -301,7 +301,7 @@ const finalColor=`
    vec2 st3=q.xy/max(.001,q.w)*.5+.5;
    vec2 pn=texture2D(hkNormal,uv*.269).xy-.5;
    float cutoff=smoothstep(.0,.08,st3.x)*(1.-smoothstep(.92,1.,st3.x))*smoothstep(.0,.06,st3.y)*(1.-smoothstep(.94,1.,st3.y));
-   st3+=pn*vec2(.010,.054)*(.93-.73*standing);
+   st3+=pn*vec2(.009,.056)*(.912-.662*standing);
    float f=pow(1.-abs(normalize(cameraPosition-worldP).y),4.);
    vec3 ref=texture2D(reflections,st3,(1.-wet)*1.19).rgb;
    outgoingLight=mix(outgoingLight,ref,reflectPower*cutoff*min(.81,(.065+.75*f)*wet)*(1.-smoothstep(60.,240.,farAway)));
@@ -326,7 +326,7 @@ export function materials(stage,renderer,scene,low=false){
     .replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor=clamp((hkInfo.r+micro)*(1.-wet)+wet*.144,.061,1.);
-      roughnessFactor=mix(roughnessFactor,.192,pane*.647);
+      roughnessFactor=mix(roughnessFactor,.18,pane*.658);
     `).replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
       metalnessFactor=clamp(hkInfo.g*(1.-.6*wet)+pane*.038,0.,.976);
@@ -389,10 +389,13 @@ export function materials(stage,renderer,scene,low=false){
    #include <colorspace_fragment>
  }`});
  const twin=new T.PerspectiveCamera();const look=vec(),u=vec();const clip=new T.Plane(new T.Vector3(0,1,0),-3.95);
- let last=0;let on=false;
+ let last=0;let on=false;let level=NaN;
+ const p0=new T.Vector3(1e6,1e6,1e6),rot0=new T.Quaternion();
  out.reflect=function(cam,height,force=false){
    if(!height||cam.position.y<height+.065){extra.reflectPower.value=0;return}
-   if(!force&&performance.now()-last<(low?191:75)&&on)return;
+   const elapsed=performance.now()-last;
+   if(!force&&on&&level===height&&extra.reflectPower.value>0&&elapsed<92&&p0.distanceToSquared(cam.position)<.231&&Math.abs(rot0.dot(cam.quaternion))>.99974)return;
+   p0.copy(cam.position);rot0.copy(cam.quaternion);level=height;
    on=true;last=performance.now();extra.reflectPower.value=1;
    twin.copy(cam);twin.position.y=height*2-cam.position.y;
    cam.getWorldDirection(look);look.y*=-1;look.add(twin.position);

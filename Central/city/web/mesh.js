@@ -9,9 +9,9 @@ export function frame(X,Y,h,a){
 }
 export const ave=frame(-85,-10,0,A),pier=frame(203.67,215.22,4.10,H),zone=frame(0,0,0,0);
 export const readJSON=async p=>{let r=await fetch(p);if(!r.ok)throw Error(p+' '+r.status);return r.json()};
-export const getTown=k=>readJSON('geo/'+k+'.json');
+export const getTown=k=>readJSON('geo/'+k+'.json?v=1.2.0');
 export async function rawTown(k){
- const r=await fetch('geo/'+k+'.bin.gz');if(!r.ok)throw Error('geo/'+k+' missing');
+ const r=await fetch('geo/'+k+'.bin.gz?v=1.2.0');if(!r.ok)throw Error('geo/'+k+' missing');
  let src=await r.arrayBuffer();if(new Uint8Array(src,0,2)[0]===31&&new Uint8Array(src,0,2)[1]===139){
  const ds=new DecompressionStream('gzip');src=await new Response(new Blob([src]).stream().pipeThrough(ds)).arrayBuffer()}
  const n=new DataView(src).getUint32(0,true);

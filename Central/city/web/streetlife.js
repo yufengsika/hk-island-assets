@@ -2,7 +2,7 @@
 // Vehicles look along local +X. Crowd rigs look along -Z in Three.js.
 import * as T from 'three';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
-import {ave,pier,A,H} from './mesh.js';
+import {ave,pier,zone,A,H} from './mesh.js';
 import {clamp,angular} from './nav.js';
 
 const PI=Math.PI, {sin,cos,hypot,sqrt,abs,min,max}=Math;
@@ -391,6 +391,21 @@ function commuters(ctx,parent){
   }
   for(const o of parent.children)if(o.name.startsWith('Service_'))driver(o,o.name.split('_')[1]);
   driver(I.standTaxi,'car');driver(I.bus,'bus');
+  const hall=ctx.zones.avenue.exchange,layover=[];
+  if(hall?.buses){
+    for(const [x,y,z,r,lane] of hall.buses){
+      const bus=ctx.streetObject('TR_Bus12M',zone(x,y,z),r);
+      bus.userData.radius=113;bus.name='Exchange_'+lane;
+      const footprint=I.bus.getObjectByName('Contact');
+      if(footprint)bus.add(footprint.clone());
+      layover.push(bus);driver(bus,'bus')
+    }
+    for(const [x,y,z,r,tone,scale] of hall.waiting){
+       const a=body('FerryWait',tone,parent,zone(x,y,z),r,scale);
+       if(a)people.push({...a,station:true})
+    }
+    console.log('Exchange: buses / passengers',layover.length,hall.waiting.length)
+  }
 
   const point=new T.Vector3();
   function step(a,dt){
@@ -425,6 +440,7 @@ function commuters(ctx,parent){
       }
     },
     collides(p,r){
+      for(const bus of layover)if(inside(p,bus,shape.bus.length,shape.bus.width,r))return true;
       for(const a of people)if(p.distanceToSquared(a.o.position)<(.285+r)**2)return true;
       return false
     }

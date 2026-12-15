@@ -329,6 +329,13 @@ def cast_and_station():
     props=json.loads((DATA/'avenue.json').read_text())
     for i,(key,x,y,z,r) in enumerate(props['objects']):
         prototype(key,key+' • '+str(i+1).zfill(2),mxy(x,y,z),angle+r)
+    terminal=json.loads((DATA/'avenue.json').read_text()).get('exchange',{})
+    for x,y,h,rz,i in terminal.get('buses',[]):
+        coach=prototype('TR_Bus12M','Exchange  ·  '+str(i),(x,y,h),rz,col='22A 總站 / Bus berths')
+        prototype('Crowd_Driver','Crew %d'%i,(5.005,-.685,.253),-pi/2,proto,coach)
+    for j,(x,y,h,rz,t,scale) in enumerate(terminal.get('waiting',[])):
+        a=prototype('Crowd_FerryWait','Stop %02d'%j,(x,y,h),rz,proto)
+        a.scale=(scale,)*3
     prototype('TR_Bus12M','722 · Central',mxy(47.51,-6.683,3.976),angle+pi)
     prototype('TR_Van','Panel van 1',mxy(11.11,-23.45,3.974),angle+pi)
     for number,(k,x,y,z,r) in enumerate([

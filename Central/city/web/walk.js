@@ -347,7 +347,7 @@ export function play(ctx){
     if(!lastPos||force||cam.position.distanceToSquared(eye)>81||fp||s.focus)cam.position.copy(eye);
     else cam.position.lerp(eye,1-Math.exp(-dt*18.9));
     lastPos=eye;
-    cam.fov=fov;cam.near=.051;cam.updateProjectionMatrix();cam.lookAt(at);cam.updateMatrixWorld(true);
+    cam.fov=fov;cam.near=fp||s.focus||R.cockpit?.058:R.active?.319:.146;cam.updateProjectionMatrix();cam.lookAt(at);cam.updateMatrixWorld(true);
     stage.shadow(R.active?I.cab.position:origin,false,force)
  }
  s.camera=camera;

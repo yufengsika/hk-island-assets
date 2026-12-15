@@ -108,6 +108,14 @@ const cameraList={
  'wheelbooth':[zone(238.9,42.65,5.78),zone(248.64,37.09,5.91),32.2688],
  'anchor':[zone(326.74,55.94,11.93),zone(300.63,43.09,7.97),32.2688],
  'eastshore':[zone(368.3,25.67,25.18),zone(261.46,21.36,28.65),39.7607],
+ 'bow':[zone(449,-25,58),zone(240.75,-650.125,199),35.1154],
+ 'fold':[zone(260,-812,304),zone(238,-660,324),37.2991],
+ 'door':[zone(228.06,-683.95,15.62),zone(233.67,-675.14,16),51.4814],
+ 'porch':[zone(246.16,-616.32,9),zone(246.74,-628.96,10),45.7473],
+ 'opposite':[zone(205,373,17),zone(233,1996,178),22.9982],
+ 'eastbank2':[zone(232,456,18),zone(1180,1110,84),29.0359],
+ 'foreshore':[zone(129,631,62),zone(-20,-36,105),42.5542],
+ 'centralwest':[zone(-521,410,141),zone(-64,-258,65),37.2991],
  'shoreline':[zone(265,889,169),zone(-32,-149,161),36.18],
  'ifcnorth':[zone(-70.371,151.23,28),zone(-88.502,93.115,17.4),41.11],
  'financeroad':[zone(-106.125,140.816,7.27),zone(-96.266,98.243,18.5),38.49],
@@ -154,12 +162,12 @@ const cameraList={
  'desk':[ave(61.72,86.55,127.56),ave(63.33,94.25,127.14),60]
 };
 function figureCam(key,light=0){
- const rec=cameraList[key];cam.near=['skyline','aerial','towers','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden','pair'].includes(key)?.58:.066;
+ const rec=cameraList[key];cam.near=['skyline','aerial','towers','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden','pair','bow','fold','opposite','eastbank2','foreshore','centralwest'].includes(key)?1.52:.128;
  const [from,to,fov]=rec;cam.position.copy(from);cam.lookAt(to);cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  ctl.target.copy(to);shot=key;
  grade(light);items.streetlife?.update(0);
  items.hero.visible=key!=='street'?key!=='aerial'&&key!=='promenade':true;
- stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden','pair'].includes(key),true);
+ stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden','pair','bow','fold','opposite','eastbank2','foreshore','centralwest'].includes(key),true);
  render(true);window.sampleReport={view:key,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,loaded:report};
  return window.sampleReport
 }
@@ -179,7 +187,19 @@ function limitView(){
  items.geo_skyline.visible=true;
  for(const [i,o] of (items.pool||[]).entries()){
    if(cabin){o.intensity=0;continue}
-   if(marineRange<74){
+   const stop=zones.avenue?.exchange;
+   if(stop&&a[1]>-157&&a[1]<-72&&a[2]<12.91&&Math.abs(a[0])<51){
+      const bays=stop.axes;
+      let order=bays.map(([,w,axis])=>{
+        const [u,v]=axis[0],[r,s]=axis[1],l=r-u,d=s-v;
+        const f=T.MathUtils.clamp(((camera.x-u)*l+(-camera.z-v)*d)/(l*l+d*d),.08,.94);
+        const x=u+l*f,y=v+d*f;
+        return [Math.hypot(camera.x-x,camera.z+y),x,y,l,d]
+      }).sort((a,b)=>a[0]-b[0]);
+      const [,x,y,l,d]=order[i%3];
+      o.position.copy(zone(x+(i===3?l*.24:0),y+(i===3?d*.24:0),7.983));
+      o.distance=10.41;o.intensity=i===0?39.22:27.14;
+   }else if(marineRange<74){
       const x=[-3.95,3.91,2.1,6.1][i];
       o.position.copy(pier(x,[-18.51,-18.66,-27.66,-26.971][i],(b[2]>3.67?3.55:.088)+2.809));o.intensity=[28.01,25.2,20.3,18.4][i];o.distance=8.241;
    }else if(a[1]>=11.25&&a[0]>49&&a[0]<76.35){
