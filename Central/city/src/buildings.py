@@ -263,9 +263,20 @@ def fins(world,b):
             start=stop
     m.done()
 def build_all():
+    from quayside_piers import detail_piers
+    from central_elevations import detail_city
+    detailtot=collections.Counter()
+    detailed=[]
     world=Pack('central');far=Pack('skyline');details=Pack('facades')
     hist=[];plan=[];stats=collections.Counter()
-    for b in read('build'):
+    rows=read('build')
+    extra=QA/'additional_measured_v1.0.json'
+    if extra.exists():
+        added=json.loads(extra.read_text())
+        assert not set(b['id'] for b in rows).intersection(b['id'] for b in added)
+        rows.extend(added)
+        print('MEASURED additions',len(added),flush=True)
+    for b in rows:
         if b['key']=='P7':
             stats['Marine model supplied separately']+=1;continue
         gid=b['id'][:10]
@@ -286,6 +297,13 @@ def build_all():
         else:
             stock(world if b['core'] else far,b,g,cx,cy,details,meta)
             stats['Core infill' if b['core'] else 'Context infill']+=1
+        start=details.nf
+        detail_piers(details,b,meta)
+        detail_city(details,b,g,cx,cy,meta)
+        delta=details.nf-start
+        if delta:
+            detailtot['parts']+=1;detailtot['faces']+=delta
+            detailed.append([b['id'],b['key'],b['name'],int(delta)])
         if b['core'] and b['h']>5.15 and b['b']<9:
             for poly in parts(g):
                 p=poly.simplify(.21)
@@ -293,6 +311,8 @@ def build_all():
                     plan.append([b['key'] or gid,round(b['b'],2),round(b['h'],2),np.round(S.get_coordinates(p.exterior)[:-1,:2],2).tolist()])
         if b['key'] or gid in lookup():hist.append([b['key'] or gid,b['b'],b['h'],b['name']])
     print('Breakdown',stats,flush=True)
+    print('FACADE',dict(detailtot),flush=True)
+    (QA/'architectural_detail_v1.0.json').write_text(json.dumps(detailed,ensure_ascii=False))
     for group in (world,far,details):group.write()
     (OUT/'footprints.json').write_text(json.dumps(plan,ensure_ascii=False,separators=(',',':')))
     (QA/'coverage.json').write_text(json.dumps({'count':stats,'landmarks':hist},ensure_ascii=False,indent=2))
