@@ -29,7 +29,14 @@ try{
   const q=await page.evaluate(async id=>{if(id!=='ferry')await window.switchModel(id);if(window.problem)throw Error(window.problem);window.switchShot(true);return window.modelInfo},id);
   console.log('loaded',id,JSON.stringify(q));report[id]=q;
   assert(q.triangles>1000&&q.key===id);
-  await snap(id);await page.keyboard.press('e');
+  await snap(id);
+  if(id==='taxi'){
+    for (const shot of ['front','grille','crest']){
+     await page.evaluate(name=>window.badgeView(name),shot);await snap(shot)
+    }
+    await page.keyboard.press('r')
+  }
+  await page.keyboard.press('e');
   if(['taxi','vendor','hero','office','bus','ferry','pier'].includes(id))await snap(id+'-action');
   await page.keyboard.press('r');
  }

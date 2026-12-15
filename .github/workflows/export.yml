@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, publish, city, play, assembly]
+        options: [model, library, release, gallery, crown, city, play, assembly]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -169,8 +169,15 @@ jobs:
           run-id: 49549040075
           name: web-models
           path: Central/site/models
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49552688895
+          name: central-cab
+          path: Central
       - name: Build standalone gallery
         run: |
+          python cloud/crown.py
           python -m pip install --quiet Pillow fonttools brotli
           python cloud/resources.py lighting
           cp ref/Platz.hdr site/models/day.hdr
@@ -185,7 +192,21 @@ jobs:
         run: node cloud/check-gallery.mjs
       - name: Proof of the active WebGL views
         if: always()
-        run: python cloud/proof.py desktop mobile taxi-action office-action pier-action vendor-action hero-action blue
+        run: python cloud/proof.py crest grille front taxi taxi-action desktop mobile
+      - name: Collect the inspected car
+        run: |
+          cp site/previews/crest.jpg crown/Taxi-Crown_v1.3.jpg
+          cp site/previews/front.jpg crown/Taxi-front_v1.3.jpg
+          cp site/previews/grille.jpg crown/Taxi-grille_v1.3.jpg
+          cp site/previews/taxi.jpg crown/Taxi_v1.3.jpg
+          cd crown
+          sha256sum * >SHA256_v1.3.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxi-v13
+          path: Central/crown
+          retention-days: 30
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -198,35 +219,29 @@ jobs:
           path: Central/site
           retention-days: 35
           if-no-files-found: error
-  publish:
-    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'publish'
+  crown:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'crown'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
-      pages: write
-      id-token: write
+      contents: write
       actions: read
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Confirm the source was built and checked on this branch
-        env:
-          SRC: ${{ inputs.source }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [[ "$SRC" =~ ^[0-9]+$ ]]
-          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SRC" --jq 'select(.head_branch=="central-3d" and .conclusion=="success" and .event=="workflow_dispatch")|.head_sha')
-          test -n "$SHA"
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.source }}
-          name: gallery-web
-          path: public
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - uses: actions/deploy-pages@v4
-        id: deploy
+          name: taxi-v13
+          path: ready
+      - name: Publish reviewed taxi as a fresh revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SRC: ${{ inputs.source }}
+        run: |
+          [[ "$SRC" =~ ^[0-9]+$ ]]
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SRC" --jq 'select(.head_branch=="central-3d" and .conclusion=="success" and .event=="workflow_dispatch")|.head_sha')
+          test -n "$SHA"
+          cd ready
+          sha256sum -c SHA256_v1.3.txt
+          gh release create taxi-v1.3 -R "$GITHUB_REPOSITORY" --target "$SHA" --title '逆潮  /  市區的士 v1.3' \
+            --notes 'Silver crown crest, sculpted grille and boot brightwork, plate typography. Includes the native Blender scene, GLB, interaction anchors and WebGL frame captures. This is an independently made game asset with an illustrative trim choice, not an official product. Marks belong to their respective owners.' *

@@ -6,7 +6,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id), v=(...a)=>new T.Vector3(...a),D=Math.PI/180;
 const spec={
 ferry:['雙層小輪','HARBOUR FERRY','維多利亞港',[-1.18,.37,-.696],'收起艙門','雙層客艙以木條長椅、深綠窗框和白色上蓋分層。沿舷側靠近扶手，檢查乘客門的摺疊方向。','原生工程包含小輪、七號碼頭和海面。GLB 為獨立船體。'],
-taxi:['市區的士','URBAN TAXI','民祥街',[.95,.43,-1.16],'打開車門','銀色車頂、紅漆車身。四扇門各有一個鉸位，門內側保留扶手、縫線和車窗膠邊。','前後軸距 2.785 米。車頭朝局部 +X，方向盤在車身右側。'],
+taxi:['市區的士','URBAN TAXI','民祥街',[.95,.43,-1.16],'打開車門','銀色車頂、紅漆車身，銀色皇冠鑲在水平格柵上。四扇門各有一個鉸位，門內側保留扶手、縫線和車窗膠邊。','前後軸距 2.785 米。車頭朝局部 +X，方向盤在車身右側。'],
 bus:['雙層巴士','DOUBLE DECKER','交易廣場',[.85,.32,-1.16],'打開車門','雙層客艙、上落車梯級、分離車門和輪組。轉至上層窗邊觀察座椅與扶杆。','BLEND 另附街道設施、客貨車等原型。'],
 pier:['七號碼頭','CENTRAL PIER 7','中環海旁',[.99,.68,.96],'打開閘機','從售票處到上下兩層登船口。棧橋兩側均有立柱、欄杆、燈具和獨立玻璃閘翼。','建築底圖採用地政總署分體輪廓。內部為藝術重建。'],
 vendor:['自動售賣機','COLD DRINKS','候船大堂',[.56,.185,1.6],'買一罐茶','壓下選擇鍵，沿貨道落罐。取貨蓋以獨立轉軸揭開，可見貨槽內的飲料。','三種包裝各有獨立 GLB。機內售價為虛構遊戲數值。'],
@@ -236,6 +236,13 @@ function free(group){
  all.forEach(x=>x.dispose?.());group.removeFromParent()
 }
 const label={ferry:'打開艙門',taxi:'關上車門',bus:'關上車門',pier:'關上閘機',vendor:'取走飲品',hero:'停下',crowd:'播放動作',office:'退回入口',traffic:'切換燈號'};
+function front(kind='crest'){
+ if(mode!=='taxi'||!ready)return;
+ const pos=kind==='crest'?[2.684,.623,-.091]:kind==='grille'?[3.984,.726,-.15]:[6.52,1.11,-.08];
+ const target=kind==='crest'?[2.326,.595,0]:kind==='grille'?[2.32,.585,0]:[2,.82,0];
+ cam.position.set(...pos).sub(center);ctl.target.set(...target).sub(center);cam.fov=kind==='crest'?33:kind==='grille'?32:29;
+ cam.near=.002;ctl.minDistance=.046;cam.updateProjectionMatrix();ctl.update();mark();render()
+}
 function act(){
  if(!ready||busy)return;toggle=!toggle;
  $('verb').textContent=toggle?(label[mode]||'回到正面'):spec[mode][4];$('action').classList.toggle('active',toggle);
@@ -260,7 +267,7 @@ async function select(k){
   if(id!==stage){free(res.scene);return}
   mix?.stopAllAction();mix=null;triggers=[];actions=[];lights=[];if(obj)free(obj);
   raw=res;obj=new T.Group();obj.add(res.scene);scene.add(obj);arrange();bind();displays();triggers.forEach(f=>f(0));align();lighting();mix?.update(shot?.27:0);contact();
-  ready=true;busy=false;
+  ready=true;busy=false;$('badge').hidden=k!=='taxi';if(k==='taxi'&&['crest','front','grille'].includes(params.get('angle')))front(params.get('angle'));
   if(params.has('active'))act();mark();render();$('action').disabled=false;$('progress').hidden=true;
   window.ready=true;window.modelInfo={key:mode,triggers:triggers.length,clips:actions.length,bounds:size.toArray(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
  }catch(e){console.error(e);window.problem=e.message;$('status').textContent='載入失敗 · 點選另一項或重試';busy=false}
@@ -279,7 +286,7 @@ function update(t){
 function gesture(e){if(['ArrowLeft','ArrowRight','KeyE','KeyF','KeyR','KeyL','Escape'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
  if(e.code==='ArrowLeft')$('prev').click();if(e.code==='ArrowRight')$('next').click();
- if(e.code==='KeyE')act();if(e.code==='KeyR')reset();if(e.code==='KeyL')$('light').click();if(e.code==='KeyF')$('expand').click();if(e.code==='Escape')$('details').hidden=true
+ if(e.code==='KeyG')front();if(e.code==='KeyE')act();if(e.code==='KeyR')reset();if(e.code==='KeyL')$('light').click();if(e.code==='KeyF')$('expand').click();if(e.code==='Escape')$('details').hidden=true
 }
 async function init(){
  resize();const json=async x=>{const f=await fetch('models/'+x+'.json');if(!f.ok)throw Error('缺少 '+x);return f.json()};
@@ -293,7 +300,7 @@ async function init(){
  $('next').onclick=()=>select(keys[(idx+1)%keys.length]);$('prev').onclick=()=>select(keys[(idx+keys.length-1)%keys.length]);
  $('reset').onclick=reset;$('action').onclick=act;$('light').onclick=()=>{night=!night;lighting();if(single)render()};$('info').onclick=()=>$('details').hidden=!$('details').hidden;$('close').onclick=()=>$('details').hidden=true;
  $('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>msg('請以瀏覽器開啟全屏'));else msg('請以瀏覽器開啟全屏')};
- window.switchModel=select;window.triggerAsset=act;window.renderNow=render;
+ window.badgeView=front;$('badge').onclick=()=>front();window.switchModel=select;window.triggerAsset=act;window.renderNow=render;
  window.switchShot=(s)=>{document.body.classList.toggle('clean',s);render()};
  night=params.has('night');if(!single)requestAnimationFrame(update);await select(params.get('asset'))
 }
