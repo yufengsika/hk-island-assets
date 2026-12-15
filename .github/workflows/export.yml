@@ -327,6 +327,25 @@ jobs:
           run-id: ${{ inputs.geo }}
           name: city-geometry
           path: Central/stage
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49603955620
+          name: central-office
+          path: Central/occupied
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49607635508
+          name: central-marine
+          path: Central/occupied
+      - name: Use the open-door variants from the same Blender assembly
+        run: |
+          mkdir -p site/models
+          cp occupied/office/Office_web.glb site/models/Office_28_v1.3.glb
+          cp occupied/office/office_points.json site/models/office_points.json
+          cp occupied/marine/Marine_web.glb site/models/Pier7_v1.3.glb
+          cp occupied/marine/marine_points.json site/models/marine_points.json
       - name: Package the same geometry for WebGL
         run: |
           mkdir -p site/central site/geo site/play
@@ -408,6 +427,12 @@ jobs:
           github-token: ${{ github.token }}
           run-id: 49552688895
           name: central-cab
+          path: Central
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49607635508
+          name: central-marine
           path: Central
       - uses: actions/download-artifact@v4
         with:
@@ -631,6 +656,25 @@ jobs:
           run-id: ${{ inputs.geo }}
           name: city-geometry
           path: Central/stage
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49603955620
+          name: central-office
+          path: Central/occupied
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49607635508
+          name: central-marine
+          path: Central/occupied
+      - name: Use the open-door variants from the same Blender assembly
+        run: |
+          mkdir -p site/models
+          cp occupied/office/Office_web.glb site/models/Office_28_v1.3.glb
+          cp occupied/office/office_points.json site/models/office_points.json
+          cp occupied/marine/Marine_web.glb site/models/Pier7_v1.3.glb
+          cp occupied/marine/marine_points.json site/models/marine_points.json
       - name: Package the same geometry for WebGL
         run: |
           mkdir -p site/central site/geo site/play
@@ -804,18 +848,39 @@ jobs:
           run-id: ${{ inputs.geo }}
           name: city-geometry
           path: Central/stage
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49603955620
+          name: central-office
+          path: Central/occupied
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49607635508
+          name: central-marine
+          path: Central/occupied
+      - name: Use the open-door variants from the same Blender assembly
+        run: |
+          mkdir -p site/models
+          cp occupied/office/Office_web.glb site/models/Office_28_v1.3.glb
+          cp occupied/office/office_points.json site/models/office_points.json
+          cp occupied/marine/Marine_web.glb site/models/Pier7_v1.3.glb
+          cp occupied/marine/marine_points.json site/models/marine_points.json
       - name: Verify the actual collision surfaces and slope transitions
         run: |
           mkdir -p site/central site/geo
           cp stage/city/build/*.json site/geo/
           npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12
           node_modules/.bin/esbuild cloud/walkways.js --bundle --platform=node --outfile=walkways.cjs
+          node_modules/.bin/esbuild cloud/check-interiors.js --bundle --platform=node --outfile=indoor-check.cjs
+          node indoor-check.cjs
           node walkways.cjs
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: walking
-          path: Central/site/central/boarding-qa.json
+          path: Central/site/central/*-*.json
           retention-days: 15
 
   preserve:
@@ -906,6 +971,25 @@ jobs:
           run-id: ${{ inputs.geo }}
           name: city-geometry
           path: Central/stage
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49603955620
+          name: central-office
+          path: Central/occupied
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49607635508
+          name: central-marine
+          path: Central/occupied
+      - name: Use the open-door variants from the same Blender assembly
+        run: |
+          mkdir -p site/models
+          cp occupied/office/Office_web.glb site/models/Office_28_v1.3.glb
+          cp occupied/office/office_points.json site/models/office_points.json
+          cp occupied/marine/Marine_web.glb site/models/Pier7_v1.3.glb
+          cp occupied/marine/marine_points.json site/models/marine_points.json
       - name: Package the same geometry for WebGL
         run: |
           mkdir -p site/central site/geo site/play

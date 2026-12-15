@@ -1,3 +1,4 @@
+import {walkSurfaces} from './walkmesh.js';
 import {grade,graded} from './ground.js';
 import * as T from 'three';
 import {ave,pier,zone,vec,frame,RAD,A,H} from './mesh.js';
@@ -90,6 +91,7 @@ export function domain(state){
  const stair=marine.stairs,deckZ=i=>i===2?upper:lower;
  const nearPosts=marine.pier_posts;
  const atrium=zones.interior;
+ const floors=state.surfaces=walkSurfaces(state);
  const officeBoxes=zones.office.collision_boxes;
  const trees=zones.avenue.bounds;
  const blocks=marine.blocking_rectangles_xy;
@@ -143,7 +145,7 @@ export function domain(state){
      return allow(p,4.10+rise)
    }
    if(h===2&&y< -28.31&&Math.abs(x)<2.572)return false;
-   if(h===2&&y< -39.2)return false;
+   if(h===2&&y< -38.99&&Math.abs(Math.abs(x)-5.20)>.931)return false;
    return allow(p,4.10+deckZ(h))
  }
  function fromStreet(p,x,y,z){
@@ -206,18 +208,40 @@ export function domain(state){
  }
  function valid(p){
    const [x,y,z]=ave.local(p),[a,b,c]=pier.local(p);
-   if(p.y>111)return inOffice(p);
+   if(state.ticket.gate&&a>-14.5&&a<14.5&&b<-38.9&&p.y>7.)return false;
+   if(p.y>125.5&&p.y<126.58&&Math.abs(x-61.70)<8.685&&y>=84.158&&y<98.40)return inOffice(p);
+   const fit=floors.cast(p);
+   if(fit){
+      if(!floors.passage(p))return false;
+      if(p.y<5.23&&state.streetlife?.collides(p,.193))return false;
+      if(Math.abs(a)<16&&b>-49&&b<-31&&fit.z>6.96)state.deck=2;
+      return allow(p,fit.z);
+   }
+   if(fit===false)return false;
+   if(p.y>125.5&&p.y<126.58)return inOffice(p);
+   if(p.y>101)return false;
    if(state.ticket.gate&&a>=18.572&&a<27&&b>0&&b<28)return boatSurface(p,a,b);
-   if(a>=-14.53&&a<19.02&&b>=-39.65&&b<=38.75)return onMarine(p,a,b,c);
+   if(a>=-14.53&&a<19.02&&b>=-39.65&&b<=38.75){
+      if(b< -36.519&&Math.abs(a)>2.88)state.deck=p.y>6.117?2:1;
+      return onMarine(p,a,b,c)
+   }
    if(b>=-39.65&&Math.abs(a)<38.201&&b<51)return false;
    if(state.streetlife?.collides(p,.218))return false;
    if(intersectsCar(p,items.cab,2.61,1.086)||intersectsCar(p,items.bus,6.27,1.497)||intersectsCar(p,items.van,2.63,1.206)||intersectsCar(p,items.trafficTaxi,2.54,1.077)||intersectsCar(p,items.standTaxi,2.54,1.085))return false;
    if(a>-31&&a<30&&b>=-58.86&&b< -39.65){
+      if(p.y>4.84)return false;
       if(nearPosts.x.some(v=>Math.abs(a-v)<.302)&&[-54,-49,-44].some(v=>Math.abs(b-v)<.285))return false;
       if(Math.abs(Math.abs(a)-18.49)<2.33&&[-51,-42.65].some(v=>Math.abs(b-v)<1.235))return false;
       return allow(p,4.182)
    }
-   return fromStreet(p,x,y,z)
+   const oldHeight=p.y;
+   if(!fromStreet(p,x,y,z))return false;
+   // A gap between two elevated polygons must never drop a walker to street level.
+   if(Math.abs(p.y-oldHeight)>.405&&(oldHeight>4.7||p.y>4.7)){
+      p.y=oldHeight;return false
+   }
+   if(p.y<5.21)state.deck=1;
+   return true
  }
  function step(p,vector){
     const pos=p.clone(),hops=Math.ceil(vector.length()/.085);
