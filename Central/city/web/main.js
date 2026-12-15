@@ -97,6 +97,12 @@ function grade(v){
  stage.grade(v);for(let k of ['pier','office','vendor'])if(items[k])items[k].visible=true
 }
 const cameraList={
+ 'taxinose':[ave(-20.12,14.78,5.10),ave(-24.03,11.82,4.765),33],
+ 'taxitail':[ave(-29.62,13.18,5.34),ave(-24.97,11.88,4.82),36],
+ 'taxiprofile':[ave(-24.5,5.28,5.04),ave(-24.47,11.69,4.744),29],
+ 'taxibadge':[ave(-21.388,11.495,4.644),ave(-22.141,11.68,4.574),28],
+ 'taxidrive':[ave(-31.15,11.69,5.862),ave(-9.,11.69,6.71),50],
+ 'taxifold':[ave(-28.67,8.00,4.91),ave(-24.91,11.53,4.701),32],
  'buslane':[zone(-142.454,-91.097,5.702),zone(-159.277,-114.877,6.16),38.4921],
  'substructure':[zone(-129.4,-99.439,5.83),zone(-139.668,-107.129,6.03),44.0959],
  'islandbay':[zone(-139.224,-120.135,5.832),zone(-128.629,-114.107,6.026),45.7473],
@@ -174,7 +180,7 @@ function figureCam(key,light=0){
  const [from,to,fov]=rec;cam.position.copy(from);cam.lookAt(to);cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  ctl.target.copy(to);shot=key;
  grade(light);items.streetlife?.update(0);
- items.hero.visible=key!=='street'?key!=='aerial'&&key!=='promenade':true;
+ items.hero.visible=!key.startsWith('taxi')&&key!=='aerial'&&key!=='promenade';
  stage.shadow(key==='street'?ave(-12,4,7):to,['skyline','towers','aerial','harbourfront','centralnorth','centralroof','pierrow','shoreline','trade','garden','pair','bow','fold','opposite','eastbank2','foreshore','centralwest'].includes(key),true);
  render(true);window.sampleReport={view:key,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,loaded:report};
  return window.sampleReport

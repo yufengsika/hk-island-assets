@@ -247,6 +247,7 @@ class _Level:
             a=dict(id=k,label=TITLES[k],stops=[]);self.out['lifts'].append(a)
         a['stops'].append(dict(id=self.id,level=self.level,
                                at=_pt(x-1.1*dx,y-1.1*dy,self.z),facing=_vec(dx,dy)))
+        return a['stops'][-1]
     def finish(self):
         self.out['floors'].append(dict(id=self.id,label=self.label,level=self.level,
                                       z=self.z,areas=_polys(self.a),blocks=_polys(self.b)))
@@ -329,6 +330,193 @@ def _reception(level,m,x,y,w=4.8):
         m.box((a,y+.308,z+1.059),(.447,.137,.019),'XR anthracite')
     m.box((x,y-.534,z+.829),(w-.238,.025,.027),'XR light')
 
+def _exchange_car(level,m,k,pt,cube,yaw,dx,dy,stop,slot,back,public):
+    # Different cores have different internal wall thicknesses. The exterior
+    # arrival and the longitudinal centreline stay common to every stop.
+    door=(.629,2.358,2.451,2.633) if public else (.813,2.358,2.739,2.633)
+    C=1.186 if public else 1.362
+    metal,heel,tint,dark='XR steel','XR bronze','XR brass','XR gasket'
+    stone,base='XR jasper','XR mahogany'
+    floor,ceiling,reflect='XR polished','XR pearl','XR steel'
+    timber='XR granite' if public else 'XR walnut'
+    light,status='XR light','XR indicator'
+    def sidefinish(i):
+        if public:return ('XR steel','XR granite','XR steel','XR granite','XR steel')[i]
+        return ('XR mahogany','XR walnut','XR granite','XR walnut','XR mahogany')[i]
+    buttons=(('G','G'),('1F','1')) if public else (('1F','1'),('15F','15'))
+    prefix='EX_CAR_'+k+'_'
+    def move(q):return _vec(q*dy,-q*dx)+[0.]
+    def world(a,b,h):return _pt(*pt(a,b,h))
+    def new_leaf(tag,p):
+        return level.w.mesh(tag,'33 交易廣場 / '+level.label,ORIGIN,ROT,rig=tag,
+                            pivot=_pt(*p),interior=level.id,room_level=level.level,grade=level.z)
+    # The aperture, the door pocket, and the inner return are three
+    # distinct planes. A closed pair occupies v=.084 and slides entirely
+    # between the two fixed returns, without sweeping through the jamb.
+    a,clear,depth,H=door
+    sill=.006
+    leafkey=prefix+stop['id']
+    panels=[]
+    travel=a+.027
+    reach=2*a+.048
+    assert reach<slot-.012 and (depth+.075)<back
+    for s in (-1,1):
+        tag=leafkey+('_L' if s<0 else '_R')
+        u=s*(a*.5+.009)
+        moving=new_leaf(tag,pt(u,.084,0.))
+        def plate(i,j,h,w,d,t,k):
+            moving.box(pt(i,j,h),(w,d,t),k,yaw)
+        b=clear-.021
+        plate(u,.084,b*.5+.013,a+.012,.054,b,metal)
+        for q in (-1.,1.):
+            face=.084+q*.0285
+            plate(u,face,.103,a+.006,.004,.094,heel)
+            plate(u,face,clear-.118,a-.031,.004,.039,heel)
+            # Fine fluting at the opening edge is built on both faces.
+            for offset in (.045,.063,.105):
+                plate(s*offset,face,b*.5+.012,.006,.005,b-.039,tint)
+            plate(s*(a-.049),face,clear*.5,.009,.005,clear-.05,heel)
+        plate(s*.0025,.084,clear*.5,.005,.057,clear-.049,dark)
+        moving.done()
+        panels.append(dict(rig=tag,delta=move(s*travel)))
+    # Fixed reveals. The outer cheeks are in front of the moving leaves;
+    # the inner cabinet begins behind them. All heights are sill-relative.
+    for s in (-1.,1.):
+        w=slot-a
+        cube(s*(a+.5*w),-.046,H*.5,w,.128,H,stone)
+        cube(s*(a+.5*w),.174,H*.5,w,.068,H,heel)
+        cube(s*(a+.053),-.121,clear*.5,.102,.162,clear,tint)
+        cube(s*(a+.112),-.193,clear*.5,.019,.025,clear,metal)
+        cube(s*(a+.018),-.017,clear*.5,.036,.084,clear,metal)
+        cube(s*(a+.034),.207,clear*.5,.069,.062,clear,metal)
+        cube(s*(a+.136),.215,1.15,.121,.014,2.29,tint)
+        cube(s*(slot-.018),.08,H*.5,.035,.136,H,dark)
+    cube(0.,.044,(H+clear)*.5,2*a,.321,H-clear,heel)
+    cube(0.,-.153,clear+.039,2*a+.217,.109,.078,tint)
+    cube(0.,-.113,clear+.003,2*a-.043,.081,.019,light)
+    cube(0.,.196,clear+.029,2*a+.141,.095,.062,metal)
+    cube(0.,-.011,sill-.014,2*a+.012,.436,.028,metal)
+    for y0 in (-.107,-.073,.024,.067,.105,.157,.193):
+        cube(0.,y0,sill,2*a-.014,.01,.003,dark)
+    # Six millimetre flush steel sill over the finished landing. The car
+    # floor meets the inner edge with no co-planar material overlap.
+    # A sealed car, including the rear of the door pocket. Front running
+    # joint at .13 is kept empty up to the top of both moving leaves.
+    for s in (-1.,1.):
+        cube(s*(C+slot)*.5,(depth+.208)*.5,H*.5,slot-C,depth-.208,H,dark)
+    cube(0.,(depth+back)*.5,H*.5,slot*2,back-depth,H,dark)
+    cube(0.,(depth+.207)*.5,-.052,2*C,depth-.207,.11,base)
+    cube(0.,(depth+.207)*.5,.003,2*C-.006,depth-.207,.006,floor)
+    for s in (-1.,1.):
+        cube(s*(C-.129),(depth+.207)*.5,.007,.025,depth-.426,.003,tint)
+    for wall in (.321,depth-.123):
+        cube(0,wall,.007,2*C-.228,.031,.003,tint)
+    for s in (-1.,1.):
+        cube(s*(C-.024),(depth+.208)*.5,.104,.049,depth-.214,.207,heel)
+        cube(s*(C-.026),(depth+.208)*.5,.215,.053,depth-.214,.022,tint)
+        for i in range(5):
+            step=(depth-.241)/5
+            cy=.219+(i+.5)*step
+            cube(s*(C-.018),cy,H*.5+.081,.036,step-.013,H-.304,sidefinish(i))
+            if i:
+                cube(s*(C-.038),cy-step*.5,H*.5+.081,.011,.012,H-.308,tint)
+        # Only the far half of the control wall has a grab bar.
+        low=1.292 if s>0 else .411
+        for y0 in (low+.077,depth-.32):
+            m.pipe(pt(s*(C-.028),y0,.903),pt(s*(C-.123),y0,.903),.016,metal,8)
+        m.pipe(pt(s*(C-.119),low,.903),pt(s*(C-.119),depth-.247,.903),.023,tint,12)
+        for y0 in (low,depth-.247):
+            m.pipe(pt(s*(C-.12),y0,.903),pt(s*(C-.035),y0,.903),.023,tint,10)
+    # Rear panels and full-width rail. Avoid unlit, perfectly black corners.
+    cube(0.,depth-.033,.108,2*C-.068,.067,.217,heel)
+    for i in range(5):
+        pitch=(2*C-.083)/5
+        u=(i-2)*pitch
+        cube(u,depth-.028,.61,pitch-.013,.055,.787,base if i%2 else timber)
+        cube(u,depth-.031,(1.021+H-.11)*.5,pitch-.013,.061,H-1.131,
+             reflect if i in (1,2,3) else timber)
+        if i<4:cube(u+pitch*.5,depth-.052,H*.5+.044,.011,.023,H-.344,tint)
+    for y0 in (.224,.997,1.044,H-.134):
+        cube(0.,depth-.065,y0,2*C-.078,.03,.022,tint)
+    for u in (-C+.33,0.,C-.33):
+        m.pipe(pt(u,depth-.061,.899),pt(u,depth-.169,.899),.018,heel,9)
+    m.pipe(pt(-C+.177,depth-.169,.899),pt(C-.177,depth-.169,.899),.023,tint,12)
+    # A dropped luminous raft and slotted perimeter air returns.
+    mid=(depth+.208)*.5
+    cube(0.,mid,H+.034,2*C+.003,depth-.208,.069,base)
+    cube(0.,mid,H-.028,2*C-.077,depth-.285,.061,heel)
+    cube(0.,mid,H-.078,2*C-.383,depth-.596,.062,ceiling)
+    for s in (-1.,1.):
+        cube(s*(C-.139),mid,H-.085,.069,depth-.557,.031,light)
+        cube(0.,mid+s*(depth-.49)*.5,H-.085,2*C-.218,.072,.028,light)
+        for j in range(3):
+            cube(s*(C-.327+j*.034),mid,H-.111,.014,depth-.817,.007,dark)
+        for q in (-1.,1.):
+            u=s*(C-.483);v=mid+q*.58
+            m.pipe(pt(u,v,H-.103),pt(u,v,H-.124),.071,tint,12)
+            m.pipe(pt(u,v,H-.123),pt(u,v,H-.129),.052,light,12)
+    # Tactile call panel. The two registers are visible in the corridor and
+    # from inside the cabin, with the actual stop level rendered as inlay.
+    bars=((0,1,1,1),(1,1,1,0),(1,0,1,-1),(1,-1,0,-1),
+          (0,-1,0,0),(0,0,0,1),(0,0,1,0))
+    letters={'G':'acdefg','0':'abcdef','1':'bc','2':'abdeg','3':'abcdg',
+             '5':'acdfg','L':'def','F':'aefg'}
+    def legend(code,u,v,h,t,where=0,colour=None):
+        def mark(i,j):
+            a0=t*(i-.5+(k0-.5*len(code)+.5)*1.425);z0=h+j*t
+            if where==1:return pt(u,v+a0,z0)
+            return pt(u+(a0 if where==0 else -a0),v,z0)
+        for k0,ch in enumerate(code):
+            for bit,(i,j,k1,l1) in zip('abcdefg',bars):
+                if bit in letters[ch]:
+                    m.bar(mark(i,j),mark(k1,l1),t*.207,t*.207,colour or status)
+    active=next((i for i,(name,_) in enumerate(buttons) if name==stop['level']),0)
+    mark=buttons[active][1];indicator=clear+.147
+    for face,sgn,view in ((-.16,-1.,0),(.247,1.,2)):
+        cube(0.,face,indicator,.508,.064,.119,dark)
+        legend(mark,0.,face+.039*sgn,indicator,.042,view)
+        sign=1. if active!=len(buttons)-1 else -1.
+        for e in (-1.,1.):
+            m.bar(pt(-.155+e*.037,face+.039*sgn,indicator-.016*sign),
+                  pt(-.155,face+.039*sgn,indicator+.019*sign),.011,.011,status)
+    call=a+.289
+    cube(call,-.136,1.166,.184,.077,.523,heel)
+    cube(call,-.178,1.166,.137,.011,.408,dark)
+    for s in (-1.,1.):
+        h=1.163+s*.079
+        m.pipe(pt(call,-.182,h),pt(call,-.197,h),.046,metal,14)
+        m.pipe(pt(call,-.196,h),pt(call,-.201,h),.037,heel,14)
+        for e in (-1.,1.):
+            m.bar(pt(call+e*.02,-.203,h-s*.009),pt(call,-.203,h+s*.012),.006,.006,status)
+    cube(C-.055,.804,1.173,.052,.427,1.254,heel)
+    cube(C-.085,.804,1.173,.014,.376,1.183,metal)
+    cube(C-.101,.804,1.562,.021,.319,.245,dark)
+    legend(mark,C-.116,.804,1.577,.061,1)
+    for j in range(7):
+        cube(C-.096,.804,1.407+j*.011,.009,.173,.004,dark)
+    controls=[]
+    for i,(name,code) in enumerate(buttons):
+        h=1.011+i*.134
+        m.pipe(pt(C-.088,.775,h),pt(C-.114,.775,h),.048,tint,16)
+        m.pipe(pt(C-.113,.775,h),pt(C-.118,.775,h),.039,status if i==active else heel,16)
+        legend(code,C-.122,.775,h,.018,1,dark if i==active else light)
+        for rx in range(2):
+            for ry in range(3):
+                if (i+rx*2+ry)%3!=2:
+                    v=.868+rx*.014
+                    m.pipe(pt(C-.091,v,h-.014+ry*.014),pt(C-.098,v,h-.014+ry*.014),.004,heel,6)
+        controls.append({'level':name,'at':world(C-.122,.775,h)})
+    for s in (-1.,1.):
+        v=.803+s*.079
+        m.pipe(pt(C-.087,v,.851),pt(C-.114,v,.851),.046,heel,16)
+        for e in (-1.,1.):
+            for k1 in (-1.,1.):
+                m.bar(pt(C-.116,v+e*(.016-.01*s),.851+.019*k1),
+                      pt(C-.116,v+e*(.016+.01*s),.851),.005,.005,light)
+    stop.update(cabin=world(0.,mid,0.),panels=panels,
+                plane=world(0.,.084,0.),clear=[2*a,clear],
+                controls=controls,call=world(call,-.205,1.166))
+
 def _lift(level,m,k,x,y,dx,dy,n=3):
     """A landing, with the centre opening directly in line with its stop."""
     z=level.z
@@ -337,13 +525,21 @@ def _lift(level,m,k,x,y,dx,dy,n=3):
     def cube(u,v,h,w,d,b,key):m.box(pt(u,v,h),(w,d,b),key,yaw)
     width=2.874 if n==1 else 10.843
     back=2.62 if n==1 else 3.036
-    level.stop(k,x,y,dx,dy)
+    stop=level.stop(k,x,y,dx,dy)
     level.block(Polygon([pt(i,j,0)[:2] for i,j in
                          ((-width*.5,-.209),(width*.5,-.209),(width*.5,back),(-width*.5,back))]))
-    cube(0,back*.5,1.447,width,back,2.894,'XR mahogany')
+    # Frame the shaft around a real pocket. Neither a solid backing nor
+    # a decorative static door is left behind the working leaves.
+    slot=1.389 if n==1 else 1.767
+    cheek=.5*width-slot
+    for s in (-1.,1.):
+        cube(s*(slot+.5*cheek),back*.5,1.447,cheek,back,2.894,'XR mahogany')
+    cube(0.,back*.5,2.7635,2*slot,back,.261,'XR mahogany')
+    _exchange_car(level,m,k,pt,cube,yaw,dx,dy,stop,slot,back,n==1)
     cube(0,0,2.824,width+.037,.188,.227,'XR jasper')
     cube(0,-.121,2.738,width-.111,.093,.056,'XR brass')
     for i in range(n):
+        if i==(n-1)//2:continue
         r=(i-(n-1)/2)*3.374
         cube(r,-.048,1.306,2.116,.119,2.612,'XR jasper')
         cube(r,-.112,1.217,1.824,.074,2.434,'XR gasket')
@@ -373,8 +569,8 @@ def _lift(level,m,k,x,y,dx,dy,n=3):
             m.pipe(pt(r+1.21,-.149,h),pt(r+1.21,-.152,h),.029,'XR light',12)
     cube(0,-.482,2.923,width+.379,1.491,.135,'XR brass')
     cube(0,-1.121,2.851,width+.213,.071,.031,'XR light')
-    level.out['doorways'].append(dict(lift=k,floor=level.id,plane=_pt(x,y,z),inside=_vec(dx,dy),
-                                      bottom=z,clear=[1.727,2.363],panels='paired closed'))
+    level.out['doorways'].append(dict(lift=k,floor=level.id,plane=stop['plane'],inside=_vec(dx,dy),
+                                      bottom=z,clear=stop['clear'],panels=stop['panels'],cabin=stop['cabin']))
 
 def _stair(lo,hi,name,x0,x1,y,width,n):
     m=lo.mesh(name)
@@ -423,7 +619,7 @@ def _approach(ground,plaza,bridge):
         m.bar((43.47,26.27+i*.079,BASE+.008),(59.59,26.27+i*.079,BASE+.008),.042,.015,'XR warning')
     _lift(ground,m,'EX',61.746,24.105,1.,0.,1)
     m.box((63.05,24.105,(BASE+P)*.5+1.443),(2.688,2.776,P-BASE-2.911),'XR bronze')
-    m.box((63.05,24.105,P-.079),(2.774,2.85,.183),'XR steel')
+    m.box((63.05,24.105,P-.094),(2.774,2.85,.183),'XR steel')
     m.done()
     plaza.area(26.471,-17.758,34.64,23.21)
     plaza.area(25.134,-17.758,32.501,-14.15)

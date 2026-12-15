@@ -289,17 +289,208 @@ def _elevator(m,x,y,z,side=1,active=False):
         m.pipe((x+.966,y-side*.194,z+h),(x+.966,y-side*.201,z+h),
                .025,'OI_Status' if active else 'OI_Silver',10)
 
+def _ifc_car(f,d,m,z,stop,slot,back):
+    # Main passenger car, centred on the same surveyed tower axes at G, L1
+    # and 23F. The outer reveal on each floor belongs to its own landing.
+    x,y=5.74,-4.15
+    yaw=0.
+    door=(.71,2.263,2.572,2.573)
+    C=1.29
+    metal,heel,tint,dark='OI_Silver','OI_Bronze','OI_Gold','OI_Dark'
+    stone,base='OI_Trav','OI_Jade'
+    floor,ceiling,reflect='OI_Pearl','OI_Cloud','OI_Satin'
+    timber='OI_Oak'
+    light,status='OI_Cove','OI_Status'
+    def sidefinish(i):return ('OI_Walnut','OI_Oak','OI_Rice','OI_Oak','OI_Walnut')[i]
+    buttons=(('G','G'),('L1','L1'),('23','23'))
+    prefix='ONE_CAR_'
+    def pt(i,j,h):return x+i,y+j,z+h
+    def cube(i,j,h,w,d,t,k):m.box(pt(i,j,h),(w,d,t),k)
+    def move(q):return [round(f.c*q,7),round(f.s*q,7),0.]
+    def world(i,j,h):return f.xyz(*pt(i,j,h))
+    def new_leaf(tag,p):return f.mesh(tag,p)
+    # The aperture, the door pocket, and the inner return are three
+    # distinct planes. A closed pair occupies v=.084 and slides entirely
+    # between the two fixed returns, without sweeping through the jamb.
+    a,clear,depth,H=door
+    sill=.006
+    leafkey=prefix+stop['id']
+    panels=[]
+    travel=a+.027
+    reach=2*a+.048
+    assert reach<slot-.012 and (depth+.075)<back
+    for s in (-1,1):
+        tag=leafkey+('_L' if s<0 else '_R')
+        u=s*(a*.5+.009)
+        moving=new_leaf(tag,pt(u,.084,0.))
+        def plate(i,j,h,w,d,t,k):
+            moving.box(pt(i,j,h),(w,d,t),k,yaw)
+        b=clear-.021
+        plate(u,.084,b*.5+.013,a+.012,.054,b,metal)
+        for q in (-1.,1.):
+            face=.084+q*.0285
+            plate(u,face,.103,a+.006,.004,.094,heel)
+            plate(u,face,clear-.118,a-.031,.004,.039,heel)
+            # Fine fluting at the opening edge is built on both faces.
+            for offset in (.045,.063,.105):
+                plate(s*offset,face,b*.5+.012,.006,.005,b-.039,tint)
+            plate(s*(a-.049),face,clear*.5,.009,.005,clear-.05,heel)
+        plate(s*.0025,.084,clear*.5,.005,.057,clear-.049,dark)
+        moving.done()
+        panels.append(dict(rig=tag,delta=move(s*travel)))
+    # Fixed reveals. The outer cheeks are in front of the moving leaves;
+    # the inner cabinet begins behind them. All heights are sill-relative.
+    for s in (-1.,1.):
+        w=slot-a
+        cube(s*(a+.5*w),-.046,H*.5,w,.128,H,stone)
+        cube(s*(a+.5*w),.174,H*.5,w,.068,H,heel)
+        cube(s*(a+.053),-.121,clear*.5,.102,.162,clear,tint)
+        cube(s*(a+.112),-.193,clear*.5,.019,.025,clear,metal)
+        cube(s*(a+.018),-.017,clear*.5,.036,.084,clear,metal)
+        cube(s*(a+.034),.207,clear*.5,.069,.062,clear,metal)
+        cube(s*(a+.136),.215,1.15,.121,.014,2.29,tint)
+        cube(s*(slot-.018),.08,H*.5,.035,.136,H,dark)
+    cube(0.,.044,(H+clear)*.5,2*a,.321,H-clear,heel)
+    cube(0.,-.153,clear+.039,2*a+.217,.109,.078,tint)
+    cube(0.,-.113,clear+.003,2*a-.043,.081,.019,light)
+    cube(0.,.196,clear+.029,2*a+.141,.095,.062,metal)
+    cube(0.,-.011,sill-.014,2*a+.012,.436,.028,metal)
+    for y0 in (-.107,-.073,.024,.067,.105,.157,.193):
+        cube(0.,y0,sill,2*a-.014,.01,.003,dark)
+    # Six millimetre flush steel sill over the finished landing. The car
+    # floor meets the inner edge with no co-planar material overlap.
+    # A sealed car, including the rear of the door pocket. Front running
+    # joint at .13 is kept empty up to the top of both moving leaves.
+    for s in (-1.,1.):
+        cube(s*(C+slot)*.5,(depth+.208)*.5,H*.5,slot-C,depth-.208,H,dark)
+    cube(0.,(depth+back)*.5,H*.5,slot*2,back-depth,H,dark)
+    cube(0.,(depth+.207)*.5,-.052,2*C,depth-.207,.11,base)
+    cube(0.,(depth+.207)*.5,.003,2*C-.006,depth-.207,.006,floor)
+    for s in (-1.,1.):
+        cube(s*(C-.129),(depth+.207)*.5,.007,.025,depth-.426,.003,tint)
+    for wall in (.321,depth-.123):
+        cube(0,wall,.007,2*C-.228,.031,.003,tint)
+    for s in (-1.,1.):
+        cube(s*(C-.024),(depth+.208)*.5,.104,.049,depth-.214,.207,heel)
+        cube(s*(C-.026),(depth+.208)*.5,.215,.053,depth-.214,.022,tint)
+        for i in range(5):
+            step=(depth-.241)/5
+            cy=.219+(i+.5)*step
+            cube(s*(C-.018),cy,H*.5+.081,.036,step-.013,H-.304,sidefinish(i))
+            if i:
+                cube(s*(C-.038),cy-step*.5,H*.5+.081,.011,.012,H-.308,tint)
+        # Only the far half of the control wall has a grab bar.
+        low=1.292 if s>0 else .411
+        for y0 in (low+.077,depth-.32):
+            m.pipe(pt(s*(C-.028),y0,.903),pt(s*(C-.123),y0,.903),.016,metal,8)
+        m.pipe(pt(s*(C-.119),low,.903),pt(s*(C-.119),depth-.247,.903),.023,tint,12)
+        for y0 in (low,depth-.247):
+            m.pipe(pt(s*(C-.12),y0,.903),pt(s*(C-.035),y0,.903),.023,tint,10)
+    # Rear panels and full-width rail. Avoid unlit, perfectly black corners.
+    cube(0.,depth-.033,.108,2*C-.068,.067,.217,heel)
+    for i in range(5):
+        pitch=(2*C-.083)/5
+        u=(i-2)*pitch
+        cube(u,depth-.028,.61,pitch-.013,.055,.787,base if i%2 else timber)
+        cube(u,depth-.031,(1.021+H-.11)*.5,pitch-.013,.061,H-1.131,
+             reflect if i in (1,2,3) else timber)
+        if i<4:cube(u+pitch*.5,depth-.052,H*.5+.044,.011,.023,H-.344,tint)
+    for y0 in (.224,.997,1.044,H-.134):
+        cube(0.,depth-.065,y0,2*C-.078,.03,.022,tint)
+    for u in (-C+.33,0.,C-.33):
+        m.pipe(pt(u,depth-.061,.899),pt(u,depth-.169,.899),.018,heel,9)
+    m.pipe(pt(-C+.177,depth-.169,.899),pt(C-.177,depth-.169,.899),.023,tint,12)
+    # A dropped luminous raft and slotted perimeter air returns.
+    mid=(depth+.208)*.5
+    cube(0.,mid,H+.034,2*C+.003,depth-.208,.069,base)
+    cube(0.,mid,H-.028,2*C-.077,depth-.285,.061,heel)
+    cube(0.,mid,H-.078,2*C-.383,depth-.596,.062,ceiling)
+    for s in (-1.,1.):
+        cube(s*(C-.139),mid,H-.085,.069,depth-.557,.031,light)
+        cube(0.,mid+s*(depth-.49)*.5,H-.085,2*C-.218,.072,.028,light)
+        for j in range(3):
+            cube(s*(C-.327+j*.034),mid,H-.111,.014,depth-.817,.007,dark)
+        for q in (-1.,1.):
+            u=s*(C-.483);v=mid+q*.58
+            m.pipe(pt(u,v,H-.103),pt(u,v,H-.124),.071,tint,12)
+            m.pipe(pt(u,v,H-.123),pt(u,v,H-.129),.052,light,12)
+    # Tactile call panel. The two registers are visible in the corridor and
+    # from inside the cabin, with the actual stop level rendered as inlay.
+    bars=((0,1,1,1),(1,1,1,0),(1,0,1,-1),(1,-1,0,-1),
+          (0,-1,0,0),(0,0,0,1),(0,0,1,0))
+    letters={'G':'acdefg','0':'abcdef','1':'bc','2':'abdeg','3':'abcdg',
+             '5':'acdfg','L':'def','F':'aefg'}
+    def legend(code,u,v,h,t,where=0,colour=None):
+        def mark(i,j):
+            a0=t*(i-.5+(k0-.5*len(code)+.5)*1.425);z0=h+j*t
+            if where==1:return pt(u,v+a0,z0)
+            return pt(u+(a0 if where==0 else -a0),v,z0)
+        for k0,ch in enumerate(code):
+            for bit,(i,j,k1,l1) in zip('abcdefg',bars):
+                if bit in letters[ch]:
+                    m.bar(mark(i,j),mark(k1,l1),t*.207,t*.207,colour or status)
+    active=next((i for i,(name,_) in enumerate(buttons) if name==stop['level']),0)
+    mark=buttons[active][1];indicator=clear+.147
+    for face,sgn,view in ((-.16,-1.,0),(.247,1.,2)):
+        cube(0.,face,indicator,.508,.064,.119,dark)
+        legend(mark,0.,face+.039*sgn,indicator,.042,view)
+        sign=1. if active!=len(buttons)-1 else -1.
+        for e in (-1.,1.):
+            m.bar(pt(-.155+e*.037,face+.039*sgn,indicator-.016*sign),
+                  pt(-.155,face+.039*sgn,indicator+.019*sign),.011,.011,status)
+    call=a+.289
+    cube(call,-.136,1.166,.184,.077,.523,heel)
+    cube(call,-.178,1.166,.137,.011,.408,dark)
+    for s in (-1.,1.):
+        h=1.163+s*.079
+        m.pipe(pt(call,-.182,h),pt(call,-.197,h),.046,metal,14)
+        m.pipe(pt(call,-.196,h),pt(call,-.201,h),.037,heel,14)
+        for e in (-1.,1.):
+            m.bar(pt(call+e*.02,-.203,h-s*.009),pt(call,-.203,h+s*.012),.006,.006,status)
+    cube(C-.055,.804,1.173,.052,.427,1.254,heel)
+    cube(C-.085,.804,1.173,.014,.376,1.183,metal)
+    cube(C-.101,.804,1.562,.021,.319,.245,dark)
+    legend(mark,C-.116,.804,1.577,.061,1)
+    for j in range(7):
+        cube(C-.096,.804,1.407+j*.011,.009,.173,.004,dark)
+    controls=[]
+    for i,(name,code) in enumerate(buttons):
+        h=1.011+i*.134
+        m.pipe(pt(C-.088,.775,h),pt(C-.114,.775,h),.048,tint,16)
+        m.pipe(pt(C-.113,.775,h),pt(C-.118,.775,h),.039,status if i==active else heel,16)
+        legend(code,C-.122,.775,h,.018,1,dark if i==active else light)
+        for rx in range(2):
+            for ry in range(3):
+                if (i+rx*2+ry)%3!=2:
+                    v=.868+rx*.014
+                    m.pipe(pt(C-.091,v,h-.014+ry*.014),pt(C-.098,v,h-.014+ry*.014),.004,heel,6)
+        controls.append({'level':name,'at':world(C-.122,.775,h)})
+    for s in (-1.,1.):
+        v=.803+s*.079
+        m.pipe(pt(C-.087,v,.851),pt(C-.114,v,.851),.046,heel,16)
+        for e in (-1.,1.):
+            for k1 in (-1.,1.):
+                m.bar(pt(C-.116,v+e*(.016-.01*s),.851+.019*k1),
+                      pt(C-.116,v+e*(.016+.01*s),.851),.005,.005,light)
+    stop.update(cabin=world(0.,mid,0.),panels=panels,
+                plane=world(0.,.084,0.),clear=[2*a,clear],
+                controls=controls,call=world(call,-.205,1.166))
+
 def _bank(f,d,m,z,top):
     # Main guest car at exactly the same centre on all three floors.
     core=S.box(.45,-4.15,10.14,-.48)
     face=core.buffer(-.376).buffer(.376,quad_segs=7)
     f.block(d,face.buffer(.118))
-    m.extrude(face,z,top,'OI_Trav')
-    m.extrude(face.buffer(.046),z+.025,z+.146,'OI_Ginger')
-    m.extrude(face.buffer(.135),top-.34,top-.304,'OI_Cove')
-    m.extrude(face.buffer(.168),top-.292,top-.035,'OI_Cloud')
-    for x in (2.69,5.74,8.79):
-        _elevator(m,x,-4.15,z,1,x==5.74)
+    slot,back=1.526,2.838
+    opening=S.box(5.74-slot,-4.385,5.74+slot,-4.15+back)
+    m.extrude(face.difference(opening),z,top,'OI_Trav')
+    m.extrude(face.intersection(opening),z+2.573,top,'OI_Trav')
+    m.extrude(face.buffer(.046).difference(opening),z+.025,z+.146,'OI_Ginger')
+    m.extrude(face.buffer(.135).difference(opening),top-.34,top-.304,'OI_Cove')
+    m.extrude(face.buffer(.168).difference(opening),top-.292,top-.035,'OI_Cloud')
+    for x in (2.69,8.79):_elevator(m,x,-4.15,z)
+    stop={'id':d['id'],'level':d['level'],'at':f.xyz(5.74,-5.54,z),'facing':_vec(f.a)}
+    _ifc_car(f,d,m,z,stop,slot,back)
     for x in (1.167,4.212,7.268,9.86):
         count=7 if x<9 else 3
         for j in range(count):
@@ -314,7 +505,7 @@ def _bank(f,d,m,z,top):
     for i in range(8):
         m.box((1.138+i*1.182,-.437,(top+z-.225)/2),
               (1.17,.094,top-z-.489),'OI_Rice')
-    return {'id':d['id'],'level':d['level'],'at':f.xyz(5.74,-5.54,z),'facing':_vec(f.a)}
+    return stop
 
 def _palm(f,d,m,x,y,z,h,seed):
     f.block(d,S.Point(x,y).buffer(.338,quad_segs=5))

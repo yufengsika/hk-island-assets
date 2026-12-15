@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways, preserve, downtown]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold, proofs, portrait, roadtest, desktop, district, register, atlas, plates, walkways, preserve, downtown, cablook]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -1048,4 +1048,53 @@ jobs:
           name: gallery-web
           path: Central/site
           retention-days: 24
+          if-no-files-found: error
+
+  cablook:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'cablook'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source }}
+          name: gallery-web
+          path: Central/site
+      - uses: actions/download-artifact@v4
+        if: inputs.cache != '49548171064'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.cache }}
+          name: central-cab
+          path: Central/occupied
+      - name: Compare the production GLB from six driving-height positions
+        run: |
+          if [ -d occupied/cab ]; then
+            find occupied/cab -name 'Taxi_web.glb' -exec cp {} site/models/Taxi_v1.4.glb \;
+            find occupied/cab -name 'taxi_points.json' -exec cp {} site/models/taxi_points.json \;
+            sha256sum site/models/Taxi_v1.4.glb
+          fi
+          python -m pip install -q Pillow
+          npm install --no-audit --no-fund --no-save three@0.170.0 esbuild@0.25.12 playwright-core@1.56.1
+          node_modules/.bin/esbuild city/web/main.js --bundle --format=esm --minify --outfile=site/game.js
+          node cloud/check-cab.mjs
+      - name: Collect small JPEG proofs
+        if: always()
+        run: python cloud/proof.py taxinose taxitail taxiprofile taxibadge taxidrive taxifold
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cab-views
+          path: Central/site/previews/taxi*.jpg
+          retention-days: 14
           if-no-files-found: error
