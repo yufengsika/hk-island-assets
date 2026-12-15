@@ -48,6 +48,13 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
         p.inputs['Coat Weight'].default_value=.667
         p.inputs['Coat Roughness'].default_value=.089
         p.inputs['Coat IOR'].default_value=1.48
+    elif k.startswith('sky_') and k.split('_')[1] in ('pale','ash','sand','warm','straw','greige','mist','smoke') or k in ('lob_pearl','lob_sand','lob_floor','lob_grit'):
+        grain=noise(t,pos,126.,1.18,.414,-966,627,'Polished aggregate')
+        smooth=noise(t,pos,.946,3.,.455,-966,244,'Stone beds')
+        chips=color_ramp(t,'Light and dark fines',grain,[(.275,tuple(q*.553 for q in color[:3])),(.475,tuple(q*.922 for q in color[:3])),(.735,tuple(q*1.14 for q in color[:3]))],-618,626)
+        gloss=color_ramp(t,'Polished walking paths',smooth,[(.35,(.216,)*3),(.646,(.362,)*3)],-618,298)
+        t.links.new(chips,p.inputs['Base Color']);t.links.new(gloss,p.inputs['Roughness'])
+        bump(t,p,grain,.26,.00045,-415,-52,'Mineral cut')
     elif k.startswith('canopy_'):
         n=noise(t,pos,1.13,2.03,.56,-909,554,'Leaf cluster')
         albedo=color_ramp(t,'Mature and spring leaves',n,[(.19,tuple(v*.67 for v in color[:3])),(.807,tuple(v*1.29 for v in color[:3]))],-617,620)

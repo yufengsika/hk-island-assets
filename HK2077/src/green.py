@@ -16,9 +16,10 @@ def plant(s,x,y,scale,planter,rng,near):
     h=scale*rng.uniform(.86,1.076)
     host.trees.append((idx,(x,y,5.35 if planter else 5.002),rng.uniform(-pi,pi),h))
 
-def build(s,g):
+def palette(s):
     for j,c in enumerate(PALETTE):s.mat('canopy_%02d'%j,c,rough=.64)
     for j,c in enumerate(('413d34','665546','756357')):s.mat('stem_'+str(j),c,rough=.88)
+def build(s,g):
     # plan coordinates and local origin remain independent of the actual mesh pivot.
     for j,(variant,origin,yaw,h) in enumerate(s.trees):
         name='WK.01.Ground.Arbor.Form%02d'%variant

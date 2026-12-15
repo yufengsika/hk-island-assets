@@ -46,12 +46,12 @@ def rig(sc,key):
                 n.inputs[1].default_value=.155 if evening else .644 if muted else .437
             if n.label=='Optical path':n.inputs[1].default_value=-.000079 if evening else -.000115 if muted else -.000084
         circuit=tree.nodes.get('2077 · Interiors')
-        if circuit:circuit.inputs[1].default_value=.721 if evening else .073 if muted else .263
+        if circuit:circuit.inputs[1].default_value=.216 if evening else .017 if muted else .094
         elif p and not p.inputs['Emission Strength'].is_linked and not muted:
             e=p.inputs['Emission Strength'];t=p.inputs['Emission Color']
             gain={'wk_warm':.426,'wk_warm2':1.894,'wk_warm3':.791,'wk_baylit':1.027,'wk_hotel':.916,
-                  'wk_blindd':.156,'icc_hotel':1.272,'icc_apricot':1.631,'icc_opale':.862,'icc_lobby':.81,
-                  'wk_low':.927,'wk_blindb':.069,'hk0_warmoffice':.776,'hk0_lobbyglass':.403,
+                  'wk_blindd':.533,'wk_blinda':.071,'wk_blindc':.197,'icc_hotel':1.272,'icc_apricot':1.631,'icc_opale':.862,'icc_lobby':.81,
+                  'wk_low':.927,'wk_blindb':.109,'hk0_warmoffice':.776,'hk0_lobbyglass':.403,
                   'wk_cream':3.83,'wk_koi':4.35,'wk_neon':5.33}.get(k)
             if gain is not None:
                 if gain<2.2:

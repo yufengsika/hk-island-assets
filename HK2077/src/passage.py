@@ -52,7 +52,7 @@ def side_site(n,trade,narrow=False):
         n.box(x,y0,ceil-.212,2*wide/18.-.068,length-.023,.216,deck)
         if j%5==1:n.box(x+.5*wide/9,y0,ceil-.258,.055,length-.091,.106,'lob_white')
     for x in (-wide*.711,wide*.711):
-        pool(n,x,y0,ceil-.372,1.417,length-.55,473.,not trade)
+        pool(n,x,y0,ceil-.372,1.417,length-.55,318.,not trade)
     n.box(0,y0,.004,wide*2,length,.007,deck)
     for i in range(1,10):
         n.box(0,-1.04-length*i/10,.009,wide*2,.011,.007,'lob_grit')
@@ -119,6 +119,20 @@ def connector(s,f):
         length={112:9.41,98.:4.08,63.30:5.036}[h]
         top=3.333 if low else 3.863
         w=1.946
+        # Terrazzo panels cover the exterior steel landing up to the brass door
+        # sill. Their 16 mm build-up stops below the 22 mm tactile strips.
+        run=length+(5.894 if h==112 else 0.)
+        tiles=max(4,round(run/.904))
+        dy=run/tiles
+        for j in range(tiles):
+            yy=-length/2+(j+.5)*dy
+            half=1.937 if yy<=length/2 else 2.483
+            for i in range(5):
+                x=(i-2)*half*.4
+                finish=('sky_warm','sky_straw','sky_sand','sky_ash')[(j*7+i*3+(j*i%5))%4]
+                n.box(x,yy,.009,half*.4-.006,dy-.007,.014,finish)
+            for k in (-1,1):
+                n.box(k*(half-.211),yy,.017,.021,dy-.003,.003,'lob_bronze')
         n.box(0,0,top+.116,w*2+.042,length,.232,'lob_onyx')
         for i in range(21):
             u=(i-10)*.181

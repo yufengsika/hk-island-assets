@@ -26,6 +26,7 @@ def create():
     obj=geo.Scene()
     g=district.read_map()
     district.setup(obj)
+    green.palette(obj)
     stage(obj,'Central east and BOC',lambda s:restore.retrofit(s,g))
     stage(obj,'Foundation',lambda s:district.run_context(s,g))
     stage(obj,'Kowloon and island facades',lambda s:fabric.build(s,g))

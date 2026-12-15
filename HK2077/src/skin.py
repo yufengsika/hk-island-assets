@@ -73,7 +73,23 @@ def field(t,p,key,geo,col):
     L(rough,p.inputs['Roughness']);L(tint,p.inputs['Metallic'])
     b=bump(t,p,gain,.27,.063,-392,-150,'Shallow recessed return');b.invert=True
     # A controllable, grouped night circuit. It is off in the native daylight state.
-    gate=rang(stories,'Active rooms',.545 if stone else .481,.589 if stone else .531,-1139,-598)
+    # Tenancies are discrete in height. Use the flat-surface tangent to
+    # group adjacent rooms, splitting whole-storey ribbons at night.
+    level=calc('FLOOR',storey,None,'Tenancy floor',-2674,-1281)
+    bays=calc('FLOOR',calc('DIVIDE',bay,2 if stone else 4,'Suite',-2892,-937),None,'Lease',-2645,-934)
+    combo=make(t,'ShaderNodeCombineXYZ','Per-floor identity',-2256,-1002)
+    L(bays,combo.inputs[0]);L(level,combo.inputs[1])
+    front=vec('DOT_PRODUCT',position,normal,'Frontage alignment',-2898,-1588)
+    L(calc('FLOOR',front,None,'Frontage run',-2604,-1610),combo.inputs[2])
+    rnd=make(t,'ShaderNodeTexWhiteNoise','Suite schedule',-2019,-1118);rnd.noise_dimensions='3D'
+    L(combo.outputs[0],rnd.inputs['Vector'])
+    a=balance(stories,.52,.0,-1804,-852,'Contiguous room share')
+    b=balance(rnd.outputs[0],.48,0.,-1794,-1224,'Separate tenancies')
+    tenancy=calc('ADD',a,b,'Active tenants',-1499,-991)
+    gate=rang(tenancy,'Active rooms',.628 if stone else .526,.772 if stone else .674,-1139,-598)
+    colours=[(.184,(1.,.492,.211)),(.484,(.82,.596,.365)),(.815,(.631,.744,.858))]
+    colour=color_ramp(t,'Lamp type',stories,colours,-1066,-1091)
+    L(colour,p.inputs['Emission Color'])
     occ=calc('MULTIPLY',gate,coverage,'Occupied fenestration',-873,-513)
     strength=calc('MULTIPLY',occ,0.,'Evening circuit',-628,-532)
     strength.node.name='2077 · Interiors'
