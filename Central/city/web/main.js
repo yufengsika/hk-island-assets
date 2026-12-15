@@ -42,7 +42,8 @@ function paint(root,casts=true){
  });return root
 }
 async function load(id){
- const g=await gltf.loadAsync(assets[id].src);
+ const variants={office:'models/Office_28_v1.3.glb',pier:'models/Pier7_v1.3.glb'};
+ const g=await gltf.loadAsync(variants[id]||assets[id].src);
  model[id]=g;return g
 }
 function spawn(id,pt,rot=0,parent=scene){
@@ -190,10 +191,20 @@ function limitView(){
  if(items.geo_flora)items.geo_flora.visible=true;
  if(items.geo_interior)items.geo_interior.visible=camera.y<175&&a[1]>-102&&a[1]<225;
  items.geo_avenue.visible=true;
+ const liftHeight=camera.y;
+ if(items.geo_ifc_mall)items.geo_ifc_mall.visible=liftHeight<115&&a[0]>-316&&a[0]<310&&a[1]>-241&&a[1]<281;
+ if(items.geo_two_office)items.geo_two_office.visible=liftHeight>47&&camera.distanceToSquared(items.office.position)<92000;
+ if(items.geo_one_inside)items.geo_one_inside.visible=a[0]>-406&&a[0]<168&&a[1]>-377&&a[1]<232&&liftHeight<218;
+ if(items.geo_exchange_inside)items.geo_exchange_inside.visible=a[0]>-275&&a[0]<275&&a[1]>-380&&a[1]<125&&liftHeight<174;
  if(items.geo_roads)items.geo_roads.visible=true;
  items.geo_skyline.visible=true;
  for(const [i,o] of (items.pool||[]).entries()){
    if(cabin){o.intensity=0;continue}
+   if(a[0]>-126&&a[0]<105&&a[1]>29&&a[1]<77&&camera.y>4.31&&camera.y<23.05){
+      const z=camera.y>=19?22.46:camera.y>=14.44?17.93:camera.y>=10?13.56:8.614;
+      const x=3.833+Math.floor(a[0]/7.666)*7.666,y=3.477+Math.floor(a[1]/6.954)*6.954;
+      o.position.copy(ave(x+(i>1?3.833:-3.833),y+(i%2?3.477:-3.477),z));o.distance=12.316;o.intensity=i===1?31.351:24.205;continue
+   }
    const stop=zones.avenue?.exchange;
    if(stop&&a[1]>-157&&a[1]<-72&&a[2]<12.91&&Math.abs(a[0])<51){
       const bays=stop.axes;
@@ -239,13 +250,13 @@ async function boot(){
  let pre=0;
  const step=()=>{pre++;progress(.015+pre*.026,'載入模型與街道　'+pre+' / 18')};
  const streets=['avenue','interior','footprints','roads','coast'].map(async k=>{zones[k]=await getTown(k);step()});
- const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json');step()});
+ const pts=['marine','office','taxi','vending'].map(async k=>{zones[k]=await readJSON('models/'+k+'_points.json?v=1.3.0');step()});
  const sources=['hero','taxi','traffic','crowd','pier','vendor','office'];
  const g=readJSON('models/index.json').then(a=>{Object.assign(assets,a);step();return Promise.all(sources.map(async k=>{await load(k);step()}))});
  await Promise.all([g,...streets,...pts,mats.then(v=>{stage=v;step()})]);mt=materials(stage,renderer,scene,low);
  progress(.487,'維港地形　／　建築輪廓');
  let count=0;
- const packages=['central','island','facades','avenue','skyline','flora','roads','interior'];
+ const packages=['central','island','facades','avenue','skyline','flora','roads','interior',...new Set(Object.values(zones.interior.rooms||{}).map(r=>r.pack).filter(Boolean))];
  await Promise.all(packages.map(async k=>{
   const o=await loadTown(scene,k,mt,rigs);items['geo_'+k]=o;report[k]=o.children.length;
   count++;progress(.487+count/packages.length*.264,'建造街區　／　'+count+' · '+packages.length);

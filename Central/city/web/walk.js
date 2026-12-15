@@ -1,3 +1,4 @@
+import {buildingActivities} from './activities.js';
 import {grade} from './ground.js';
 import * as T from 'three';
 import {zone,ave,pier,vec,A,H,RAD} from './mesh.js';
@@ -33,11 +34,12 @@ export function play(ctx){
  const S=s.sfx=sound(s),U=s.ui=buildHud(s),C=s.computer=terminal(s);
  const {open,close,choice,toast,title,status}=U;
  s.ground=domain(s);const hero=actor(s);s.gesture=hero.gesture;
- const E=s.equipment=equipment(s);
+ const E=s.equipment=equipment(s);const uses=buildingActivities(s,hero);
  const doorL=I.office.getObjectByName('DeskDrawer_A'),doorR=I.office.getObjectByName('DeskDrawer_B');
  let drawers=[doorL,doorR].filter(Boolean).map(o=>[o,o.position.clone()]);
  let drawer=false;
  function workTable(){
+   if(uses.deskMenu())return;
    let code=title('海旁辦公室','28 / WORK TABLE');
    code+=choice(C.powerOn?'查看桌面':'啟動電腦','power',C.powerOn?'已開機':'OFF')+choice('調節枱燈','lamp',C.status.lamp?'關':'開');
    if(drawers.length)code+=choice(drawer?'關上抽屜':'拉開抽屜','draw','資料櫃');
@@ -101,7 +103,7 @@ export function play(ctx){
  }
  s.phone=phone;
  function jump(k,silent=false){
-    if(!spots[k])return;
+    if(!Object.hasOwn(spots,k))return;
     close();now=null;s.busy=false;s.seat=null;s.sitWeight=0;s.deck=1;
     E.reset();s.keys.clear();s.first=false;s.lookAt=null;s.speechTime=0;s.pitch=-.021;
     const [cn,en,pos,y]=spots[k];P.position.copy(pos);P.rotation.y=s.look=y;
@@ -113,6 +115,8 @@ export function play(ctx){
     if(['henderson','bankofchina','hsbc','cheungkong'].includes(k)){
       P.position.y=grade(pos.x,-pos.z);s.pitch=k==='henderson'?.437:.58;
     }
+    const f=s.surfaces.cast(P.position);if(f)P.position.y=f.z;
+    s.surfaces.update(P.position,.594);
     s.lastSpot=k;s.lastDrag=-20;lastPos=null;s.lastSafe=P.position.clone();
     if(!silent)toast(cn+'　／　'+spots[k][4],1.82);
     s.detect?.();s.camera?.(0,true)
@@ -169,7 +173,7 @@ export function play(ctx){
     if(k.match(/^[1-9]$/)){jump(Object.keys(spots)[Number(k)-1]);return}
     if(k==='E'||k==='F'||k==='ENTER'){
        if(R.active){if(R.auto){R.speed=0;R.auto=false}E.tripMenu();return}
-       if(s.seat){if(s.seat.travel)boatMenu();else if(s.seat.seat.node==='Chair_Work')C.use();else hero.stand();return}
+       if(s.seat){if(s.seat.travel)boatMenu();else if(s.seat.seat.node==='Chair_Work'||s.seat.seat.computer)C.use();else hero.stand();return}
        if(s.target)s.target.act();else toast('走近物件，或按 M 查看地圖。')
     }
  }
@@ -182,17 +186,22 @@ export function play(ctx){
     };
     const loc=(id,cn,en)=>{s.place=id;U.location(cn,en)};
     let t=s.ticket,q=s.quest;
+    const hit=s.surfaces.cast(p);s.storey=hit?.floor?.id||'';
     if(R.active){
        loc('taxi',R.drive?'中環':R.ratio>.78?'民光街':R.ratio>.38?'民耀街':'民祥街',R.drive?'CENTRAL':R.ratio>.78?'MAN KWONG STREET':R.ratio>.38?'MAN YIU STREET':'MAN CHEUNG STREET');
        U.objective(1,'碼頭快線',R.drive?'把的士駛到七號碼頭':R.ratio>.997?'下車，前往候船大堂':R.auto?'前往七號碼頭':'乘車或親自駕駛',R.auto?Math.ceil(s.pathLength*(1-R.ratio))+' m　·　V 車內視角':R.ratio>.997?'Q　下車':'E　行程選項');
+    }else if(s.insideTrip){
+       loc('room',s.insideTrip,'LIFT');U.objective(2,s.insideTrip,'乘搭升降機','');
     }else if(s.seat){
        if(s.seat.travel){
          loc('boat','維多利亞港','VICTORIA HARBOUR');U.objective(4,'兩短一長',q.home?'第一章完成':s.sea.depart>.2?'聽聽船笛':'在船上找回舊聲音','E　遊港　／　Q　起身')
-       }else{
+       }else if(!uses.seated()){
          loc('office','寫字樓','28 / CENTRAL');
          U.objective(3,'海旁辦公室',s.seat.seat.node==='Chair_Work'?(C.powerOn?'修復 17 號錄音':'打開電腦'):'望向維港',s.seat.seat.node==='Chair_Work'?'E　電腦　／　Tab　枱燈及抽屜　／　Q　起身':'Q　起身')
        }
-    }else if(z>110){
+    }else if(hit){
+       uses.detect(hit,near);
+    }else if(z>124&&z<128){
        loc('office','寫字樓','28 / CENTRAL');
        U.objective(3,'舊訊號',q.record?'返回七號碼頭':'到窗邊的辦公桌','E　坐下　／　N　前往辦公桌');
        near(office(-.39,.1,0),2.66,'召喚升降機',()=>E.callLift(true),1.41);
@@ -291,7 +300,8 @@ export function play(ctx){
  function camera(dt,force=false){
     const origin=P.position,forward=heading(s.look),right=vec(Math.cos(s.look),0,-Math.sin(s.look));
     let fov=54.4,eye=origin.clone(),at=vec(),collision=false;
-    const indoor=s.place==='office'||s.place==='lobby',cabin=s.place==='boat'||s.place==='pier';
+    const inside=s.place==='room'||s.place==='skywalk';
+    const indoor=inside||s.place==='office'||s.place==='lobby',cabin=s.place==='boat'||s.place==='pier';
     const [x,y,z]=ave.local(origin),[a,b,h]=pier.local(origin);
     let fp=s.first||s.fpLock,hidden=s.hiddenPlayer||fp;
     const wide=innerWidth/innerHeight;
@@ -333,7 +343,8 @@ export function play(ctx){
             let factor=i/13;ref.copy(feel).addScaledVector(forward,-factor*d).addScaledVector(right,side*factor);
             let [u,v,h]=ave.local(ref),[a,b]=pier.local(ref);
             let bad=false;
-            if(s.place==='street')bad=v>=21.715&&v<78&&u<111&&u> -137||v< -33.721&&v> -92&&u<113&&u> -127||s.network.wall(ref.x,-ref.z)&&ref.y<18;
+            if(inside)bad=!s.surfaces.cameraClear(ref,origin);
+            else if(s.place==='street')bad=v>=21.715&&v<78&&u<111&&u> -137||v< -33.721&&v> -92&&u<113&&u> -127||s.network.wall(ref.x,-ref.z)&&ref.y<18;
             else if(s.place==='lobby')bad=Math.abs(u-61.7)>(v<48?10.62:4.738)||v>=83.24;
             else if(s.place==='office')bad=!s.ground.valid(ref.clone());
             else if(s.place==='pier'&&b< -10)bad=(b< -27.7&&b>-37.1&&Math.abs(a)<2.49)||(b>-29.604&&b< -24.463&&Math.abs(a)>4.525&&Math.abs(a)<8.8)||(Math.abs(b+21.86)<.568&&a>2.62&&a<6.03);
@@ -358,7 +369,7 @@ export function play(ctx){
  function tick(dt,draw=true){
     dt=clamp(dt,0,.1);
     s.clock+=dt;stage.props.uClock.value=s.clock;
-    walk(dt);E.moveCar(dt);
+    s.surfaces.update(P.position,dt);walk(dt);E.moveCar(dt);
     if(now){
        const event=now,elapsed=Math.min(now.duration,s.clock-now.at);
        event.step(elapsed/event.duration,elapsed);
@@ -391,15 +402,15 @@ export function play(ctx){
  view.addEventListener('wheel',e=>{if(!s.modal)s.miniZoom=clamp(s.miniZoom*Math.exp(-e.deltaY*.00064),.53,1.83)},{passive:true});
  s.tick=tick;
  function snapshot(){
-   return {pos:P.position.toArray(),where:s.place,modal:s.modal,above:s.lift.h,angle:P.rotation.y,target:s.target?.text,chair:s.seat?.seat?.node,board:s.seat?.travel||false,moving:s.busy,cash:s.wallet,bag:{...s.bag},quest:{...s.quest},ticket:s.ticket.count,gate:s.ticket.gate,issued:s.pending?.idx,drinks:s.dispenser?.[0],doors:s.doors.slice(),cab:R.active,ratio:R.ratio,travel:s.sea.depart,computer:C.status,rig:hero.bones,drawers:drawers.length,elevation:cam.position.y}
+   return {pos:P.position.toArray(),where:s.place,storey:s.storey,cabMotion:s.insideTrip,modal:s.modal,above:s.lift.h,angle:P.rotation.y,target:s.target?.text,chair:s.seat?.seat?.node,board:s.seat?.travel||false,moving:s.busy,cash:s.wallet,bag:{...s.bag},quest:{...s.quest},ticket:s.ticket.count,gate:s.ticket.gate,issued:s.pending?.idx,drinks:s.dispenser?.[0],doors:s.doors.slice(),cab:R.active,ratio:R.ratio,travel:s.sea.depart,computer:C.status,rig:hero.bones,drawers:drawers.length,elevation:cam.position.y}
  }
  const show=()=>{detect();camera(0,true);U.update(0,true);ctx.render(true);return snapshot()};
  if(s.test){
    window.tour={snap:snapshot,show,jump:id=>{jump(id,true);detect();return snapshot()},act:id=>{s.action(id);return snapshot()},
     tick:(duration=.01)=>{let n=Math.ceil(duration/.048);for(let j=0;j<n;j++)tick(duration/n,false);return snapshot()},
-    choose:id=>{s.menuAction?.(id);return snapshot()},roam:(x,y)=>{s.look=x;s.pitch=y},setPoint:(loc,x,y,z)=>{P.position.copy(({pier,ave,office})[loc](x,y,z));detect();return snapshot()},
+    choose:id=>{s.menuAction?.(id);return snapshot()},roam:(x,y)=>{s.look=x;s.pitch=y},setPoint:(loc,x,y,z)=>{P.position.copy(({pier,ave,office,zone})[loc](x,y,z));detect();return snapshot()},
     walk:(keys,time)=>{for(let k of keys)s.keys.add(k);let r=window.tour.tick(time);s.keys.clear();return r},
-    inspect:()=>({stats:snapshot(),state:s.place,rigs:Object.keys(s.rigs),track:s.pathLength,screen:s.computer.status})};
+    spaces:()=>s.surfaces.rooms,inspect:()=>({stats:snapshot(),state:s.place,rigs:Object.keys(s.rigs),track:s.pathLength,screen:s.computer.status})};
  }
  jump(new URLSearchParams(location.search).get('start')||'street',true);tick(.016,false);detect();camera(0,true);U.update(0,true);
  return s

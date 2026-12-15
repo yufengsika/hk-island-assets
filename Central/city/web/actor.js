@@ -51,8 +51,9 @@ export function actor(s){
  }
  function sit(which,travel=false){
    s.ui.close();const p=root.position.clone(),start=root.rotation.y;
-   let pos=travel?pier(...which.seated_points[0]):office(...which.hip.blender);
-   const angle=travel?H+(which.facing_ship_local[1]<0?Math.PI:0):A+which.yaw;
+   let pos=travel?pier(...which.seated_points[0]):which.world?zone(...which.world):office(...which.hip.blender);
+   if(which.world)pos.y+=.089;
+   const angle=travel?H+(which.facing_ship_local[1]<0?Math.PI:0):which.world?which.yaw:A+which.yaw;
    pos.y-=.96;
    let end=p.clone();
    const chair={seat:which,p,end,rot:start,yaw:angle,travel};
@@ -62,7 +63,7 @@ export function actor(s){
       s.sitWeight=ease((t-.181)/.814);s.walkWeight=0;
    },()=>{
       s.seat=chair;s.sitWeight=1;s.look=angle;s.pitch=-.077;s.first=false;
-      s.ui.toast(travel?'已坐下　·　E 開啟船上選項　Q 起身':which.node==='Chair_Work'?'已坐下　·　E 開啟電腦　Q 起身':'已坐下　·　Q 起身')
+      s.ui.toast(travel?'已坐下　·　E 開啟船上選項　Q 起身':which.node==='Chair_Work'||which.computer?'已坐下　·　E 開啟電腦　Q 起身':'已坐下　·　Q 起身')
    })
  }
  function stand(){

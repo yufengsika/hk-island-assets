@@ -15,6 +15,7 @@ export function terminal(s){
  const c=canvas.getContext('2d',{alpha:false}),map=new T.CanvasTexture(canvas);
  map.flipY=false;map.colorSpace=T.SRGBColorSpace;
  const off=screen.material,lit=new T.MeshBasicMaterial({map,toneMapped:false});
+ const floorName=()=>s.seat?.seat?.world?String(s.seat.seat.level):'28 F';
  let powered=false,tab=0,over='',dial=851,record=false,selected=0,arrows=[],uptime=0;
  const dials=['調低頻率','調高頻率'];
  const led=root.getObjectByName(def.PC_Work.indicator);
@@ -86,7 +87,7 @@ export function terminal(s){
       button('t2','打開錄音機',352,678,334,78,'on')
    }
    rect(0,820,1536,44,'#25434a');
-   text('AFTERWAVE   ／   HARBOUR ARCHIVE     28 F',41,849,21,'#c1dbd0',true);
+   text('AFTERWAVE   ／   HARBOUR ARCHIVE     '+floorName(),41,849,21,'#c1dbd0',true);
    text('阿澄　 /　 內部資料',1474,849,21,'#c1dbd0',false,'right');
    map.needsUpdate=true
  }
@@ -112,9 +113,14 @@ export function terminal(s){
  }
  function enter(){
    if(!powered)power(true);
-   ui.open('terminal','<div class="terminal-glass"></div><div class="term-foot">28 F　 /　 辦公桌 <span>方向鍵選擇　·　Enter 確定　·　Esc 離開</span></div>',click);
+   ui.open('terminal','<div class="terminal-glass"></div><div class="term-foot">'+floorName()+'　 /　 辦公桌 <span>方向鍵選擇　·　Enter 確定　·　Esc 離開</span></div>',click);
    const slot=document.querySelector('.terminal-glass');slot.append(canvas);
-   s.focus={eye,at:screenPt,fov:36};
+   const remote=s.seat?.seat?.world;
+   if(remote){
+      const p=s.player.position.clone(),a=s.seat.seat.yaw;p.y+=1.616;
+      const aim=p.clone();aim.x-=Math.sin(a)*.934;aim.z-=Math.cos(a)*.934;aim.y-=.169;
+      s.focus={eye:p,at:aim,fov:42};
+   }else s.focus={eye,at:screenPt,fov:36};
    const test=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*canvas.width,y=(e.clientY-r.top)/r.height*canvas.height;
      return arrows.find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h)?.id||''};
    canvas.onpointermove=e=>{let v=test(e);if(over!==v){over=v;canvas.style.cursor=v?'pointer':'auto';paint()}};

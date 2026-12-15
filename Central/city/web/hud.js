@@ -29,6 +29,15 @@ export const spots={
  hsbc:['滙豐總行','QUEEN’S ROAD CENTRAL',zone(92.883,-499.619,4.2),2.122,'德輔道中向西'],
  cheungkong:['長江集團中心二期','CHEUNG KONG CENTER II',zone(247.393,-476.082,5.2),-1.27,'遮打道向東'],
  bus:['巴士站','HONG KONG STATION',ave(47.55,-8.98,3.982),A+Math.PI/2,'巴士上落客'],
+ mall:['國金商場','IFC MALL',ave(-10.545,18.611,4.124),A,'民祥街地面入口'],
+ gallery:['國金中庭','IFC ATRIUM',ave(-40.338,48.659,9.88),A+Math.PI/2,'L1　扶手電梯'],
+ malllift:['商場升降機','IFC LIFT',ave(-18.87,49.066,9.88),A,'L1　往平台花園'],
+ oneifc:['國金一期','ONE IFC',zone(-216.075,-20.059,3.963),.661,'港景街正門'],
+ exchange:['交易廣場','EXCHANGE SQUARE',zone(-83.5955,-121.8949,4.117),2.57465,'巴士總站登樓'],
+ station:['香港站','HONG KONG STATION',zone(-191.8302,15.15886,4.115),A+Math.PI,'地面步行入口'],
+ bridge:['民祥街西橋','WEST WALK',ave(-102.43,-10.,9.875),A-.053,'直通國金與香港站'],
+ terrace:['民耀街','MAN YIU STREET',ave(148.01,151.828,4.115),A+Math.PI/2,'沿天橋往碼頭'],
+ finance:['金融街','FINANCE STREET',zone(-156.955,139.135,3.938),-1.995,'西翼天橋樓梯'],
 };
 export const lnames=['雨後斜陽','晴天','微雨','藍調'];
 export function routeLine(s){
@@ -52,7 +61,8 @@ function canvas2(node){
    if(!nw||!nh)return;
    if(nw!==w||nh!==h){node.width=w=nw;node.height=h=nh}
    let p=s.ride.active?s.items.cab.position:s.player.position,view=larger?s.atlas:vec(p.x,0,p.z);
-   const pixel=w/node.clientWidth,scale=larger?Math.min(w/701,h/506)*s.zoom:Math.min(w/282,h/185)*s.miniZoom;
+   const inside=s.place==='room'||s.place==='skywalk';
+   const pixel=w/node.clientWidth,scale=larger?Math.min(w/701,h/506)*s.zoom:Math.min(w/282,h/185)*s.miniZoom*(inside?(s.place==='room'?3.65:1.673):1.);
    const theta=larger?0:s.look;
    c.setTransform(1,0,0,1,0,0);c.fillStyle='#1c3841';c.fillRect(0,0,w,h);
    c.translate(w/2,h*(larger?.5:.615));c.scale(scale,scale);c.rotate(theta);c.translate(-view.x,-view.z);c.lineJoin='round';c.lineCap='round';
@@ -79,7 +89,40 @@ function canvas2(node){
    function line(pts,col,l){c.beginPath();for(let [i,v]of pts.entries())i?c.lineTo(v.x,v.z):c.moveTo(v.x,v.z);c.lineWidth=l;c.strokeStyle=col;c.stroke()}
    for(let v of [-26.3,-6.91,6.62,16.624])line([ave(-135,v),ave(113,v)],v===16.624?'#4e6263':'#849392',v===16.624?2.11:v===-26.3?7.24:10.894);
    line([pier(0,-40),pier(0,38)],'#63787b',23.42);line([pier(0,-40),pier(0,38)],'#2f4144',20.66);
-   let way=larger?[...s.track,pier(4,-50,.1),pier(3,-35,.1),pier(3.2,-22,.1),pier(0,-16),pier(0,14),pier(22,14)]:routeLine(s);
+   // Draw the same level footprint, lift stops and stair bearings that drive the avatar.
+   if(inside||larger){
+      const floorZ=p.y;
+      c.save();
+      for(const room of Object.values(s.surfaces?.rooms||{})){
+         for(const f of room.floors||[]){
+            if(Math.abs(f.z-floorZ)>.55)continue;
+            c.fillStyle='#52726f';c.strokeStyle='#9db7ae';c.lineWidth=.191;
+            for(const poly of f.areas){
+               if(!larger&&!poly[0].some(show)&&!inside)continue;
+               c.beginPath();for(const r of poly){path(r);c.closePath()}
+               c.fill('evenodd');c.stroke()
+            }
+            if(scale/pixel>1.5){
+               c.fillStyle='#203738';
+               for(const poly of f.blocks||[]){
+                 if(!poly[0].some(show))continue;
+                 c.beginPath();for(const r of poly){path(r);c.closePath()}c.fill('evenodd')
+               }
+            }
+         }
+         for(const t of room.slopes||[]){
+            if(floorZ<Math.min(t.from[2],t.to[2])-.51||floorZ>Math.max(t.from[2],t.to[2])+.51)continue;
+            line([zone(...t.from),zone(...t.to)],'#f2c96a',Math.max(t.width*.69,1.12*pixel/scale));
+         }
+         for(const l of room.lifts||[])for(const t of l.stops){
+            if(Math.abs(floorZ-t.at[2])>.67)continue;
+            const side=3.58*pixel/scale;
+            c.fillStyle='#aef1d4';c.fillRect(t.at[0]-side,-t.at[1]-side,2*side,2*side)
+         }
+      }
+      c.restore()
+   }
+   let way=inside?[]:larger?[...s.track,pier(4,-50,.1),pier(3,-35,.1),pier(3.2,-22,.1),pier(0,-16),pier(0,14),pier(22,14)]:routeLine(s);
    line(way,'#273432',(larger?5.9:5.4)*pixel/scale);
    line(way,'#ffbb42',(larger?3.15:2.97)*pixel/scale);
    function tag(v,label,size,pin){
@@ -141,11 +184,11 @@ export function buildHud(s){
  }
  function map(){
    if(s.modal==='map'){close();return}
-   s.zoom=1;s.atlas=zone(24,73);s.miniZoom=1;
-   let list=['street','curb','lobby','lift','office','desk','pier','counter','vendor','gate','stairs','bus','henderson','bankofchina','hsbc','cheungkong'];
+   s.zoom=s.place==='room'?3.11:1;s.atlas=s.place==='room'||s.place==='skywalk'?s.player.position.clone():zone(24,73);s.miniZoom=1;
+   let list=['street','curb','lobby','lift','office','desk','pier','counter','vendor','gate','stairs','bus','henderson','bankofchina','hsbc','cheungkong','mall','gallery','malllift','oneifc','exchange','station','bridge','finance','terrace'];
    modal('map','<div class="atlas"><canvas id="chart"></canvas><div class="mapButtons"><button data-action="zoom">＋</button><button data-action="wide">−</button><button data-action="home">'+images.place+'</button></div><span>© OpenStreetMap contributors　/　ODbL</span></div><div class="routes">'+title('中環','HONG KONG ISLAND　 ／　 01')+'<div class="pins">'+list.map((k,i)=>choice('<i>'+String(i+1).padStart(2,'0')+'</i> '+spots[k][0],k,spots[k][4])).join('')+'</div><small>選擇地點快速前往　 /　 滾輪縮放</small></div>',act=>{
       if(['zoom','wide','home'].includes(act)){if(act==='home'){s.atlas.copy(p);s.zoom=2.11}else s.zoom=clamp(s.zoom*(act==='zoom'?1.42:1/1.42),.62,12);return}
-      if(spots[act])s.jump(act);
+      if(Object.hasOwn(spots,act))s.jump(act);
    });
    const node=$('chart');full=canvas2(node);full(s,true);
    node.addEventListener('wheel',ev=>{s.zoom=clamp(s.zoom*Math.exp(-ev.deltaY*.0016),.62,12);ev.preventDefault()},{passive:false});

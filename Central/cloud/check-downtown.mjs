@@ -44,6 +44,62 @@ try{
  await page.evaluate(()=>window.tour.jump('counter'));await page.keyboard.press('e');
  assert.equal(await page.evaluate(()=>window.tour.snap().modal),'ticket');await page.keyboard.press('Escape');
  assert.equal(faults.length,0);
+ const account=await page.evaluate(()=>{
+    const t=window.tour,rooms=t.spaces(),tests={},brief=a=>[a.where,a.storey,a.pos.map(v=>+v.toFixed(2)),a.target,a.modal];
+    const attempt=(label,f)=>{try{tests[label]=f()}catch(e){tests[label]=['Error',String(e?.stack||e).slice(0,164)]}}
+    attempt('streetMall',()=>{
+       t.jump('mall');let a=t.walk(['W'],3.62),b=t.walk(['W'],8.73),c=t.walk(['S'],12.35);
+       return [brief(a),brief(b),brief(c)]
+    });
+    attempt('roof',()=>{
+       t.jump('malllift');let start=t.snap(),call=t.act('E');t.choose('go4');
+       const cabin=t.tick(4.14),top=t.tick(14.);
+       t.act('E');t.choose('go0');const back=t.tick(20.);
+       return [brief(start),call.modal,cabin.cabMotion,brief(top),brief(back)]
+    });
+    attempt('shop',()=>{
+       t.jump('mall');const shop=rooms.ifc_mall.actions.find(a=>a.kind==='shop');
+       const a=t.setPoint('zone',shop.at[0],shop.at[1]-.463,shop.at[2]);
+       const b=t.act('E');t.choose('item0');
+       let c=t.tick(.68);
+       return [brief(a),b.modal,a.cash,c.cash]
+    });
+    attempt('officeSeat',()=>{
+       t.jump('office');
+       const chair=rooms.two_office.seats.find(r=>r.computer);
+       const {at,yaw}=chair;
+       let s=t.setPoint('zone',at[0]+Math.sin(yaw)*.923,at[1]-Math.cos(yaw)*.923,126.);
+       t.act('E');const sit=t.tick(1.39);t.act('E');t.act('E');const pc=t.tick(.5);
+       t.act('ESC');t.act('Q');const stand=t.tick(1.097);
+       return [brief(s),sit.chair,pc.modal,!!stand.chair]
+    });
+    attempt('bridges',()=>['gallery','bridge','oneifc','exchange','station','finance','terrace'].map(k=>[k,brief(t.jump(k)),brief(t.walk(['W'],1.01))]));
+    attempt('allLifts',()=>{
+       const ls=[];
+       for(const[pack,r] of Object.entries(rooms))for(const l of r.lifts){
+         for(let [i,u]of l.stops.entries()){
+           let j=(i+1)%l.stops.length,v=l.stops[j];
+           if(!u.cabin||!u.panels?.length)continue;
+           t.jump('street');t.setPoint('zone',...u.at);
+           const a=t.act('E');t.choose('go'+j);let b=t.tick(18);
+           ls.push([l.id,u.level,v.level,a.modal,b.storey,Math.round(Math.abs(b.pos[1]-v.at[2])*1000)])
+         }
+       }return ls
+    });
+    t.jump('mall');
+    return tests
+ });
+ for(let [k,v]of Object.entries(account))console.log('INSIDE',k,JSON.stringify(v));
+ assert.equal(faults.length,0);
+ assert.equal(account.streetMall[1][1],'IFCM1');
+ assert.equal(account.streetMall[2][0],'street');
+ assert.equal(account.roof[3][1],'IFCM4');
+ assert.equal(account.roof[4][1],'IFCM0');
+ assert.equal(account.shop[1],'options');assert(account.shop[2]>account.shop[3]);
+ assert.equal(account.officeSeat[2],'terminal');assert(!account.officeSeat[3]);
+ assert(account.allLifts.every(r=>r[5]<10));
+ fs.writeFileSync('site/central/activities-check.json',JSON.stringify(account));
+ console.log('PASS INTERIOR ACTIONS');
  const report={realGeometry:true,start,trace,lobby:{street:s.pos,end:end.pos},pins,faults};
  fs.writeFileSync('site/central/downtown-check.json',JSON.stringify(report));console.log('PASS LANDMARKS AND PORTAL');
 }finally{await browser.close();server.close()}
