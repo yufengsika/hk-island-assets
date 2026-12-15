@@ -108,6 +108,7 @@ def write(sc,counts,report,geo,elapsed):
     checks['failed']=[k for k,v in report['paths'].items() if not v['passed']]
     aspects=dict(cameras=len(cams),meshes=len(prototypes),objects=len(objects),lights=dict(lights),
                  collections=len(sc.collection.children_recursive),materials=len(mats),
+                 placement_types=dict(Counter(o['prototype'].split('.')[2] for o in objects if o.get('prototype'))),
                  image_textures=sum(1 for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='TEX_IMAGE'),
                  libraries=len(bpy.data.libraries),instances=sum(1 for ob in objects if ob.get('prototype')),
                  shared_geometry=dict(pool),evaluated_triangles=counts['triangles'])

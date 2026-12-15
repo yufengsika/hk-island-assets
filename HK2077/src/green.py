@@ -26,7 +26,14 @@ def build(s,g):
         if name in s.groups:continue
         s.group(name)
         plant_form(s,variant)
-    print('PLANTING',len(s.trees),'physical trees',sum(k.startswith('WK.01.Ground.Arbor') for k in s.instances),'linked forms',flush=True)
+    public=list(getattr(s,'admiralty_trees',[]))+list(getattr(s,'public_trees',[]))
+    for j,(x,y,z,h,yaw) in enumerate(public):
+        variant=(j*13+5)%10
+        name='WK.01.Ground.Arbor.Form%02d'%variant
+        assert name in s.groups
+        key='HK.07.Admiralty' if j<len(s.admiralty_trees) else 'HK.06.Greenbelt' if x>0 else 'HK.04.Greenbelt'
+        s.instances[name].append((key+'.Tree%04d'%j,(x,y,z),yaw,h))
+    print('PLANTING',len(s.trees)+len(public),'physical trees',sum(k.startswith('WK.01.Ground.Arbor') for k in s.instances),'linked forms',flush=True)
 
 def branch(s,p,q,a,b,mat,n=6):
     dx,dy,dz=q[0]-p[0],q[1]-p[1],q[2]-p[2]
@@ -77,11 +84,19 @@ def plant_form(s,j):
                 # Leaf sprays follow each twig, with alternating pitch and angle.
                 slot=j%4
                 shade=[(0,1,2,3,7),(0,5,6,9,11),(1,3,4,10,2),(7,3,2,5,11)][slot]
+                axes=[(tip,t0,phi)]
+                for sp in (-1.,1.):
+                    f=.52+.19*sp
+                    stem=tuple(tip[a]+f*(t0[a]-tip[a]) for a in range(3))
+                    phase=phi+sp*1.172
+                    last=pt(stem,phase,r.uniform(.249,.388),r.uniform(-.137,.219))
+                    branch(s,stem,last,.0079,.0022,bark,3)
+                    axes.append((stem,last,phase))
                 for z in range(23):
-                    f=r.uniform(-.11,1.115)
-                    oo=tuple(tip[a]+f*(t0[a]-tip[a]) for a in range(3))
-                    h=phi+z*2.399963+r.uniform(-.37,.37)
-                    a=pt(oo,h,r.uniform(.021,.267),r.uniform(-.154,.157))
+                    start,end,azimuth=axes[z%3]
+                    f=min(1.,(z//3+.613+r.uniform(-.27,.307))/(7.64 if z%3<2 else 6.59))
+                    a=tuple(start[j]+f*(end[j]-start[j]) for j in range(3))
+                    h=azimuth+z*2.399963+r.uniform(-.37,.37)
                     length=r.uniform(.125,.267)
                     w=length*r.uniform(.191,.406)
                     pitch=r.uniform(-.641,.391)

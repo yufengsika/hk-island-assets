@@ -90,7 +90,7 @@ class Writer:
                 vx,vy,vz=pivot
                 co,si=math.cos(yaw),math.sin(yaw)
                 at=np.array(basepos)+scale*np.array((vx*co-vy*si,vx*si+vy*co,vz))
-                self.node(section,dict(name=label,mesh=mesh,translation=tup(at),rotation=[0,math.sin(yaw/2),0,math.cos(yaw/2)],scale=[scale]*3))
+                self.node('.'.join(label.split('.')[:2]),dict(name=label,mesh=mesh,translation=tup(at),rotation=[0,math.sin(yaw/2),0,math.cos(yaw/2)],scale=[scale]*3))
             n=len(self.s.instances[name]);self.tally['instances']+=n
         else:
             self.node(section,dict(name=name,mesh=mesh,translation=tup(pivot)))

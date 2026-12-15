@@ -72,6 +72,8 @@ def inspect(sc,cams,verbose=True):
                     probes=[('axis',0.,0.),('ankle',0.,-.59),('head',0.,.95),('left',-.21,0.),('right',.21,0.)]
                 if title in ('08_pay_to_landing','08_boarding_brow','08_salon'):
                     probes=[('axis',0.,0.),('ankle',0.,-.74),('head',0.,.91),('left',-.30,0.),('right',.30,0.)]
+                if title.startswith(('08_counter','08_bench','08_staff')):
+                    probes=[('axis',0.,0.),('ankle',0.,-.70),('head',0.,1.),('left',-.30,0.),('right',.30,0.)]
                 if title.startswith('09.market.'):
                     probes=[('axis',0.,0.),('ankle',0.,-.67),('head',0.,.91),('left',-.30,0.),('right',.30,0.)]
                 # At a doorway test for a missing bridge plate under either shoe.

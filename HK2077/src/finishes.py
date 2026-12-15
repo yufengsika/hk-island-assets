@@ -38,10 +38,17 @@ def surface(t,p,name,color,metal,rough,alpha,emit):
     pos=geo.outputs['Position']
     sea=k=='city_sea'
     rock=k in ('outer_moss','city_slope','city_land','city_plaza')
-    road=k=='city_tarmac'
+    road=k in ('city_tarmac','kw_road','kw_road2','wk_asphalt','kw_bay','ad_asphalt','ad_bay','ad_macadam')
     glass=alpha<.998 or (metal>.18 and rough<.295 and any(x in k for x in ('glass','hk0_','window','tint','blue','glacier','fabric','green','fab_','mirr','glaze','ice')))
     import skin
-    if k.startswith('canopy_'):
+    if k in ('cab_red','cab_silver','cab_bus','cab_fairing','wk_rubine','ea_a','ea_b','ea_c','ea_silver','ea_foil'):
+        f=noise(t,pos,522.,1.1,.395,-749,299,'Scatter · aluminium flakes')
+        r=color_ramp(t,'Two-stage lacquer',f,[(.196,(.179,.179,.179)),(.798,(.306,.306,.306))],-434,275)
+        t.links.new(r,p.inputs['Roughness'])
+        p.inputs['Coat Weight'].default_value=.667
+        p.inputs['Coat Roughness'].default_value=.089
+        p.inputs['Coat IOR'].default_value=1.48
+    elif k.startswith('canopy_'):
         n=noise(t,pos,1.13,2.03,.56,-909,554,'Leaf cluster')
         albedo=color_ramp(t,'Mature and spring leaves',n,[(.19,tuple(v*.67 for v in color[:3])),(.807,tuple(v*1.29 for v in color[:3]))],-617,620)
         t.links.new(albedo,p.inputs['Base Color'])

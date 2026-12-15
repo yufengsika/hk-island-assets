@@ -834,12 +834,14 @@ def _pier(p):
                 p.pole(x,y,z,z+4.46,.216,IV)
                 p.pole(x,y,z,z+.79,.253,JA)
                 for j in (-1,1):
+                    if y==-22 and x*j<0:continue
                     p.box(x+j*1.19,y,z+.43,1.12,4.67,.17,'wood')
                     p.box(x+j*1.55,y,z+.664,.13,4.67,.55,JA)
                     p.box(x+j*1.19,y,z+.19,.62,3.63,.39,CO)
         for x in (-4.42,4.42):
-            p.clipped(x,-24,z,z+1.06,3.87,6.09,.32,JA)
-            p.clipped(x,-24,z+1.06,z+2.91,3.76,6.0,.29,'clear')
+            if z>=6:
+                p.clipped(x,-24,z,z+1.06,3.87,6.09,.32,JA)
+                p.clipped(x,-24,z+1.06,z+2.91,3.76,6.0,.29,'clear')
             p.clipped(x,-24,z+2.90,z+3.44,4.06,6.2,.4,JA)
             p.box(x,-27.106,z+3.119,3.19,.135,.195,LT2)
         for i in range(-5,6):

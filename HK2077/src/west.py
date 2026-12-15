@@ -763,7 +763,10 @@ def ring(s,x,y,z,r,w,h,t,n=28):
     s.loft([R(r-w,z),R(r,z)],t,False)
 
 def taxi(s,name,x,y,z,colour='wk_rubine',cargo=False):
-    """Four electrically driven ducts and level-mounted passenger or cargo fuselage."""
+    """Passenger craft and the lower cargo pallet share the same terminal frame."""
+    if not cargo:
+        from eair import taxi as passenger_taxi
+        return passenger_taxi(s,name,x,y,z,colour,cargo)
     s.group(name+'.Shell')
     B=s.box
     hero=name.endswith('Taxi.A')
@@ -1257,64 +1260,11 @@ def austin_shops(s):
         B((-33.5,-18.92,30.15+i*1.16),(20.6,.71,.53),'wk_rivet')
 
 def road_taxi(s,x,y,tag,heading=0.):
-    """Short rear overhang, separate bumpers, two rear lamp segments and a metered cab roof."""
-    s.group('WK.02.Traffic.'+tag)
-    c,t=cos(heading),sin(heading)
-    def p(a,b,z): return (x+a*c-b*t,y+b*c+a*t,.09+z)
-    def B(a,b,z,l,w,h,m):s.box(p(a,b,z),(l,w,h),m,yaw=heading)
-    def R(xx,width,z0,z1):
-        return [p(xx,v,z) for v,z in [(-width+.12,z0),(width-.12,z0),(width,z0+.12),(width,z1-.13),(width-.11,z1),(-width+.11,z1),(-width,z1-.13),(-width,z0+.12)]]
-    s.loft([R(-2.34,.77,.32,.82),R(-2.11,.849,.23,.91),R(-1.19,.861,.23,1.04),R(1.46,.867,.24,1.025),R(2.27,.781,.34,.92)],'wk_rubine')
-    def roof(z,l,r,w):
-        return [p(a,b,z) for a,b in octo((l+r)/2,0,r-l,2*w,.144)]
-    s.loft([roof(.941,-1.45,1.72,.82),roof(1.508,-.68,1.114,.714)],'wk_glassC')
-    s.loft([roof(1.489,-.724,1.128,.726),roof(1.579,-.603,1.01,.669)],'wk_rail')
-    B(.22,0,1.65,.216,.73,.155,'wk_cream')
-    for k in (-1,1):
-        for i in (-1,1):
-            xx=i*1.351
-            s.rod(p(xx,.738*k,.329),p(xx,.883*k,.329),.322,'wk_rubber',n=14)
-            s.rod(p(xx,.881*k,.329),p(xx,.897*k,.329),.205,'wk_rivet',n=12)
-            s.rod(p(xx,.897*k,.329),p(xx,.91*k,.329),.092,'wk_frame',n=8)
-        B(.011,.851*k,.589,4.1,.071,.078,'wk_frame')
-        B(.11,.831*k,.96,2.88,.057,.048,'wk_pearl')
-        B(-1.075,.914*k,1.092,.177,.185,.112,'wk_rubine')
-        for a,b in [(-1.31,-.637),(.146,.167),(1.52,1.041)]:
-            s.beam(p(a,.809*k,.965),p(b,.716*k,1.519),.072,.055,'wk_rivet')
-        for xx in (-.064,1.204):
-            B(xx,k*.864,.846,.172,.035,.036,'wk_rail')
-        B(2.302,.623*k,.77,.118,.27,.15,'wk_tail')
-        B(2.302,.623*k,.641,.118,.27,.083,'wk_caution')
-        B(-2.336,.519*k,.681,.112,.424,.12,'wk_cream')
-    B(2.283,0,.438,.139,1.642,.164,'wk_rubber')
-    B(-2.331,0,.405,.119,1.541,.128,'wk_rubber')
-    B(2.311,0,.722,.047,.457,.225,'wk_caution')
-    B(2.287,0,.868,.057,.96,.043,'wk_rail')
-    for k in range(5):
-        B(2.347,-.144+.069*k,.712,.021,.032,.098,'wk_graph')
-
+    from fleet import register
+    register(s,'taxi',x,y,tag,heading)
 def bus(s,x,y):
-    s.group('WK.02.Traffic.Bus')
-    B=s.box
-    p=octo(x,y,11.96,2.51,.26)
-    s.slab(p,.43,4.42,'wk_caution')
-    for z in (1.45,3.44):
-        s.slab(octo(x,y,12.1,2.572,.29),z-.591,z+.59,'wk_screen')
-        for j in (-1,1):
-            for i in range(8):
-                B((x-4.932+i*1.414,y+j*1.298,z),(1.26,.06,.924),'wk_glassB' if i%3 else 'wk_warm')
-            B((x+6.047*j,y,z),(.072,2.05,.87),'wk_glassC')
-            B((x+6.078*j,y,z+.347),(.081,1.85,.1),'wk_cream')
-    for j in (-1,1):
-        B((x,y+j*1.263,2.43),(11.47,.11,.4),'wk_rubine')
-        B((x+5.482,y+j*1.137,.583),(.78,.23,.31),'wk_tail')
-        for xx in (-3.78,2.7,4.08):
-            s.rod((x+xx,y+j*1.03,.545),(x+xx,y+j*1.344,.545),.467,'wk_rubber',n=14)
-            s.rod((x+xx,y+j*1.347,.545),(x+xx,y+j*1.359,.545),.274,'wk_rivet',n=12)
-    B((x+5.818,y,.702),(.54,2.31,.242),'wk_frame')
-    B((x+6.11,y,.756),(.071,.44,.177),'wk_caution')
-    B((x+3.42,y,4.533),(3.27,1.93,.296),'wk_pearl')
-
+    from fleet import register
+    register(s,'bus',x,y,'Bus')
 def street_edges(s):
     B=s.box
     s.group('WK.02.Austin.Road')

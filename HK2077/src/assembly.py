@@ -4,7 +4,7 @@ from pathlib import Path
 import geom as geo
 import skyaccess,green
 import district,west,kowloon,island,harbour,icc,survey,lobbies,square_edge,square,fabric,restore,waterfront,surround,interfaces
-import fixtures,seabed,elements,line09,skyterrace,passage
+import fixtures,seabed,elements,line09,skyterrace,passage,fleet,admiralty,pierhall
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -35,13 +35,13 @@ def create():
     stage(obj,'ICC',icc.build)
     stage(obj,'WK',west.build)
     stage(obj,'Kowloon streets',lambda s:kowloon.build(s,g))
-    stage(obj,'Street planting',lambda s:green.build(s,g))
     stage(obj,'Elements arcade',lambda s:elements.build(s,g))
     stage(obj,'South Keel express lifts',lambda s:skyaccess.build(s,g))
     stage(obj,'Line 09, West Kowloon',lambda s:line09.build(s,g))
     stage(obj,'HK',lambda s:island.build(s,g))
     stage(obj,'EX32 perimeter',lambda s:skyterrace.build(s,g))
     stage(obj,'VH',harbour.build)
+    stage(obj,'Pier 7 ticket hall',lambda s:pierhall.build(s,g))
     stage(obj,'B9 benthic works',lambda s:seabed.build(s,g))
     stage(obj,'Six sky lobbies',lobbies.build)
     stage(obj,'Statue Square facades',square_edge.build)
@@ -50,6 +50,9 @@ def create():
     stage(obj,'Vertical transfer fit',interfaces.build)
     stage(obj,'Room light fittings',fixtures.build)
     stage(obj,'Exchange passenger approaches',passage.build)
+    stage(obj,'Admiralty kerbs and interchange',lambda s:admiralty.build(s,g))
+    stage(obj,'Street planting',lambda s:green.build(s,g))
+    stage(obj,'Street vehicles',lambda s:fleet.build(s,g))
     obj.summary()
     return obj
 if __name__=='__main__':

@@ -52,7 +52,7 @@ def mesh(name,parts,materials,collection):
     smooth=terrain or not name.startswith(('MAP.','LANDMARK.','MEASURED.','BASES.'))
     if smooth:me.polygons.foreach_set('use_smooth',np.ones(len(starts),dtype=bool))
     me.update(calc_edges=True)
-    if smooth and not terrain:me.set_sharp_from_angle(angle=math.radians(46.0))
+    if smooth and not terrain:me.set_sharp_from_angle(angle=math.radians(28. if name.startswith('WK.03.Taxi.') else 38. if name.startswith('WK.02.Taxi.') else 46.0))
     me['source_triangles']=n;me['planar_quads']=n-len(starts)
     obj=bpy.data.objects.new(name,me)
     obj.location=pivot;obj['part_id']=name;collection.objects.link(obj)
@@ -124,9 +124,11 @@ def native(s):
     for name,eye,target,lens in sorted(s.cameras):
         guide.write(f'{name:36}   {lens:5.1f} mm   {eye[2]:8.2f} mPD\n')
     mtl={key:material(key,value) for key,value in s.mats.items()}
-    for name,parts in s.groups.items():
+    def area_id(name):
         arc=name.split('.')
-        prefix='.'.join(arc[:3 if len(arc)>2 and arc[0] in ('WK','HK','VH','MAP') and not arc[2].isdecimal() else 2])
+        return '.'.join(arc[:3 if len(arc)>2 and arc[0] in ('WK','HK','VH','MAP') and not arc[2].isdecimal() else 2])
+    for name,parts in s.groups.items():
+        prefix=area_id(s.instances[name][0][0] if name in s.instances and s.instances[name] else name)
         if not parts:continue
         ob=mesh(name,parts,mtl,col(prefix))
         if ob is None:continue
@@ -134,7 +136,7 @@ def native(s):
             pivot=ob.location.copy()
             for i,(label,base,yaw,scale) in enumerate(s.instances[name]):
                 o=ob if not i else bpy.data.objects.new(label,ob.data)
-                if i:col(prefix).objects.link(o)
+                if i:col(area_id(label)).objects.link(o)
                 o.name=label;o['part_id']=label;o['prototype']=name
                 o.scale=(scale,)*3
                 o.rotation_euler[2]=yaw
