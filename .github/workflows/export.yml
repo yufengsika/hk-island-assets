@@ -7,7 +7,7 @@ on:
         required: true
         default: 'model'
         type: choice
-        options: [model, library, release, gallery, crown, city, play, assembly]
+        options: [model, library, release, gallery, crown, city, play, assembly, cold]
       models:
         description: 'JSON list of model groups'
         type: string
@@ -403,3 +403,22 @@ jobs:
           path: Central/master
           retention-days: 21
           if-no-files-found: error
+  cold:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'cold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund --no-save playwright-core@1.56.1 && python -m pip install -q Pillow
+      - name: Visit Pages over HTTPS in two new browser contexts
+        run: node cloud/cold-start.mjs
+      - if: always()
+        run: python cloud/proof.py deskboot mobileboot
