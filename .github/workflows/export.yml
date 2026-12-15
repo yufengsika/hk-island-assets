@@ -245,3 +245,45 @@ jobs:
           sha256sum -c SHA256_v1.3.txt
           gh release create taxi-v1.3 -R "$GITHUB_REPOSITORY" --target "$SHA" --title '逆潮  /  市區的士 v1.3' \
             --notes 'Silver crown crest, sculpted grille and boot brightwork, plate typography. Includes the native Blender scene, GLB, interaction anchors and WebGL frame captures. This is an independently made game asset with an illustrative trim choice, not an official product. Marks belong to their respective owners.' *
+  city:
+    if: github.ref == 'refs/heads/central-3d' && inputs.stage == 'city'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 37
+    defaults:
+      run:
+        working-directory: Central
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install GIS geometry libraries
+        run: |
+          python -m pip install --quiet numpy==2.2.6 scipy==1.15.3 shapely==2.1.2 mapbox-earcut==2.0.0 Pillow
+          npm install --ignore-scripts --no-save --no-fund --no-audit gltf-validator@2.0.0-dev.3.10
+          node marine/validate_glb.cjs Buildings/*.glb
+      - name: Generate 3D building shells and measured terrain
+        run: |
+          python -u city/src/survey3d.py
+          python -u city/src/landscape.py
+          python -u city/src/buildings.py
+          if test -f city/src/avenue.py; then python -u city/src/avenue.py; fi
+          if test -f city/src/roads.py; then python -u city/src/roads.py; fi
+          if test -f city/src/planting.py; then python -u city/src/planting.py; fi
+          if test -f city/src/interior.py; then python -u city/src/interior.py; fi
+          du -h city/build/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: city-geometry
+          path: |
+            Central/city/build/*.gz
+            Central/city/build/*.json
+            Central/city/qa/*.json
+            Central/Buildings/*.qa.json
+          retention-days: 21
+          if-no-files-found: error
