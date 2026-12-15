@@ -18,7 +18,7 @@ from functools import lru_cache
 
 # These have purpose-built meshes, projections or passable openings.
 BESPOKE={'3467216382','3471716291','3472816257','3473816292','3473016305'}
-SPECIAL={'3447515691','3468315577'}
+SPECIAL={'3447515691','3468315577','3419015923'}
 table([
  ('AT_silver','c6c7bf',.37,.48),('AT_coped','b3b4aa',.51,.19,0,1,'stone'),
  ('AT_ledge','798480',.39,.34),('AT_fascia','697679',.33,.37),

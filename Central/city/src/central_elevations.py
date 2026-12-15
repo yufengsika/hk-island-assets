@@ -347,6 +347,7 @@ def _survey(world,b,gid,meta):
         if i not in cache:cache[i]=follow(v,f,x,y,z0+i*h+.013,n)
         return cache[i]
     for i in active:
+        if key in ('E1','E2','E3') and i==12:continue
         z=z0+i*h
         if z+h>zmax-.039 or z<b['b']+.017 or z<v[:,2].min()+.034:continue
         a=get(i);c=get(i+1)

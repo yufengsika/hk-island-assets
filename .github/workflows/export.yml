@@ -289,6 +289,7 @@ jobs:
           if test -f city/src/roads.py; then python -u city/src/roads.py; fi
           if test -f city/src/planting.py; then python -u city/src/planting.py; fi
           if test -f city/src/interior.py; then python -u city/src/interior.py; fi
+          python -u city/src/indoors.py
           du -h city/build/*
       - uses: actions/upload-artifact@v4
         with:

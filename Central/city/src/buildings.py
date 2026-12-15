@@ -99,6 +99,8 @@ def survey_mesh(world,b,meta):
     id=b['id'][:10];k=b['key'] or id;q=read3d(id)
     if q is None:return False
     v,f,si=q;v=toaxis(v)
+    from exchange_rooms import cut_exchange
+    v,f,si=cut_exchange(k,v,f,si,excise)
     # The two street facades are replaced by fitted shop bays on this side only.
     if k=='FM':
         v,f,si=excise(v,f,si,(-172.,-1.,-5.),(122.,32.1,33.4))
@@ -280,6 +282,8 @@ def build_all():
     from geometry_atlas import Register,Foundation
     from opposite import furnish_opposite
     import east_towers
+    from two_sites import furnish_sites
+    from soho_fabric import furnish_soho
     north=QA/'north_bank_v1.0.json'
     if north.exists():
         nrows=json.loads(north.read_text())
@@ -307,6 +311,12 @@ def build_all():
             survey_mesh(world,b,meta);stats['Survey geometry']+=1
             if b['key'] in ('F1','F2','E1','E2','E3') or gid in ('3423516385','3418416414'):
                 fins(details,b)
+        elif furnish_sites(dest,details,b,g,cx,cy,meta):
+            in_atlas=True;stats['CCB and theatre']+=1
+            foundation.support(dest,b,g,cx,cy,4.331 if b['id'].startswith('3468115836P') else b['b'],meta)
+        elif furnish_soho(dest,details,b,g,cx,cy,meta):
+            in_atlas=True;stats['Soho']+=1
+            foundation.support(dest,b,g,cx,cy,b['b'],meta)
         elif atlas.match(dest,details,b,g,cx,cy,meta,mat(b)):
             in_atlas=True
             stats['GLTF0 survey']+=1
