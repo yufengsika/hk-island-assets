@@ -2,7 +2,7 @@
 
 Source lines © OpenStreetMap contributors, ODbL. Footprints and relative
 position of the P7 entrance / 3467216382 from LandsD, HKSAR.
-Henderson Land announcement 12 Feb 2026 (temporary IFC–Central Pier link)
+Henderson Land announcement 15 Feb 2026 (temporary IFC–Central Pier link)
 and HK Film Services HF148/HF149 for architectural references. This is a
 game interpretation. The temporary line inside Site 3 was moved around the
 modelled massing. Neither the route nor the inferences are for wayfinding.
@@ -437,13 +437,13 @@ def terraces(w,out,line,lead,r,crown):
     supports(w,out,'Garden deck',[(Y(a,b),ROOF,angle+t,width) for a,b,t,width in spans])
     # Covered IFC crossing remains in yards.link_to_pier. Its three spans
     # already carry deck, glazing, columns and luminaires. Add walk data only.
-    ifca=Y(107.48,38.3);ifcb=Y(117.,38.3);ifcc=Y(146.18,38.3);ifcd=Y(150.,38.3)
+    ifca=Y(107.48,38.3);ifcb=Y(117.,38.3);ifcc=Y(146.18,38.3);ifcd=Y(147.24,38.3)
     flat(out,'LP-FM',IFC,11.012,zone(Y,107.48,35.652,117.,40.948))
     incline(out,'LP-FMX',IFC,v3(ifcb,11.012),v3(ifcc,10.819),5.31)
     pad=Deck('LP-FM2',SITE,10.819,3.266)
     pad.a.append(zone(Y,146.18,35.495,151.702,41.105))
-    pad.ext.append(zone(Y,146.,35.48,150.,41.122))
-    pad.notches.append(zone(Y,145.93,35.27,150.026,41.216))
+    pad.ext.append(zone(Y,146.,35.48,147.24,41.122))
+    pad.notches.append(zone(Y,145.93,35.27,147.266,41.216))
     pad.open(Y(149.4,41.105),angle+pi/2,3.764,.148)
     pad.build(w,out)
     foot=Y(149.4,41.105)
@@ -648,6 +648,12 @@ def furnish_links(w,out):
     path=terraces(w,out,line,lead,r,crown)
     transfer(w,out)
     piers(w,out,line,path)
+    # Regression legs at all shared shoulders, including the egress from
+    # older occupied spaces, without replacing those surfaces in this pack.
+    for x,y in ((-76.75,-69.217),(-42.30,-70.372),(-5.55,-70.54),(28.,-70.704)):
+        route(out,v3(Y(x,y-2.061),LOW),v3(Y(x,y),LOW),v3(Y(x+1.733,y),LOW))
+    route(out,v3(Y(94.016,-46.98),LOW),v3((-31.691,-102.924),LOW),v3(Y(94.037,-54.17),LOW))
+    route(out,v3(line[311799415][-1],LOW),v3(line[311799415][1],LOW))
     out['linkSources']=sorted(EXCLUDED)
     out['linkQA']=audit_links(w,out,out['paths'][start:])
     out['linkQA']['firstPath']=start

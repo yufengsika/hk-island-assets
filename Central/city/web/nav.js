@@ -209,7 +209,7 @@ export function domain(state){
  function valid(p){
    const [x,y,z]=ave.local(p),[a,b,c]=pier.local(p);
    if(state.ticket.gate&&a>-14.5&&a<14.5&&b<-38.9&&p.y>7.)return false;
-   if(p.y>125.5&&p.y<126.58&&Math.abs(x-61.70)<8.685&&y>=84.158&&y<98.40)return inOffice(p);
+   if(p.y>125.5&&p.y<126.58&&Math.abs(x-61.70)<8.642&&y>=84.158&&y<98.40)return inOffice(p);
    const fit=floors.cast(p);
    if(fit){
       if(!floors.passage(p))return false;

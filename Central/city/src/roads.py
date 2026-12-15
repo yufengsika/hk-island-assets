@@ -146,15 +146,13 @@ def waterfront(world):
             for i in (-1,0,1):m.box((x+.071*i,y,.059),(.024,.195,.012),'Safety')
     m.done()
 def build():
+    from footbridges import replaces_walk
     world=Pack('roads');geo=[];jobs=collections.defaultdict(list)
     primary=box(-760.,-668.,870.,417.)
     zone=box(-345.,-383.,392.,305.)
     active=AF.rotate(AF.translate(box(-135.9,-32.7,110.,21.4),-85,-10),math.degrees(angle),origin=(-85,-10))
     dock=AF.rotate(AF.translate(box(-15.4,-39.8,15.4,40),*pier0[:2]),math.degrees(pierR),origin=pier0[:2])
-    from pier_links import EXCLUDED,SHARED_END
     for r in read('routes'):
-        if int(r['id']) in EXCLUDED or r['id'] in (364280155,1374946179,1145065720,1145065719):continue
-        if r['id'] in SHARED_END:r=dict(r,p=r['p'][:-2])
         if r['id'] in public_piers.WALK_IDS:continue
         spec=road_info(r['tag'])
         if not spec:continue
@@ -185,7 +183,9 @@ def build():
             if small:index+=' paths'
             if not r['core']:index='Regional'
             tile=(index,round(p[0][0]/221),round(p[0][1]/221))
-            if height and small and r["id"] in (1356808099,1481059294,1481059299,447244198,32511520,816482296,816482297):continue
+            # Preserve the transport index above. Traversable upper meshes and
+            # their access ramps are built once in the pedestrian pack.
+            if small and replaces_walk(r):continue
             jobs[tile].append((p,w,lift,'WalkGrey' if small else 'Road',height,small and height,count,close and not small or height and close))
     for (index,x,y),ls in sorted(jobs.items()):
         m=world.mesh(index+' %d %d'%(x,y),'11 中環 / Streets',groupKey=index)

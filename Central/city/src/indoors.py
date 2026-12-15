@@ -25,6 +25,8 @@ def main():
     from pier_links import furnish_links
     add(rooms,'ifc_mall',furnish_mall)
     add(rooms,'pier_links',furnish_links)
+    from footbridges import furnish_bridges
+    add(rooms,'footbridges',furnish_bridges)
     lane=OUT/'avenue.json';avenue=json.loads(lane.read_text())
     for k,v in rooms.items():
         posts=avenue.setdefault('obstacles',[])

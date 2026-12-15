@@ -72,7 +72,7 @@ def cut_one(k,v,f,mi,excise):
             v,f,mi=excise(v,f,mi,lo,hi)
     # West junction with 728778430. The bridge continues on the east
     # side of the x=-103.00 section; its existing centreline stays clear.
-    v,f,mi=excise(v,f,mi,(-108.45,-67.65,9.735),(-103.,-62.71,13.09))
+    v,f,mi=excise(v,f,mi,(-108.45,-67.65,9.735),(-94.,-62.71,13.30))
     if k=='3421916245':
         # Select only the upright single-storey glazed ribbon, not the drum
         # column in the drop-off or its slab. Tolerate a sub-cm reprojection.

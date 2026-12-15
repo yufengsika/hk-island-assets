@@ -1,0 +1,996 @@
+"""Walkable Central pedestrian network, in the native east / north / mPD frame.
+
+Centreline vertices, bridge status, steps, cover and junctions use the OSM
+extract in geo/routes, © OpenStreetMap contributors, ODbL 1.0. No GPS/XY
+crossing is taken to mean a connection unless the paths share an OSM node.
+Grades are fitted to the local terrain and the section controls already used
+by harbour_returns, pier_links, the mall and exchange_rooms. An OSM layer
+number is a drawing order, not an altitude. Unmeasured bridge sections,
+supports, stair flights, canopy widths and Exchange edge circulation are
+interpretations for this world. There are no shortcuts between levels.
+"""
+from collections import defaultdict, Counter
+from math import atan2, ceil, hypot, sqrt
+import json
+import re
+
+import numpy as np
+import shapely as S
+from shapely.geometry import Point, LineString, Polygon, box
+from meshkit import QA, OUT, read, table, mxy, ml, parts
+from landscape import grd
+from public_piers import WALK_IDS
+from pier_links import EXCLUDED, SHARED_END
+
+IFC = {364280155,1374946179,1145065720,1145065719}
+FINANCE = {32511520,816482296,816482297}
+# The compass T at the Exchange frontage does not represent a second
+# structure floating through the three surveyed towers. Handle as a gallery.
+EXCHANGE = {728778434,1090683504,107302753,
+            1229261625,849116696,1229261626,
+            1229261627,148554991,1229261629,1229261631,
+            148554976,1229261628,1229261632,148554980}
+OWNED = set(EXCLUDED) | IFC | FINANCE | EXCHANGE | set(WALK_IDS)
+FOOT = {'footway','path','pedestrian','steps','cycleway'}
+EXTENT = box(-760.,-668.,870.,417.)
+NEAR = box(-365.,-380.,365.,315.)
+LABEL = '中環行人天橋'
+GROUP = '36 中環 / Elevated walkways'
+
+table([
+    ('FB granite','a69a8c',.48,.052,0,1,'tiles',.155),
+    ('FB tile','a1aaa9',.471,.09,0,1,'tiles',.14),
+    ('FB reveal','53605f',.392,.472),
+    ('FB turquoise','1e514f',.323,.461),
+    ('FB sage','6e8584',.394,.42),
+    ('FB quartz','d8d5c9',.47,.19),
+    ('FB stone','b4b1a5',.65,.071,0,1,'stone'),
+    ('FB fascia','cdc8b9',.407,.284),
+    ('FB brass','bd945b',.263,.669),
+    ('FB nickel','aeb6b5',.242,.742),
+    ('FB tread','8f9490',.628,.043,0,1,'stone'),
+    ('FB tactile','d8ad51',.493,.127),
+    ('FB frosted','87a7a2',.24,.155,0,.415,'glass',.49),
+    ('FB lamp','e8e2d0',.41,.098,1.11),
+])
+
+
+def _num(v,d=0.):
+    m=re.match(r'^\s*([+-]?\d+(?:\.\d+)?)',str(v))
+    return float(m[1]) if m else d
+
+
+def _bridge(t):
+    return ((t.get('bridge') not in (None,'no','0',False) or _num(t.get('layer'))>0)
+            and t.get('footway')!='crossing')
+
+
+def _deck(t):
+    return _bridge(t) or _num(t.get('level'))>0
+
+
+def _surface(t):
+    return (t.get('highway') in FOOT and t.get('tunnel') in (None,'no')
+            and _num(t.get('layer'))>=0 and _num(t.get('level'))>=0)
+
+
+def replaces_walk(row):
+    """Only bypass old mesh generation. roads.json retains its source lines."""
+    t=row['tag']
+    return (row['id'] in OWNED or
+            (_surface(t) and _deck(t)))
+
+
+def _q(p):
+    return [round(float(c),4) for c in p]
+
+
+def _polygon(g):
+    return [[[_q(xy) for xy in rr.coords[:-1]] for rr in (p.exterior,*p.interiors)]
+            for p in parts(g) if p.area>.0006]
+
+
+def _dist(a,b):
+    return hypot(b[0]-a[0],b[1]-a[1])
+
+
+def _lerp(a,b,t):
+    return tuple(u+(v-u)*t for u,v in zip(a,b))
+
+
+def _xy(p):
+    return tuple(p[:2])
+
+
+def _line(p):
+    return LineString([_xy(a) for a in p])
+
+
+def _ground(z):
+    return round(float(z)+.013,4)
+
+
+class _Book:
+    def __init__(self,w,out):
+        self.w=w
+        self.out=out
+        for k in ('floors','slopes','entries','paths','lifts','supports'):
+            out.setdefault(k,[])
+        self.before={k:len(v) for k,v in out.items() if isinstance(v,list)}
+        self.nf=w.nf
+        self.seq=Counter()
+        self.checked=set()
+        self.bases={}
+        self.meshes={}
+        self.log=defaultdict(list)
+        self.routes={}
+
+    def mesh(self,p,style):
+        # Bounded objects let the renderer cull the blocks behind the player.
+        key=(style,round(p[0]/106.),round(p[1]/106.))
+        if key not in self.meshes:
+            self.meshes[key]=self.w.mesh('%s %d · %d'%key,GROUP,
+                                          component='public footbridge',detail=style)
+        return self.meshes[key]
+
+    def code(self,prefix):
+        self.seq[prefix]+=1
+        return 'FB-%s-%04d'%(prefix,self.seq[prefix])
+
+    def entry(self,p):
+        loc=tuple(_q(p))
+        if loc in self.checked:
+            return
+        self.checked.add(loc)
+        self.out['entries'].append(list(loc))
+
+    def path(self,p):
+        pts=[]
+        for q in p:
+            if not pts or _dist(pts[-1],q)>.001:
+                pts.append(_q(q))
+        if len(pts)>1:
+            self.out['paths'].append(pts)
+
+    def flat(self,shape,z,name=LABEL,level='1F',prefix='Deck',blocks=()):
+        if shape.is_empty:
+            return
+        areas=_polygon(shape)
+        if not areas:
+            return
+        self.out['floors'].append(dict(
+            id=self.code(prefix),label=name,level=level,z=round(float(z),4),
+            areas=areas,blocks=[p for b in blocks for p in _polygon(b)]))
+
+    def grade(self,a,b,width,name=LABEL,level='1F',prefix='Ramp'):
+        if _dist(a,b)<.02:
+            return
+        if abs(a[2]-b[2])<.0005:
+            self.flat(_line([a,b]).buffer(width/2,cap_style=2),
+                      a[2],name,level,prefix)
+            return
+        item=dict(id=self.code(prefix),label=name,level=level,width=round(float(width),4))
+        item['from']=_q(a)
+        item['to']=_q(b)
+        self.out['slopes'].append(item)
+
+    def report(self):
+        for m in self.meshes.values():
+            m.done()
+        count={k:len(self.out[k])-self.before[k]
+               for k in ('floors','slopes','entries','paths','supports')}
+        count['triangles']=int(self.w.nf-self.nf)
+        notes={
+            'counts':count,'units':'EPSG:2326 less 834450,816250. Z in metres PD',
+            'source':'OSM contributors, ODbL. geo/routes. LandsD terrain and building silhouettes.',
+            'inferred':['Widths without a width tag, abutment heights, steelwork, flight divisions and rail openings',
+                        'The public path at Exchange follows the available frontage, not a measured interior',
+                        'No ground portal is invented for a route without an open surface tie'],
+            'byWay':self.routes,'audit':dict(self.log),
+            'assignedElsewhere':sorted(set(EXCLUDED)|IFC|set(WALK_IDS)),
+            'financeGeometry':sorted(FINANCE),'exchangeSpurs':sorted(EXCHANGE)}
+        (QA/'footbridges_v1.0.json').write_text(
+            json.dumps(notes,ensure_ascii=False,indent=1))
+        print('PUBLIC FOOTBRIDGES',count,flush=True)
+        return count
+
+
+def _finance(book,rows):
+    """Re-use the constructed deck, lift landing and the two real stair rests.
+    There is deliberately no lift action at the closed survey shaft."""
+    import harbour_returns as hr
+    z=hr.DECK
+    name='金融街行人天橋'
+    stem=[ml(*p) for p in rows[32511520]['p']]
+    arm=[ml(*p) for p in rows[816482296]['p']]
+    x=arm[1][0]
+    head=[(*stem[-1],z),(x,hr.PLAZA_S,z)]
+    pt=lambda v:mxy(*v)
+    span=[(x,hr.PLAZA_N),*reversed(stem[:-2])]
+    line=LineString(span)
+    L=line.length
+    stations={0.,L}
+    for a in span:
+        stations.add(line.project(Point(a)))
+    stations.update((1.25,2.5,3.75,5.,L-5.,L-3.75,L-2.5,L-1.25))
+    points=[]
+    for s in sorted(stations):
+        d=.1*s*s if s<5 else (L-5-.1*(L-s)**2 if s>L-5 else s-2.5)
+        b=line.interpolate(s)
+        points.append(mxy(b.x,b.y,z+(hr.BERTH-z)*d/(L-5)))
+    for a,b in zip(points,points[1:]):
+        book.grade(a,b,2*hr.HALF-.919,name,'上層','Finance')
+    throat=[pt(p) for p in head]
+    throat.append(mxy(x,arm[1][1],z))
+    apron=Polygon([mxy(u,v)[:2] for u,v in [
+        (arm[0][0]-.069,hr.PLAZA_S+.205),(-115.82,hr.PLAZA_S+.205),
+        (-115.82,hr.PLAZA_N-.204),(arm[0][0]-.069,hr.PLAZA_N-.204)]])
+    area=S.union_all([_line(throat).buffer(hr.HALF-.465,cap_style=2),apron,
+                      _line([throat[-1],points[0]]).buffer(1.379,cap_style=2)])
+    book.flat(area,z,name,'1F','Finance')
+    book.path(throat+points)
+    a,b=map(tuple,(rows[816482297]['p'][0],rows[816482297]['p'][-1]))
+    L=_dist(a,b)
+    rest=(L-36*.296-.36-.202)/2
+    run=.202
+    stair=[(*a,z),(*_lerp(a,b,run/L),z)]
+    for j in range(3):
+        run+=12*.296
+        dz=(j+1)*(z-hr.GROUND)/3
+        stair.append((*_lerp(a,b,run/L),z-dz))
+        if j<2:
+            run+=rest
+            stair.append((*_lerp(a,b,run/L),z-dz))
+    stair.append((*b,hr.GROUND))
+    for a,b in zip(stair,stair[1:]):
+        book.grade(a,b,2.115,name,'樓梯','Flight')
+    book.entry(stair[-1])
+    book.path([throat[-1],*stair])
+    book.log['finance']=[_q(throat[0]),_q(points[-1]),_q(stair[-1])]
+
+
+def _frame(a,b):
+    length=_dist(a,b)
+    ux=(b[0]-a[0])/length
+    uy=(b[1]-a[1])/length
+    def p(s,y=0,h=0):
+        return (a[0]+ux*s-uy*y,a[1]+uy*s+ux*y,
+                a[2]+(b[2]-a[2])*s/length+h)
+    return length,p
+
+
+def _skin(m,p,w,L,depth,key,edges='FB fascia',ends=True):
+    """Positive top winding, vertical reveals. Thickness is vertical even on ramps."""
+    h=w/2
+    m.quad(p(0,-h),p(L,-h),p(L,h),p(0,h),key)
+    m.quad(p(0,h,-depth),p(L,h,-depth),p(L,-h,-depth),p(0,-h,-depth),'FB stone')
+    for d in (-1,1):
+        y=d*h
+        x0,x1=(0,L) if d<0 else (L,0)
+        m.quad(p(x0,y,-depth),p(x1,y,-depth),p(x1,y),p(x0,y),edges)
+        if ends:
+            x=0 if d<0 else L
+            m.quad(p(x,d*h,-depth),p(x,-d*h,-depth),
+                   p(x,-d*h),p(x,d*h),edges)
+
+
+def _balustrade(m,p,L,w,start,end,close=True,stairs=False,stone=False):
+    if L-start-end<.23:
+        return
+    a,b=start,L-end
+    for side in (-1,1):
+        t=side*(w*.5-.121)
+        material='FB brass' if stone else 'FB nickel'
+        if close:
+            m.bar(p(a,t,.079),p(b,t,.079),.197,.16,'FB fascia')
+            m.bar(p(a,t,.2),p(b,t,.2),.046,.061,'FB reveal')
+        m.bar(p(a,t,1.101),p(b,t,1.101),.073,.078,material)
+        if stairs:
+            m.bar(p(a,t-side*.106,.852),p(b,t-side*.106,.852),.051,.061,material)
+        m.quad(p(a,t,.153 if close else .038),p(b,t,.153 if close else .038),
+               p(b,t,1.066),p(a,t,1.066),'FB frosted' if close else 'FB sage')
+        n=max(1,ceil((b-a)/(1.976 if close else 4.57)))
+        for j in range(n+1):
+            s=a+(b-a)*j/n
+            m.bar(p(s,t,.008),p(s,t,1.103),.057,.066,'FB reveal')
+            if stairs and j%2==0:
+                m.bar(p(s,t,.788),p(s,t-side*.106,.848),.042,.042,material)
+
+
+def _cover(m,p,L,w,close,a,b,depth=3.19,ground=None):
+    if L<.36:
+        return
+    green='FB turquoise'
+    half=w/2+.233
+    # Standing seam fascia, thin soffit and a recessed fixture line.
+    _skin(m,lambda s,v,h=0:p(s,v,depth+h),2*half,L,.163,'FB quartz',green)
+    if close:
+        for v in (-half+.038,half-.038):
+            m.bar(p(0,v,depth-.197),p(L,v,depth-.197),.11,.108,green)
+    n=max(1,ceil(L/4.82))
+    for j in range(n):
+        s=(j+.5)*L/n
+        if s<a or s>L-b:
+            continue
+        for d in (-1,1):
+            t=d*(w*.5-.143)
+            if ground is not None:
+                if not ground(p(s,t),.102):
+                    continue
+            m.bar(p(s,t),p(s,t,depth-.161),.129,.141,green)
+            if close:
+                m.bar(p(s,t,depth-.844),p(s,t-d*.742,depth-.253),.085,.108,'FB sage')
+                m.bar(p(s,t),p(s,t,.17),.18,.188,'FB nickel')
+        m.bar(p(s,-half+.17,depth-.242),p(s,half-.17,depth-.242),.131,.165,'FB sage')
+        if close:
+            station=L/n
+            m.bar(p(s-.405*station,0,depth-.218),p(s-.096*station,0,depth-.218),.159,.067,'FB lamp')
+
+
+def _flights(book,m,a,b,w,name,cover=False,close=True,skip0=0,skip1=0):
+    """Upward runs with level rests. Sweep the collision line through tread centres."""
+    if b[2]<a[2]:
+        return list(reversed(_flights(book,m,b,a,w,name,cover,close,skip1,skip0)))
+    L,p=_frame(a,b)
+    rise=b[2]-a[2]
+    count=max(1,ceil(rise/.172))
+    # If there is room, allow an intermediate landing after every 12..15 risers.
+    rest=max(0,min((count-1)//13,int((L-count*.266)/1.24)))
+    depth=min(1.64,(L-.265*count)/max(1,rest)) if rest else 0.
+    run=(L-rest*depth)/count
+    theta=atan2(b[1]-a[1],b[0]-a[0])
+    stair=[a]
+    s=0.
+    k=0
+    for group in range(rest+1):
+        n=round((group+1)*count/(rest+1))-k
+        z=rise/count
+        low=stair[-1]
+        high=(*p(s+n*run)[:2],a[2]+z*(k+n))
+        for j in range(n):
+            x=s+(j+.5)*run
+            surface=a[2]+z*(k+j+1)
+            m.box((*p(x)[:2],surface-.113),(run+.001,w,.226),'FB tread',theta)
+            if close or j==0 or j==n-1:
+                m.box((*p(x-run*.345)[:2],surface+.003),
+                      (min(.048,run*.24),w-.287,.006),
+                      'FB tactile' if j in (0,n-1) else 'FB nickel',theta)
+        k+=n
+        s+=n*run
+        stair.append(high)
+        d,q=_frame(low,high)
+        _skin(m,lambda x,v,h=0:q(x,v,h-.14),w-.142,d,.224,'FB stone')
+        if group<rest:
+            s+=depth
+            end=(*p(s)[:2],high[2])
+            stair.append(end)
+            d,q=_frame(high,end)
+            _skin(m,q,w,d,.349,'FB tread')
+    for i,(u,v) in enumerate(zip(stair,stair[1:])):
+        d,q=_frame(u,v)
+        begin=skip0 if i==0 else 0
+        end=skip1 if i==len(stair)-2 else 0
+        _balustrade(m,q,d,w,begin,end,close,True)
+        if cover:
+            _cover(m,q,d,w,close,begin,end,3.264)
+        book.grade(u,v,w-.49,name,'樓梯','Flight')
+    return stair
+
+
+def _pin(book,p,width,material=None):
+    disk=Point(*p[:2]).buffer(width*.5,quad_segs=3)
+    if material:
+        m=book.mesh(p,'Bridge knuckles')
+        # A tiny reveal avoids the coplanar overlay on the adjoining deck.
+        m.extrude(disk,p[2]-.388,p[2]+.008,'FB fascia',material)
+    return disk
+
+
+def _exchange(book,rows):
+    """Four survey cuts on the IFC side feed the Exchange station frontage.
+    EXP already owns the stair well, reception hall and rotunda."""
+    from exchange_rooms import _pt,P
+    def pt(x,y,z=P):
+        return tuple(_pt(x,y,z))
+    name='交易廣場北廊'
+    m=book.mesh(pt(0,26.),'Podium arcade')
+    # Arcade aligned to the exposed room cuts. Retain the sky-lit gallery
+    # from 34.18 to 65.18, the original lift, the staircase and the atrium.
+    cuts=[(-79.67,23.54,34.37,27.664),
+          (-79.67,26.7,-75.28,29.11),(-44.56,26.7,-39.93,29.31),
+          (-7.94,26.7,-3.49,33.33),(26.01,26.7,30.47,33.44),
+          (-46.535,13.452,-42.243,24.51),
+          (64.736,27.25,75.606,30.22),(97.981,27.25,114.39,30.22),
+          (110.228,-23.227,114.395,28.069),(111.42,-23.227,114.976,-19.28)]
+    def rect(a,b,c,d):
+        return Polygon([pt(i,j)[:2] for i,j in [(a,b),(c,b),(c,d),(a,d)]])
+    face=S.union_all([rect(*c) for c in cuts])
+    existing=S.union_all([rect(34.18,21.15,46.607,27.753),rect(44.802,21.27,65.18,28.712),
+                          rect(29.66,20.68,36.546,27.753),rect(75.47,13.733,98.113,30.798),
+                          rect(-46.562,-17.753,-42.092,13.626)])
+    visible=face.difference(existing)
+    m.extrude(visible,P-.135,P,'FB stone','FB granite')
+    m.extrude(visible,P+3.249,P+3.36,'FB quartz')
+    book.flat(visible,P,name,'1F','Exchange')
+    def run(pts):
+        book.path([pt(*p) for p in pts])
+    run([(-77.48,25.53),(-44.36,25.53),(-42.33,25.53),(-5.59,25.53),
+         (28.17,25.53),(32.2,26.34),(42.811,26.34),(46.02,26.43),
+         (59.55,26.43),(64.27,27.718),(64.276,28.69)])
+    run([(-44.36,25.53),(-44.36,10.979)])
+    run([(64.276,28.69),(75.564,28.69),(98.024,28.69),(112.18,28.69),
+         (112.18,-21.321),(114.79,-21.321)])
+    # Metal portals and a cased luminous head at the two real atrium openings.
+    for x in (75.564,98.024):
+        for y in (27.223,30.243):
+            m.bar(pt(x,y),pt(x,y,P+3.354),.155,.087,'FB brass')
+        m.bar(pt(x,27.18,P+3.313),pt(x,30.29,P+3.313),.18,.108,'FB nickel')
+        m.bar(pt(x,27.42,P+3.242),pt(x,30.08,P+3.242),.074,.039,'FB lamp')
+    # Coffer reveals set back from the ramp mouths. No bar spans a through way.
+    for a,b,c,d in (cuts[0],cuts[5],cuts[6],cuts[7],cuts[8]):
+        lateral=c-a>d-b
+        length=max(c-a,d-b)
+        n=max(1,round(length/3.52))
+        for j in range(n):
+            f=(j+.5)/n
+            x,y=(a+(c-a)*f,(b+d)*.5) if lateral else ((a+c)*.5,b+(d-b)*f)
+            dx,dy=(.797,0.) if lateral else (0.,.797)
+            m.bar(pt(x-dx,y-dy,P+3.211),pt(x+dx,y+dy,P+3.211),.146,.072,'FB lamp')
+    # Fifth opening at (64.276,28.69) belongs to pier_links / EXP.
+    for start,end in [
+        ((-76.75,-69.23),(-77.48,29.01)),
+        ((-42.30,-70.37),(-42.33,29.18)),
+        ((-5.55,-70.54),(-5.89,33.189)),
+        ((28.,-70.70),(28.079,33.334))]:
+        src=mxy(*start,9.88)
+        target=pt(*end)
+        # Keep the mall sill level across the wall, then meet the public
+        # Exchange floor with a single straight rise. No lower duplicate deck.
+        v=mxy(start[0],-74.587,9.88)
+        v2=(*_lerp(v,target,.973)[:2],P)
+        low=(end[0],25.53)
+        for j,(a,b) in enumerate(((src,v),(v,v2),(v2,target))):
+            L,q=_frame(a,b)
+            if j==1:
+                _skin(m,q,4.04,L,.439,'FB granite')
+                _balustrade(m,q,L,4.04,.119,.033,True,False,True)
+                for side in (-1,1):
+                    m.bar(q(0,1.293*side,-.559),q(L,1.293*side,-.559),.36,.267,'FB stone')
+                    m.bar(q(0,1.883*side,-.283),q(L,1.883*side,-.283),.331,.127,'FB sage')
+                for offset in (.18,L-.18):
+                    m.bar(q(offset,-1.78,.009),q(offset,1.78,.009),.066,.016,'FB reveal')
+            elif j==0:
+                # The IFC hall owns the interior top face. Do not cover its sill.
+                L2,face2=_frame(mxy(start[0],-72.255,9.88),b)
+                _skin(m,face2,3.947,L2,.348,'FB granite')
+            else:
+                _skin(m,q,3.928,L,.384,'FB granite')
+            book.grade(a,b,3.557,name,'1F','HarbourView')
+        book.path([src,v,v2,target,pt(*low)])
+        book.log['exchangeThresholds'].append([_q(src),_q(v),_q(v2),_q(target)])
+    # Eastern arm slopes gently down into the Jardine bridge. Its shared
+    # node is also registered by the route graph. No right-angle end rail.
+    a=pt(114.79,-21.321)
+    b=(*rows[107302753]['p'][-1],9.88)
+    L,q=_frame(a,b)
+    _skin(m,q,3.876,L,.491,'FB granite')
+    _balustrade(m,q,L,3.876,.592,2.416,True)
+    book.grade(a,b,3.396,name,'1F','Exchange')
+    book.path([pt(112.18,-21.321),a,b])
+    book.log['surveyConflict'].append([1090683504,'Lower stair ends inside the solid E3 lobby. Use actual EXP hall portico and station stair.'])
+    book.log['surveyConflict'].append([728778434,'The western axial trace crosses occupied E3. Follow its open north edge to the EXP west lobby portal.'])
+
+
+class _Sites:
+    """Reserve ground-level passageways for vehicles and pedestrians."""
+    def __init__(self,routes,book):
+        self.book=book
+        self.post=defaultdict(list)
+        self.taken=[]
+        self.traffic=[]
+        self.build=[]
+        for row in routes.values():
+            t=row['tag']
+            if t.get('tunnel') not in (None,'no') or _num(t.get('layer'))<0:
+                continue
+            kind=t.get('highway')
+            if not kind or len(row['p'])<2:
+                continue
+            if kind in FOOT:
+                if _deck(t) or kind=='steps':
+                    continue
+                half=.86
+            else:
+                if t.get('bridge') and _num(t.get('layer'))>=1:
+                    continue
+                lanes=_num(t.get('lanes'),1 if kind in (
+                    'service','trunk_link','motorway_link','residential','unclassified') else 2)
+                half=.42+.5*min(20.5,_num(t.get('width'),lanes*3.24+.451))
+            line=LineString(row['p'])
+            if not line.intersects(EXTENT):
+                continue
+            shape=line.buffer(half,quad_segs=2)
+            if kind not in FOOT:
+                self.traffic.append(shape)
+            self.taken.append(shape)
+        for b in read('build'):
+            top=b.get('h')
+            if not top or top<4.26 or (b.get('b') or 0)>18:
+                continue
+            for poly in b.get('p',[]):
+                if not poly or len(poly[0])<3:
+                    continue
+                g=Polygon(poly[0],poly[1:])
+                if g.intersects(EXTENT):
+                    self.build.append(g if g.is_valid else g.buffer(0))
+        path=OUT/'avenue.json'
+        if path.exists():
+            data=json.loads(path.read_text())
+            for v in data.get('obstacles',[]):
+                if len(v)>=4:
+                    self.taken.append(Point(*v[:2]).buffer(hypot(v[2],v[3])+.131,quad_segs=2))
+            for loop in data.get('newWalls',[]):
+                if len(loop)>=3:
+                    self.build.append(Polygon(loop))
+        self.road=S.STRtree(self.traffic)
+        self.walls=S.STRtree(self.build)
+        self.hard=S.STRtree(self.taken+self.build)
+
+    def clear(self,xy,r,tree):
+        return not len(tree.query(Point(*xy[:2]),predicate='dwithin',distance=r))
+
+    def reserve(self,p,r,ground_z=None):
+        if not self.clear(p,r+.139,self.hard):
+            return False
+        grid=(round(p[0]/3),round(p[1]/3))
+        for u in (-1,0,1):
+            for v in (-1,0,1):
+                for a,s in self.post.get((grid[0]+u,grid[1]+v),()):
+                    if _dist(p,a)<max(1.15,r+s+.46):
+                        return False
+        self.post[grid].append((p,r))
+        if ground_z is None:
+            ground_z=p[2]
+        # Existing nav obstacles are planar. Only report supports at pavement height.
+        self.book.out['supports'].append([*_q(p[:2]),round(r,3),round(r,3),0.,'circle'])
+        return True
+
+    def support(self,m,p,L,w,close):
+        if L<8:
+            return
+        n=max(1,round(L/23.06))
+        for i in range(n):
+            for shift in (0.,-.19,.19,-.354,.354):
+                x=(i+.5+shift)*L/n
+                upper=p(x,0,-.499)
+                base=self.book.bases.get(_xy(upper))
+                if base is None:
+                    base=_ground(grd([upper[:2]])[0])
+                if upper[2]<base+2.61:
+                    continue
+                radius=.408 if close else .473
+                if not self.reserve(upper,radius+.121,base):
+                    continue
+                a=(*upper[:2],base-.219)
+                m.pipe(a,p(x,0,-1.386),radius,'FB stone',9,radius*.935)
+                m.pipe(p(x,0,-1.386),p(x,0,-.945),radius*.935,'FB stone',9,radius*1.65)
+                m.bar(p(x,-.35*w,-.79),p(x,.35*w,-.79),.878,.492,'FB stone')
+                if close:
+                    for y in (-.248*w,.248*w):
+                        m.bar(p(x,y-.232,-.537),p(x,y+.232,-.537),.616,.115,'FB reveal')
+                    m.pipe(a,(*a[:2],base+.332),radius+.118,'FB fascia',9,radius+.037)
+                break
+
+
+def _covered(t):
+    return t.get('covered')=='yes' or t.get('bridge')=='covered'
+
+
+def _rows(rows,book):
+    """Keep the exact projected vertices at joints; do not snap XY crossings."""
+    elevated={}
+    steps={}
+    ground={}
+    grade_ties=defaultdict(set)
+    shared={tuple(z) for z in SHARED_END.values()}
+    portals=set(shared)
+    for key,row in rows.items():
+        t=row['tag']
+        if not _surface(t) or len(row['p'])<2:
+            continue
+        pts=[]
+        for x,y in row['p']:
+            if not pts or _dist(pts[-1],(x,y))>.018:
+                pts.append((x,y))
+        if key in OWNED:
+            portals.update(pts)
+            continue
+        if len(pts)<2 or not LineString(pts).intersects(EXTENT):
+            continue
+        if key in SHARED_END:
+            last=SHARED_END[key]
+            j=min(range(len(pts)),key=lambda i:_dist(pts[i],last))
+            if _dist(pts[j],last)>.08:
+                raise ValueError('Changed pier crossing '+str(key))
+            pts=pts[:j]+[tuple(last)]
+        if key==728925102:
+            # Clip only the portion inside the IFC concourse. The outgoing
+            # bridge and the public corridor share a single wall reveal.
+            pts[0]=mxy(-126.,46.58878892)[:2]
+            portals.add(pts[0])
+        if t['highway']=='steps':
+            steps[key]=pts
+        elif _deck(t):
+            elevated[key]=pts
+        else:
+            for p in pts:
+                grade_ties[p].add(key)
+            if _covered(t):
+                ground[key]=pts
+    # One plain continuation at the west end is directly connected to the
+    # ramp and to the lower public footpath. Use its existing alignment.
+    if 728925102 in elevated and 728925103 in rows:
+        end=elevated[728925102][-1]
+        foot=[tuple(q) for q in rows[728925103]['p']]
+        if foot[0]==end and LineString(foot).length>16:
+            steps[728925103]=foot
+            grade_ties[end].discard(728925103)
+            book.log['inferredGradeTie'].append([728925103,'Continuation to the existing west walk below the crossing'])
+    return elevated,steps,ground,grade_ties,portals
+
+
+def _profiles(book,rows,sites,elevated,steps,ground,ties,portals):
+    """Estimate section controls once per *node*, including mid-way forks."""
+    xy=sorted({p for group in (elevated,steps,ground) for line in group.values() for p in line})
+    surface=book.bases
+    surface.update({p:_ground(z) for p,z in zip(xy,grd(xy))})
+    adjacency=defaultdict(set)
+    owner=defaultdict(set)
+    for key,pts in elevated.items():
+        for a,b in zip(pts,pts[1:]):
+            adjacency[a].add(b)
+            adjacency[b].add(a)
+            owner[a].add(key)
+            owner[b].add(key)
+    for key,pts in steps.items():
+        for p in (pts[0],pts[-1]):
+            owner[p].add(key)
+    heights={}
+    anchors={}
+    grounded=set()
+    for key in (1356576713,32511953,905355580,728925102,244910935,244910936,295407425):
+        for p in elevated.get(key,()):
+            anchors[p]=9.88
+    for key in (907228280,907228281,174870826,907227670,913004386,913004387):
+        for p in elevated.get(key,()):
+            anchors[p]=15.16
+    # Preserve shared geography. A higher layer passing over roads needn't
+    # be a full storey above the next overpass in the same walkway.
+    remaining=set(adjacency)
+    while remaining:
+        seed=min(remaining)
+        stack=[seed]
+        group=set()
+        while stack:
+            p=stack.pop()
+            if p in group:
+                continue
+            group.add(p)
+            remaining.discard(p)
+            stack.extend(adjacency[p]-group)
+        top=any(anchors.get(p)==15.16 for p in group)
+        kinds=[rows[k]['tag'] for p in group for k in owner[p] if k in elevated]
+        lv=[_num(t.get('level')) for t in kinds]
+        default=2 if top or (lv and min(lv)>=2) else 1
+        controls={}
+        for p in group:
+            explicit=[_num(rows[k]['tag'].get('level')) for k in owner[p] if k in elevated]
+            level=max([default]+explicit)
+            target=surface[p]+5.942+(min(level,3.)-1.)*4.154
+            controls[p]=anchors.get(p,round(target,3))
+            if p in portals or len(owner[p])!=1 or len(adjacency[p])!=1 or not ties.get(p):
+                continue
+            k=next(iter(owner[p]))
+            path=elevated[k]
+            line=LineString(path if p==path[0] else list(reversed(path)))
+            ramp=rows[k]['tag'].get('footway')=='ramp'
+            # A lower tie requires an explicit mapped surface continuation and
+            # enough run before any lane. Never lower a deck over live traffic.
+            d=line.length
+            if p not in anchors and (d>16.8 or ramp) and all(
+                    sites.clear(line.interpolate(x).coords[0],1.11,sites.road)
+                    for x in np.arange(0.,min(d,15.48),1.86)):
+                controls[p]=surface[p]
+                grounded.add(p)
+                anchors[p]=surface[p]
+        # Mild longitudinal smoothing of the DTM, preserving all thresholds.
+        heights.update(controls)
+        for _ in range(12):
+            update={}
+            for p,v in controls.items():
+                if p in anchors:
+                    continue
+                total=.12
+                result=.12*v
+                for q in sorted(adjacency[p]):
+                    wt=1/max(.33,_dist(p,q))
+                    result+=wt*heights[q]
+                    total+=wt
+                update[p]=max(surface[p]+.044,result/total)
+            heights.update(update)
+        stairset=sorted({k for p in group for k in owner[p] if k in steps})
+        groupkeys=sorted({k for p in group for k in owner[p] if k in elevated})
+        mode='shared' if any(p in portals for p in group) else 'stairs' if stairset else (
+             'grade' if grounded & group else 'no mapped ground tie')
+        book.log['components'].append(dict(ways=groupkeys,steps=stairset,access=mode))
+    for p,z in list(heights.items()):
+        heights[p]=round(z,4)
+    # Resolve real landings joining successive stair ways. A node common
+    # to two flights is one landing, even when the second way lacks layer.
+    flights={}
+    stairs_at=defaultdict(list)
+    for k,p in steps.items():
+        stairs_at[p[0]].append(k)
+        stairs_at[p[-1]].append(k)
+    todo=[k for k,p in steps.items() if p[0] in heights or p[-1] in heights]
+    while todo:
+        k=todo.pop()
+        if k in flights:
+            continue
+        pts=steps[k]
+        flights[k]=pts
+        for p in (pts[0],pts[-1]):
+            for other in stairs_at[p]:
+                if other not in flights:
+                    todo.append(other)
+    internal={}
+    for k,pts in flights.items():
+        for p in (pts[0],pts[-1]):
+            if p in heights:
+                continue
+            if len(stairs_at[p])>1 and not ties.get(p):
+                internal[p]=surface[p]+2.97
+            else:
+                heights[p]=surface[p]
+                grounded.add(p)
+    heights.update(internal)
+    for _ in range(28):
+        for p in sorted(internal):
+            total=0.
+            z=0.
+            for k in stairs_at[p]:
+                u=flights[k]
+                end=u[-1] if u[0]==p else u[0]
+                weight=1/max(.25,_dist(p,end))
+                z+=heights[end]*weight
+                total+=weight
+            heights[p]=round(z/total,4)
+    for p in sorted(grounded):
+        book.entry((*p,heights[p]))
+    for k,pts in steps.items():
+        if k in flights:
+            continue
+        t=rows[k]['tag']
+        if _bridge(t):
+            book.log['unresolvedStair'].append([k,'No elevated continuation at either endpoint'])
+        # A mapped hillside stair can still use its true terrain difference.
+        # Do not raise steps into empty space on the level reclaimed streets.
+        if abs(surface[pts[-1]]-surface[pts[0]])>.224:
+            flights[k]=pts
+            for p in (pts[0],pts[-1]):
+                if p not in heights:
+                    heights[p]=surface[p]
+                    grounded.add(p)
+                    book.entry((*p,heights[p]))
+        elif _covered(t):
+            ground[k]=pts
+    return heights,flights,grounded
+
+
+def _keyname(tags,default):
+    return (tags.get('name:zh') or tags.get('name') or default)[:44]
+
+
+def _width(tags,default,ceiling):
+    v=_num(tags.get('width'),default)
+    return min(ceiling,max(1.68,v))
+
+
+def _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals):
+    # Each junction has a shared height. Rail returns end before a joining
+    # path, including a stair that meets the side of a way at a middle vertex.
+    axes=defaultdict(list)
+    widths={}
+    for source,stairs in ((elevated,False),(flights,True)):
+        for k,pts in source.items():
+            t=rows[k]['tag']
+            w=_width(t,2.41 if stairs else 3.88,4.575 if stairs else 7.656)
+            widths[k]=w
+            for index,(a,b) in enumerate(zip(pts,pts[1:])):
+                if not stairs or not index:
+                    axes[a].append((k,b,w,stairs))
+                if not stairs or index==len(pts)-2:
+                    axes[b].append((k,a,w,stairs))
+    # A fifth link merges on the side of the north-south Jardine line.
+    portals.add(tuple(rows[107302753]['p'][-1]))
+    def gap(p):
+        if p in portals:
+            return 2.253
+        adjacent=axes[p]
+        if len(adjacent)>2:
+            return max(a[2] for a in adjacent)*.5+.237
+        if len(adjacent)==2:
+            a,b=adjacent
+            u,v=a[1],b[1]
+            c=sum((u[j]-p[j])*(v[j]-p[j]) for j in (0,1))/(_dist(u,p)*_dist(v,p))
+            c=min(1.,max(-1.,c))
+            return min(2.4,max(a[2],b[2])*.5*sqrt((1+c)/max(.14,1-c))+.025)
+        return .104
+    # Only the platform side of a stair mouth is extended. A full landing
+    # disk extending down a flight would float above the lower few treads.
+    joint={}
+    for p,links in axes.items():
+        dz=heights[p]
+        horizontal=[t for t in links if not t[3]]
+        if not horizontal or len(links)<2:
+            continue
+        r=max(t[2] for t in horizontal)*.5
+        if len(horizontal)>=2 and gap(p)>.115:
+            joint[p]=_pin(book,(*p,dz),2*r-.36,'FB tile')
+        elif len(horizontal)>=2:
+            joint[p]=Point(*p).buffer(.48,quad_segs=2)
+        if p in joint:
+            book.flat(joint[p].buffer(-.139),dz,LABEL,'1F','Land')
+    for k,pts in elevated.items():
+        t=rows[k]['tag']
+        name=_keyname(t,LABEL)
+        path=[(*p,heights[p]) for p in pts]
+        w=widths[k]
+        width=w-.492
+        level='2F' if k in (907228280,907228281,174870826,907227670,913004386,913004387) else '1F'
+        covered=_covered(t)
+        profile=[path[0]]
+        flat=all(abs(a[2]-path[0][2])<.00045 for a in path)
+        if flat:
+            book.flat(_line(pts).buffer(width*.5,cap_style=2,join_style=1,quad_segs=3),
+                      path[0][2],name,level,'Walk')
+        for a,b in zip(path,path[1:]):
+            mid=_lerp(a,b,.5)
+            u,v=_xy(a),_xy(b)
+            L,p=_frame(a,b)
+            m=book.mesh(mid,'Covered walkway' if covered else 'Public footbridge')
+            close=NEAR.intersects(Point(*mid[:2]))
+            sa,sb=gap(u),gap(v)
+            dz=abs(a[2]-b[2])
+            if dz>.236 and dz/L>.226:
+                profile.extend(_flights(book,m,a,b,w,name,covered,close,sa,sb)[1:])
+                continue
+            _skin(m,p,w,L,.498,'FB tile')
+            if close and L>3:
+                for side in (-1,1):
+                    y=side*w*.383
+                    m.bar(p(0,y,-.554),p(L,y,-.554),.236,.186,'FB stone')
+                    m.bar(p(0,side*w*.497,-.194),p(L,side*w*.497,-.194),
+                          .052,.131,'FB sage')
+                bays=max(1,round(L/5.72))
+                for j in range(1,bays):
+                    x=L*j/bays
+                    m.bar(p(x,.404*w,.004),p(x,-.404*w,.004),.024,.008,'FB reveal')
+            _balustrade(m,p,L,w,sa,sb,close)
+            if covered:
+                _cover(m,p,L,w,close,sa,sb)
+            if not flat:
+                book.grade(a,b,width,name,level,'Link')
+            profile.append(b)
+            if L>9:
+                sites.support(m,p,L,w,close)
+        book.path(profile)
+        book.routes[k]=dict(type='covered bridge' if covered else 'open bridge',label=name,
+                            grade=[round(v[2],4) for v in path],width=w,
+                            mouths=[_q(path[0]),_q(path[-1])])
+    for k,pts in flights.items():
+        t=rows[k]['tag']
+        w=widths[k]
+        name=_keyname(t,'天橋樓梯')
+        start,end=heights[pts[0]],heights[pts[-1]]
+        length=LineString(pts).length
+        path=[(*pts[0],start)]
+        pos=0.
+        for a,b in zip(pts,pts[1:]):
+            pos+=_dist(a,b)
+            z=heights.get(b,start+(end-start)*pos/length)
+            path.append((*b,z))
+        profile=[path[0]]
+        for i,(a,b) in enumerate(zip(path,path[1:])):
+            mid=_lerp(a,b,.5)
+            m=book.mesh(mid,'Stairs and landings')
+            close=NEAR.intersects(Point(*mid[:2]))
+            L,p=_frame(a,b)
+            u,v=_xy(a),_xy(b)
+            # Separate the handrails just enough for a clear landing.
+            begin=.206 if u in grounded or not i else .036
+            stop=.206 if v in grounded or i+2==len(path) else .036
+            if abs(a[2]-b[2])<=max(.127,.129*L):
+                _skin(m,p,w,L,.304,'FB tread')
+                _balustrade(m,p,L,w,begin,stop,close)
+                if _covered(t):
+                    _cover(m,p,L,w,close,begin,stop,3.145)
+                book.grade(a,b,w-.49,name,'樓梯','Rest')
+                profile.append(b)
+            else:
+                profile.extend(_flights(book,m,a,b,w,name,_covered(t),close,begin,stop)[1:])
+            if i+2<len(path):
+                book.flat(_pin(book,b,min(w-.448,1.41),'FB tread'),b[2],name,'樓梯','Rest')
+        for v in (path[0],path[-1]):
+            if _xy(v) in grounded:
+                book.flat(Point(*v[:2]).buffer(.573,quad_segs=3),v[2],name,'G','Foot')
+        book.path(profile)
+        book.routes[k]=dict(type='stair or connecting ramp',label=name,
+                            width=w,mouths=[_q(path[0]),_q(path[-1])],
+                            grade_m=round(end-start,4),run_m=round(length,3))
+        if abs(end-start)/length>.71:
+            book.log['steepStair'].append([k,round(length,3),round(end-start,3)])
+
+
+def _ground_covers(book,sites,ground,rows):
+    # Only add roof and free-standing posts on unoccupied stretches. The two
+    # parallel pier colonnades lie under measured gallery roofs, so they are
+    # clipped to their remaining outdoor runs just like shopfront walkways.
+    clearance=S.STRtree(sites.traffic+sites.build)
+    covered=0.
+    drawn=0.
+    for k,pts in ground.items():
+        t=rows[k]['tag']
+        guide=LineString(pts)
+        if guide.length<.41:
+            continue
+        w=_width(t,2.893,4.71)
+        half=w*.5+.163
+        no_passage=clearance.query(guide,predicate='dwithin',distance=half+.04)
+        open_runs=guide
+        if len(no_passage):
+            mask=S.union_all(clearance.geometries.take(no_passage),grid_size=.016)
+            open_runs=guide.difference(mask.buffer(half,quad_segs=2))
+        runlength=0.
+        for span in S.get_parts(open_runs):
+            if span.geom_type!='LineString' or span.length<2.39:
+                continue
+            # Follow the actual grade, leaving the original paving in roads.
+            xy=list(span.simplify(.029).segmentize(8.65).coords)
+            zs=grd(xy)
+            points=[(*p,_ground(z)) for p,z in zip(xy,zs)]
+            valid=[]
+            for a,b in zip(points,points[1:]):
+                if _dist(a,b)<.31:
+                    continue
+                m=book.mesh(a,'Street cover')
+                L,p=_frame(a,b)
+                _cover(m,p,L,w,NEAR.intersects(Point(*a[:2])),.216,.216,3.111,sites.reserve)
+                if t.get('level') is not None or t['highway']=='steps':
+                    _skin(m,p,w-.11,L,.055,'FB tile',ends=False)
+                runlength+=L
+                valid.extend([a,b])
+            if len(valid)>=2:
+                book.path(valid)
+        covered+=guide.length
+        drawn+=runlength
+        book.routes[k]=dict(type='street cover',available_m=round(runlength,2),
+                            sheltered_or_excluded_m=round(guide.length-runlength,2))
+    book.log['gradeCanopy']=[round(covered,2),round(drawn,2)]
+
+
+def furnish_bridges(w,out):
+    """Extend a shared Pack and manifest. All external coordinates are global."""
+    book=_Book(w,out)
+    rows={r['id']:r for r in read('routes')}
+    _finance(book,rows)
+    _exchange(book,rows)
+    sites=_Sites(rows,book)
+    elevated,steps,ground,ties,portals=_rows(rows,book)
+    heights,flights,grounded=_profiles(book,rows,sites,elevated,steps,ground,ties,portals)
+    _origin_decks(book,rows,sites,elevated,flights,heights,grounded,portals)
+    _ground_covers(book,sites,ground,rows)
+    book.log['joints']=[dict(id=k,at=_q([*p,heights[tuple(p)]])) for k,p in SHARED_END.items()
+                        if tuple(p) in heights]
+    book.log['terrainMouths']=[_q((*p,heights[p])) for p in sorted(grounded)]
+    return book.report()

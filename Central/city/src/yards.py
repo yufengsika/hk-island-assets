@@ -238,7 +238,7 @@ def link_to_pier(world,marks):
     def local(u,v,z):return (*uv(u,v),z)
     def support(u,v,z,r):return (*uv(u,v),z,angle+r)
     covered(world,marks,'IFC east • cross street glazed walk',
-       [local(107.48,38.3,11.012),local(117.,38.3,11.012),local(146.18,38.3,10.819),local(150.,38.3,10.819)],5.61,True,
+       [local(107.48,38.3,11.012),local(117.,38.3,11.012),local(146.18,38.3,10.819),local(147.24,38.3,10.819)],5.61,True,
        [support(115.94,38.3,11.012,0),support(147.,38.3,10.819,0)])
 
     # Continuation is furnished by pier_links following the new terrace head.
