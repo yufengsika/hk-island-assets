@@ -39,23 +39,48 @@ def clock(m,x,y,z,rad):
 def landmark(f,b,xf,yf):
     wall=Mesh('P7_Arcade_Stucco');ribs=Mesh('P7_Semicircle_Mullions');trim=Mesh('P7_Cornices');p=Mesh('P7_ClockTower')
     y=yf+.04
-    wall.box((0,y+1.99,6.03),(14.22,3.87,4.82),'Calcite')
+    # Two traversable portals align with the surveyed landings, before the paid area.
+    # Nothing bridges a clear opening at x=+/-5.20 between upper-deck z=3.55
+    # and z=6.37. Preserve the clock chamber, central window and its cornice.
+    for a,c in [(-7.11,-6.40),(-4.,4.),(6.40,7.11)]:
+        wall.box(((a+c)*.5,y+1.99,(8.44+f)*.5),(c-a,3.87,8.44-f),'Calcite')
+    for side in (-1.,1.):
+        cx=5.2*side
+        wall.box((cx,y+1.99,7.405),(2.4,3.87,2.07),'Calcite')
+        for jamb in (-1.,1.):
+            u=cx+jamb*1.188
+            wall.box((u,y+1.99,f+.537),(.047,3.85,1.074),'Tile')
+            wall.box((u,y+1.99,f+1.093),(.064,3.85,.056),'Verdigris')
+            trim.tube((u-jamb*.078,y+.09,f+.934),(u-jamb*.078,y+3.85,f+.934),.029,'Steel',10)
+            for dy in (.19,1.81,3.78):
+                trim.tube((u,y+dy,f+.903),(u-jamb*.079,y+dy,f+.903),.021,'Steel',8)
+            for dy in (.022,3.935):
+                trim.box((u,y+dy,f+1.391),(.097,.118,2.782),'Verdigris')
+                trim.box((u,y+dy,f+.114),(.137,.165,.228),'Granite')
+        for dy in (.49,1.99,3.49):
+            trim.box((cx,y+dy,6.325),(2.365,.116,.091),'Pearl')
+            trim.box((cx,y+dy,6.27),(1.137,.064,.026),'LED')
+        for dy in (-.009,3.935):
+            trim.box((cx,y+dy,6.3),(2.508,.176,.18),'DarkJade')
+            for n in range(-5,6):
+                trim.box((cx+n*.203,y+dy,f+.011),(.11,.276,.022),'StepBand')
+        socket('P7_Bridge_'+('East' if side>0 else 'West'),(cx,y+.24,f),role='walk')
     wall.box((0,y+2.32,8.71),(7.45,4.38,.99),'Calcite')
     for x in [-6.85,-3.63,3.63,6.85]:
         top=9.48 if abs(x)<4 else 8.8
         trim.box((x,y-.092,(top+3.54)*.5),(.33,.31,top-3.54),'Verdigris')
         trim.box((x,y-.092,top-.08),(.54,.49,.16),'PortGreen')
         trim.box((x,y-.092,4.08),(.54,.44,.19),'PortGreen')
-    for x in [-5.22,5.22]:
-        arched(ribs,x,y-.027,4.35,.79,1.88,'DarkJade',4)
+    for x in [-5.2,5.2]:
+        arched(ribs,x,y-.027,6.416,1.01,.087,'DarkJade',6)
         for k in (-1,1):
-            trim.box((x+k*1.18,y-.068,6.23),(.23,.08,3.77),'Pearl')
-            trim.box((x+k*1.18,y-.104,7.92),(.37,.11,.11),'Sandstone')
+            trim.box((x+k*1.258,y-.068,6.23),(.178,.08,3.77),'Pearl')
+            trim.box((x+k*1.258,y-.104,7.92),(.37,.11,.11),'Sandstone')
     arched(ribs,0,y-.029,4.035,2.93,.58,'DarkJade',10)
     for h,w,d,col in [(3.64,14.51,.22,'PortGreen'),(3.88,14.7,.15,'Verdigris'),(8.24,14.64,.12,'Verdigris'),(8.39,14.74,.1,'PortGreen'),(9.14,7.6,.19,'Verdigris'),(9.29,7.82,.11,'DarkJade')]:
         if h in (8.24,8.39):
             for side in (-1,1):trim.box((side*5.395,y-.07,h),((w-7.05)*.5,.49,d),col)
-        else:trim.box((0,y-.07,h),(w,.49,d),col)
+        else:trim.box((0,y-.07,h),(min(7.87,w) if h<4 else w,.49,d),col)
     for x in (-5.27,5.27):railing(trim,(x-1.37,y+.24),(x+1.37,y+.24),8.44,.39,'PortGreen',1)
     # Independent tower envelope and four dial faces
     yy=y+2.19
@@ -82,12 +107,12 @@ def landmark(f,b,xf,yf):
             text3('HK_%s'%i,ch,((i-1.5)*.96,y-.07,8.764),.795,'Vermilion',font=typ,depth=.029)
     # Enclosed sunshade with slender painted struts
     a=Mesh('P7_Canopy_Fascia');g=Mesh('P7_Awning_Ribs')
-    a.box((0,y-.606,3.732),(14.5,1.832,.082),'Canopy',(radians(19),0,0))
-    for j in range(19):
-        x=-7.2+.8*j
+    a.box((0,y-.606,3.732),(7.77,1.832,.082),'Canopy',(radians(19),0,0))
+    for j in range(11):
+        x=-3.8+.76*j
         g.rail((x,y-1.494,3.415),(x,y+.241,4.02),.034,.077,'Verdigris')
         if j%3==0:g.tube((x,y-.01,2.96),(x,y-1.38,3.406),.032,'DarkJade',10)
-    a.box((0,y-1.48,3.396),(14.6,.21,.18),'DarkJade');a.finish(.012);g.finish(.004)
+    a.box((0,y-1.48,3.396),(7.835,.21,.18),'DarkJade');a.finish(.012);g.finish(.004)
 
 
 def p7detail(ymin,ymax,w,top,f):
@@ -153,8 +178,8 @@ def p7detail(ymin,ymax,w,top,f):
             roof.tube((sign*3.3,ymin+4.3,top+t),(sign*3.3,ymin+7.24,top+t),.043,'Aluminium',8)
         railing(roof,(sign*3.5,ymin+4.5),(sign*3.5,ymin+9.85),top+.105,.84,'PortGreen')
     # awning ribs, joined signs and warm downlights
-    for i in range(23):
-        x=-6.98+i*.635
+    for i in range(13):
+        x=-3.78+i*.63
         irons.rail((x,ymin-1.446,3.51),(x,ymin+.032,4.01),.035,.076,'DarkJade')
     for x in [-6.2,-4.47,-1.87,0,1.87,4.47,6.2]:
         irons.tube((x,ymin-.36,3.385),(x,ymin-.36,3.548),.155,'PortGreen',12)
