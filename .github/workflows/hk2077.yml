@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: 'HK2077/src/requirements.txt'
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -37,9 +39,9 @@ jobs:
           df -h .
       - name: Prepare the pinned modelling environment
         run: |
-          sudo apt-get update -qq
+          sudo apt-get -o Acquire::Retries=2 update -qq
           sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk >/dev/null
-          python -m pip install --quiet bpy==5.2.1 numpy==2.2.6 shapely==2.1.2 scipy==1.15.3 mapbox-earcut==2.0.0 fonttools pillow==11.3.0
+          python -m pip install --quiet -r HK2077/src/requirements.txt
           npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
           python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
       - name: Cut terrain, roads and landmark foundations

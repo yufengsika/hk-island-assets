@@ -178,8 +178,16 @@ def run_context(s,g):
     for row in g['sites']:
         if row[0]=='FM1':
             s.group('SURVEY.F1.Foundation')
-            for part in row[8]:volume(s,part,3.5,33.9,'city_plinth')
-        if not row[0] and row[2][:10] not in d.get('measured',[]):infill(s,row,registry)
+            for part in row[8]:
+                volume(s,part,16.35,33.9,'city_plinth')
+                for a,b in each(part[0][0]):
+                    ux,uy,ll=basis(a,b)
+                    if ll<2:continue
+                    for i in range(3):
+                        z=18.48+i*5.18
+                        px,py=point(a,b,ll/2,.06)
+                        s.box((px,py,z),(ll,.15,3.34),'city_teal',yaw=atan2(uy,ux))
+        if not row[0] and row[2][:10] not in g.get('measured',[]):infill(s,row,registry)
     s.registry=registry
     return {row[0]:row for row in g['sites'] if row[0]}
 
