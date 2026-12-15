@@ -1,3 +1,5 @@
+import {occlusion} from './ambient.js';
+import {mergeHarbour} from './batch.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
@@ -81,6 +83,7 @@ function initPier(){
  items.dock=marine.getObjectByName('Marine_Pier');items.drinks=spawn('vendor',pier(5.385,-21.86,.088),H);
 }
 function initRoom(){
+ items.pool=Array.from({length:4},()=>{let l=new T.PointLight(0xffca81,17.497,8.94,1.59);scene.add(l);return l});
  const room=spawn('office',ave(61.7,85.75,126),A);items.room=room;
  for(let u of [-3.8,3.8])for(let v of [-3,-9]){
   let l=new T.PointLight(0xffdbb4,20.4,7.1,1.71);l.position.set(u,2.94,v);room.add(l)
@@ -96,8 +99,14 @@ const cameraList={
  'street':[ave(-36.185,10.59,5.541),ave(20.42,12.14,8.895),54],
  'promenade':[ave(-34.56,16.62,5.735),ave(-4.72,13.05,9.05),58],
  'ferry':[pier(61,50,8.1),pier(14,12,.96),36],
- 'counter':[pier(3.451,-31.45,1.67),pier(1.19,-12.74,1.65),58],
+ 'counter':[pier(2.831,-25.476,1.61),pier(.85,-15.849,1.378),63],
  'machine':[pier(4.29,-24.11,1.43),pier(5.38,-21.86,1.108),53],
+ 'lobby':[ave(60.225,23.672,5.713),ave(63.62,44.442,7.923),59],
+ 'entrance':[ave(56.43,9.193,5.46),ave(61.7,24.35,8.43),61],
+ 'lift':[ave(60.67,80.428,5.656),ave(61.823,84.11,5.52),56],
+ 'liftcar':[ave(61.336,84.043,5.578),ave(62.107,85.806,5.417),73],
+ 'ticket':[pier(2.261,-23.504,1.55),pier(3.218,-21.97,1.09),56],
+ 'gate':[pier(-1.273,-18.91,1.604),pier(.096,-13.38,1.008),54],
  'quay':[pier(4.71,-51.77,2.144),pier(3.2,-29.26,5.2),55],
  'desk':[ave(61.72,86.55,127.56),ave(63.33,94.25,127.14),60]
 };
@@ -116,7 +125,7 @@ function limitView(){
  const a=ave.local(camera),b=pier.local(camera);
  const cabin=(a[2]>111&&a[2]<134&&Math.abs(a[0]-61.7)<11.35&&a[1]>81.5&&a[1]<99.1);
  const marineRange=Math.hypot(b[0],b[1],b[2]);
- const harbour=marineRange<450;
+ const harbour=marineRange<185||items.vessel.getWorldPosition(vec()).distanceTo(camera)<176;
  items.office.visible=cabin||camera.distanceToSquared(items.office.position)<4100;
  items.vendor.visible=marineRange<90;items.pier.visible=harbour;
  for(let p of scene.children)if(p.userData.radius)p.visible=p.position.distanceToSquared(camera)<p.userData.radius**2;
@@ -126,7 +135,22 @@ function limitView(){
  items.geo_avenue.visible=!cabin&&camera.y<187&&Math.abs(a[0])<360&&a[1]<265;
  if(items.geo_roads)items.geo_roads.visible=camera.y<500;
  items.geo_skyline.visible=!(Math.abs(b[0])<12&&b[1]<30&&b[1]>-39&&cam.position.y<15&&Math.abs(b[0])<5);
- if(shot==='skyline'||shot==='towers')items.pier.visible=true;
+ if((shot==='skyline'||shot==='towers')&&cam.position.y>160)items.pier.visible=true;
+ if(cabin)items.pier.visible=false;
+ for(const [i,o] of (items.pool||[]).entries()){
+   if(cabin){o.intensity=0;continue}
+   if(marineRange<74){
+      const x=[-3.95,3.91,2.1,6.1][i];
+      o.position.copy(pier(x,[-18.51,-18.66,-27.66,-26.971][i],(b[2]>3.67?3.55:.088)+2.809));o.intensity=[28.01,25.2,20.3,18.4][i];o.distance=8.241;
+   }else if(a[1]>=11.25&&a[0]>49&&a[0]<76.35){
+      o.position.copy(ave([57.626,65.948,63.05,61.697][i],[27.,39.,56.863,81.445][i],[10.031,10.13,8.017,7.577][i]));
+      o.distance=[17.,17.,13.,9.474][i];o.intensity=[101.,108.,69.,35.][i];
+   }else{
+      const u=Math.floor(a[0]/9)*9;
+      o.position.copy(ave(u+[-3.12,8.61,19.27,13.8][i],[20.75,20.15,20.86,-33.76][i],7.154));
+      o.distance=10.82;o.intensity=stage.state===3?48.63:27.03;
+   }
+ }
 }
 
 function render(force=false){
@@ -144,18 +168,23 @@ async function boot(){
  progress(.04,'香港島　／　1 : 1');
  Object.assign(assets,await readJSON('models/index.json'));
  const mats=lightStage(scene,renderer,low);
- await Promise.all(['avenue'].map(async k=>zones[k]=await getTown(k)));
+ await Promise.all(['avenue','interior','footprints','roads'].map(async k=>zones[k]=await getTown(k)));
+ await Promise.all(['marine','office','taxi','vending'].map(async k=>zones[k]=await readJSON('models/'+k+'_points.json')));
  const sources=['pier','taxi','hero','crowd','traffic','vendor','office'];
  const g=Promise.all(sources.map(k=>load(k)));
  stage=await mats;mt=materials(stage,renderer,scene,low);
  progress(.17,'維港地形　／　建築輪廓');
  let count=0;
- const packages=['central','island','facades','avenue','skyline','flora','roads'];
+ const packages=['central','island','facades','avenue','skyline','flora','roads','interior'];
  await Promise.all(packages.map(async k=>{
   const o=await loadTown(scene,k,mt,rigs);items['geo_'+k]=o;report[k]=o.children.length;
   count++;progress(.17+count/packages.length*.54,'建造街區　／　'+count+' · '+packages.length);
  }));
  await g;progress(.77,'車輛與行人');initAvenue();initPier();initCast();initRoom();
+ mergeHarbour(items);occlusion({scene,items,folks,zones});
+ const taxi=items.taxi;
+ const d=cloneSkin(model.crowd.scene.getObjectByName('Crowd_Driver')),seat=new T.Group();seat.add(d);place(seat,vec(-.144,0,.401),-Math.PI/2,1,taxi);paint(seat);
+ const drv=new T.AnimationMixer(d);drv.clipAction(model.crowd.animations.find(c=>c.name==='Driver_Idle')).play();mixers.push(drv);items.driver=seat;
  mixers.forEach(m=>m.update(.115));scene.updateMatrixWorld(true);progress(.89,'日光與反射');
  figureCam(q.get('view')||'street',Number(q.get('light'))||0);
  window.justView=figureCam;window.ready=true;ready=1;$('load').hidden=true;

@@ -80,10 +80,10 @@ export async function lightStage(scene,renderer,low){
  function grade(s=0){
    state=s;
    const q=[
-    [-.527,.653,-.108,.795,.496,4.05,1.069,.43,0,.000814,0xcdd5da,0xffddb0,1.15],
+    [-.521,.565,-.289,.948,.324,4.041,.739,.431,0,.000847,0xbfcbd2,0xffd7a1,1.098],
     [.44,.82,-.555,.22,.478,3.48,.835,.19,0,.000419,0xb3c8d5,0xffedcf,1.026],
     [.435,.59,.24,.94,1,.775,1.04,.454,0,.00198,0xafb7b6,0xffebcd,1.035],
-    [.81,.31,.23,.82,.94,.36,.42,1.,1,.00122,0x476079,0xffb976,.931]][s];
+    [.81,.31,.23,.932,.084,.155,.219,1.,1,.00135,0x38475c,0xa0bfee,.80]][s];
    props.direction.value.set(q[0],q[1],q[2]).normalize();props.uWet.value=q[3];
    props.uDusk.value=q[7];props.uNight.value=q[8];
    sun.intensity=q[5];sun.color.setHex(q[11]);hem.intensity=q[6];scene.environmentIntensity=q[4];renderer.toneMappingExposure=q[12];
@@ -276,17 +276,17 @@ export function materials(stage,renderer,scene,low=false){
  }`,fragmentShader:field+skyGLSL+uniforms+`
  varying vec3 sea;
  float wave(vec2 q){
-   q+=.59*vec2(fb(q*.187),fb(q*.1225+8.));
+   q+=1.295*vec2(fb(q*.206),fb(q*.135+8.));
    float h=sin(q.x*.722+q.y*.41+uClock*1.13)*.137+sin(q.y*1.377-q.x*.41-uClock*1.627)*.092;
    h+=(n2(q*vec2(1.41,2.67)+uClock*.52)-.5)*.079;
    h+=(n2(q*vec2(4.8,11.64)-vec2(.37,.21)*uClock)-.5)*.042;
-   h+=.014*sin(q.x*16.73+q.y*32.2+uClock*3.14);
+   h+=.024*(n2(q*vec2(7.82,13.01)+uClock*1.77)-.43);
    return h;
  }
  void main(){
    vec3 e=normalize(cameraPosition-sea);
    float d=length(cameraPosition-sea);
-   float dh=clamp(.044+.00036*d,.044,2.4);
+   float dh=clamp(.051+.0025*d,.051,3.11);
    vec2 q=sea.xz;
    float s=wave(q);
    vec3 N=normalize(vec3((s-wave(q+vec2(dh,0.)))*.652,dh,(s-wave(q+vec2(0.,dh)))*.571));
@@ -298,9 +298,9 @@ export function materials(stage,renderer,scene,low=false){
    float fall=smoothstep(.0,.064,min(uv.x,uv.y))*(1.-smoothstep(.93,1.,max(uv.x,uv.y)));
    vec3 rr=texture2D(reflections,uv,.85).rgb;
    env=mix(env,rr,min(.95,fall*reflectPower));
-   vec3 salt=mix(vec3(.012,.105,.112),vec3(.025,.185,.191),.34+.36*fb(q*.051)+.24*N.z);
+   vec3 salt=mix(vec3(.009,.066,.069),vec3(.015,.138,.143),.34+.36*fb(q*.051)+.24*N.z);
    salt*=mix(1.,.212,uNight);
-   float F=.115+.77*pow(1.-view,3.1);
+   float F=.192+.684*pow(1.-view,3.1);
    vec3 c=mix(salt,env,F);
    c+=vec3(2.9,2.27,1.5)*pow(max(.0,dot(direction,refl)),490.)*(1.-uNight);
    c=mix(c,cloudSky(vec3(e.x,.02,e.z))*.60,smoothstep(510.,3460.,d)*.72);
