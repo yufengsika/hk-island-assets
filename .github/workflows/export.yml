@@ -453,10 +453,13 @@ jobs:
       fail-fast: false
       matrix:
         cut:
-          - {id: person, frames: 'face body side coat'}
-          - {id: street, frames: '316 396 468 342'}
-          - {id: water, frames: '36 688 530 612'}
-          - {id: rooms, frames: '116 182 251 270'}
+          - {id: water, frames: 'harbour ridge'}
+          - {id: street, frames: 'approach driver'}
+          - {id: city, frames: 'bank return'}
+          - {id: pier, frames: 'hall deck'}
+          - {id: west, frames: 'garden2 goods5'}
+          - {id: wheel, frames: 'wheelgate eastshore'}
+          - {id: exchange, frames: 'buslane concourse'}
     defaults:
       run:
         working-directory: Central

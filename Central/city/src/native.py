@@ -9,7 +9,7 @@ from math import sin,cos,pi,tau,radians,sqrt
 from mathutils import Vector,Matrix,Euler
 start=time.monotonic()
 def note(*a):print('MASTER',int(time.monotonic()-start),*a,flush=True)
-Ver=os.environ.get('SCENE_VERSION','1.1')
+Ver=os.environ.get('SCENE_VERSION','1.2')
 ROOT=Path.cwd();DATA=ROOT/'stage/city/build';TEX=ROOT/'site/tex'
 OUT=ROOT/'master';OUT.mkdir(exist_ok=True)
 FILE=OUT/('Central_Master_v'+Ver+'.blend')
@@ -31,7 +31,7 @@ sc.frame_start=1;sc.frame_end=720;sc.render.fps=24;sc.render.fps_base=1
 sc.render.engine='CYCLES';sc.cycles.samples=128;sc.cycles.use_adaptive_sampling=True
 sc.cycles.use_denoising=True;sc.cycles.max_bounces=6;sc.cycles.transmission_bounces=5;sc.cycles.transparent_max_bounces=8
 sc.render.resolution_x=3840;sc.render.resolution_y=2160;sc.render.resolution_percentage=100
-sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.28
+sc.view_settings.view_transform='AgX';sc.view_settings.exposure=.44
 try:sc.view_settings.look='AgX - Medium High Contrast'
 except:pass
 fmt=sc.render.image_settings
@@ -124,15 +124,15 @@ def material(key,desc):
         e=tex(m,kind+'_lights.png',uv,-884,-134)
         c=colour(m,pat,v,.184 if kind!='apart' else .286,'MIX',-228,617)
         inp(m,bs,'Base Color',c);inp(m,bs,'Roughness',roughness);inp(m,bs,'Emission Color',e)
-        inp(m,bs,'Emission Strength',.152);bump(m,bs,roughness,.017,.198)
+        inp(m,bs,'Emission Strength',.165);bump(m,bs,roughness,.017,.198)
     elif kind=='asphalt' or kind=='roadpaint':
         a=tex(m,'hkAsphalt.jpg',uv,-1152,970);r=tex(m,'hkRough.jpg',uv,-1137,419,False)
         nor=tex(m,'hkNormal.jpg',uv,-1148,-13,False)
         grain=noise(m,wp,.735,5.,-1040,-441)
         wet=colour(m,grain,r,.306,'MIX',-699,260)
-        rr=ramp(m,wet,[(.312,.059),(.64,.556),(.471,.171),(.557,.324)],-423,224)
+        rr=ramp(m,wet,[(.312,.052),(.64,.53),(.491,.15),(.567,.332)],-423,224)
         inp(m,bs,'Roughness',rr)
-        rain=ramp(m,wet,[(.328,.81),(.59,.012)],-397,-176)
+        rain=ramp(m,wet,[(.341,.93),(.629,.017)],-397,-176)
         inp(m,bs,'Coat Weight',rain);inp(m,bs,'Coat Roughness',.073)
         nc=node(m,'NormalMap',-637,-635);nc.inputs['Strength'].default_value=.293;inp(m,nc,'Color',nor)
         b=bump(m,bs,grain,.003,.158,-163,-496);inp(m,b,'Normal',nc.outputs['Normal'])
@@ -145,7 +145,10 @@ def material(key,desc):
         a=scale(m,wp,(.695,1.781,1.),-1325,642);r=noise(m,a,.676,5,-1028,692)
         b=scale(m,wp,(2.793,.773,1.),-1325,148);e=noise(m,b,.52,3,-1032,116)
         d=colour(m,r,e,.417,'MIX',-702,403);bump(m,bs,d,.278,.418,-382,71)
-        inp(m,bs,'Base Color',ramp(m,r,[(.16,'061c21'),(.838,'297472')],-389,554))
+        base_water=ramp(m,r,[(.16,'09232d'),(.838,'337b7b')],-539,554)
+        fw=node(m,'Attribute',-937,992);fw.attribute_name='FW_Foam'
+        foam=mathnode(m,'MULTIPLY',fw.outputs['Fac'],.482,-553,895)
+        inp(m,bs,'Base Color',colour(m,base_water,rgb('c7e0d8'),foam,'MIX',-223,736))
         inp(m,bs,'Roughness',.157);inp(m,bs,'Metallic',.171);inp(m,bs,'IOR',1.333);inp(m,bs,'Coat Weight',.509)
     elif kind in ('tiles','stone','granite'):
         mineral=kind=='granite'
@@ -178,10 +181,13 @@ def material(key,desc):
     elif kind=='earth':
         a=noise(m,wp,.043,7,-920,614,.73);c=noise(m,wp,.913,4,-920,157,.625);r=colour(m,a,c,.38,'MIX',-665,541)
         elevated=key in ('Alpine','Hill','Ridge','Grass')
-        palette=[(.24,'071f1a'),(.743,'536242'),(.52,'253f2e')] if elevated else [(.28,'686458'),(.74,'a59e8c')]
+        palette=[(.29,'051b1b'),(.697,'455b30'),(.507,'1b3626')] if elevated else [(.28,'686458'),(.74,'a59e8c')]
         inp(m,bs,'Base Color',ramp(m,r,palette,-320,632));bump(m,bs,r,.57 if elevated else .018,.587)
     elif kind=='leaf':
-        n=node(m,'BsdfTranslucent',167,-221);inp(m,n,'Color',v)
+        grain=noise(m,wp,.793,3,-888,470)
+        patch=colour(m,v,ramp(m,grain,[(.273,'446859'),(.696,'fff7c2')],-569,512),.53,'MULTIPLY',-268,570)
+        inp(m,bs,'Base Color',patch)
+        n=node(m,'BsdfTranslucent',167,-221);inp(m,n,'Color',patch)
         q=node(m,'MixShader',492,13);q.inputs[0].default_value=.274
         connect(m,n.outputs[0],q.inputs[2]);connect(m,bs.outputs[0],q.inputs[1])
         out=m.node_tree.nodes.get('Material Output');out.location=(786,231);connect(m,q.outputs[0],out.inputs['Surface'])
@@ -234,10 +240,14 @@ def geometry(key):
         me.update(calc_edges=True)
         if key!='flora' and any(palette[t][5] in [*facade,'asphalt','tiles','stone','granite','roadpaint'] or t in ('Steel','Alloy','Iron','Chrome','AmberTrim','Bronze','Basalt','PaleKerb') for t in tags):
             uvmap(me,v,f,idx,tags,palette,rec['o'])
-        if key=='island':me.polygons.foreach_set('use_smooth',np.ones(k,bool))
+        # Only natural relief and the water share interpolated normals.
+        # Protect the surveyed chamfers and planar elevations at all scales.
+        smooth=rec.get('class') in ('terrain','sea')
+        me.polygons.foreach_set('use_smooth',np.full(k,smooth,dtype=np.bool_))
+        me.update()
         assert len(me.polygons)==k and me.polygons[-1].loop_total==3,rec['name']
         o=entity(rec['name'],rec['layer'],me,rec['o'])
-        for t in ('source','csuid','top','bottom','key','rig','survey','model_top','groupKey'):
+        for t in ('source','csuid','top','bottom','key','rig','survey','model_top','model_bottom','sheet','source_class','groupKey'):
             if t in rec and rec[t]!=None:o[t]=rec[t]
         if rec.get('rig'):drivers[rec['rig']]=o
         if key in ['avenue','interior'] and k<70000:
@@ -297,6 +307,13 @@ def prototype(collection_name,which,pt,ang=0,col='22 Street / Placed objects',pa
 def cast_and_station():
     # Append full resolutions from the corresponding authoring libraries, retaining skeletons and materials.
     boat=pack('marine/Marine.blend','16 天星 / Pier 7  ·  Ferry','Harbour master',pxy(0,0,0),pr)
+    water=bpy.data.objects.get('P7_Berth_Water')
+    if water is None:water=next((o for o in bpy.data.objects if o.type=='MESH' and o.data.attributes.get('FW_Foam')),None)
+    if water is not None and water.type=='MESH':
+        assert len(water.data.materials)>0 and water.data.shape_keys
+        water.data.materials[0]=met['Harbour']
+        note('continuous water',water.name,water.location.z,len(water.data.shape_keys.key_blocks))
+    else:raise RuntimeError('No animated water surface found in the marine asset')
     city=pack('office/Office.blend','17 28 樓 / Workroom','28 F',room(0,0,0),angle)
     vend=pack('vendors/Vending.blend','18 飲品 / Vending','Vending',pxy(5.385,-21.86,.088),pr)
     cab=pack('cab/build/Taxi.blend','19 的士 / Crown','Crown 0729',mxy(-24.47,11.69,3.978),angle)
@@ -345,7 +362,7 @@ def lighting():
         coord=node(w,'TexCoord',-1188,0);rot=node(w,'Mapping',-823,0)
         rot.inputs['Rotation'].default_value[2]=2.372
         connect(w,coord.outputs['Generated'],rot.inputs['Vector']);connect(w,rot.outputs[0],sky.inputs[0])
-        connect(w,sky.outputs[0],bg.inputs['Color']);bg.inputs['Strength'].default_value=.426
+        connect(w,sky.outputs[0],bg.inputs['Color']);bg.inputs['Strength'].default_value=.696
         w['sky']='Kloofendal 48d Partly Cloudy, Poly Haven CC0'
     else:
         sky=node(w,'TexSky',-444,44)
@@ -360,7 +377,7 @@ def lighting():
         elif kind=='POINT':data.shadow_soft_size=size
         if target is not None:k.rotation_euler=(Vector(target)-k.location).to_track_quat('-Z','Y').to_euler()
         return k
-    lamp('Rain break • WNW','SUN',(-225,52,239),(0,0,0),'ffe4ba',4.662,.78)
+    lamp('Rain break • SE','SUN',(84,-173,222),(0,0,0),'ffe6c4',5.254,.878)
     for s in [1,-1]:
         y=20.75 if s>0 else -33.46
         for j,u in enumerate(range(-114,112,11)):
@@ -477,11 +494,19 @@ def motion(hero,cab,boat):
             mark(ob,f,origin+Vector((-sin(a)*dx,cos(a)*dx,0.)))
     for name in ('02.02','Ching / walk','Tideway_Ferry'):
         note('nodes',name,bool(bpy.data.objects.get(name)))
+extras={"buslane":[[-142.454,-91.097,5.702],[-159.277,-114.877,6.16],29],"substructure":[[-129.4,-99.439,5.83],[-139.668,-107.129,6.03],25],"islandbay":[[-139.224,-120.135,5.832],[-128.629,-114.107,6.026],24],"concourse":[[-129.675,-74.86,5.79],[-141.595,-93.565,6.11],30],"garden2":[[-258.773,295.534,38.49],[-274.747,342.954,14.09],38],"promenade2":[[-278.221,330.125,14.675],[-273.378,347.992,15.46],24],"garden3":[[-165.13,293.713,27.79],[-180.37,315.397,13.79],40],"goods5":[[-38.283,216.728,6.24],[-27.202,224.049,5.381],31],"wheelgate":[[232.29,34.57,6.1],[261.46,21.36,8.73],24],"wheelbooth":[[238.9,42.65,5.78],[248.64,37.09,5.91],35],"anchor":[[326.74,55.94,11.93],[300.63,43.09,7.97],35],"eastshore":[[368.3,25.67,25.18],[261.46,21.36,28.65],28]}
 def assemble():
     note('Blender',bpy.app.version_string,bpy.app.build_platform)
     for k in ('island','central','skyline','facades','roads','avenue','flora','interior'):geometry(k)
     hero,cab,boat=cast_and_station()
     lighting();shots=addtrack();motion(hero,cab,boat)
+    for label,pose in extras.items():
+        pos,target,focal=pose
+        data=bpy.data.cameras.new('Survey / '+label);data.lens=focal;data.sensor_width=36;data.sensor_fit='HORIZONTAL'
+        data.clip_end=8700;data.clip_start=.063
+        o=entity('Inspection · '+label,'25 勘景 / Extra lenses',data,pos)
+        o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
+        o['look_at']=target
     sc.frame_set(316);bpy.context.view_layer.update()
     sc.camera=bpy.data.objects[shots[4]['name']]
     sc.render.use_motion_blur=True
@@ -494,7 +519,7 @@ def assemble():
     for p in [TEX/'sources.json',Path('marine/marine_points.json'),Path('office/office_points.json'),Path('vendors/vending_points.json')]:
         if p.is_file():bpy.data.texts.new(p.name).write(p.read_text())
     for p in sorted((DATA.parent/'qa').glob('*.json')):
-        if p.name.startswith(('architectural_detail','building_register','open_structures','audit','cover','structures')):
+        if p.name.startswith(('architectural_detail','building_register','open_structures','audit','cover','structures','geometry_register','retaining_walls','built_forms')):
             bpy.data.texts.new(p.name).write(p.read_text())
     hk=bpy.data.texts.new('AFTERWAVE  ·  Read me')
     hk.write('逆潮   /   香港島 中環  v'+Ver+'\n1 unit = 1 metre. HK1980, local origin E834450 N816250. Z = mPD.\nPlay 1–720 at 24 fps; camera markers change automatically. Open at f316 for street lighting.\nAll collections and materials are appended and editable. Geometry far from the harbour is context massing.\nThe lobby and workspace layout are interpretive. See README and Credits.\nInteractive scene: https://yufengsika.github.io/hk-island-assets/central/')
