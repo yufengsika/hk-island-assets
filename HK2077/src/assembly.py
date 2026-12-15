@@ -2,7 +2,7 @@
 import sys, json, numpy as np
 from pathlib import Path
 import geom as geo
-import district,west,island,harbour,icc
+import district,west,island,harbour,icc,survey,lobbies,square_edge
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -28,6 +28,10 @@ def create():
     stage(obj,'WK',west.build)
     stage(obj,'HK',island.build)
     stage(obj,'VH',harbour.build)
+    stage(obj,'Six sky lobbies',lobbies.build)
+    stage(obj,'Statue Square facades',square_edge.build)
+    stage(obj,'Surveyed assets and cuts',survey.assets)
+    stage(obj,'IFC and Exchange Square interiors',survey.interiors)
     obj.summary()
     return obj
 if __name__=='__main__':

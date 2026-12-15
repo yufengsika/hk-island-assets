@@ -170,6 +170,6 @@ for tile in S.get_parts(surface):
         for j,ring in enumerate(poly[0]):poly[0][j]=[(x,y,h(x,y)) for x,y in ring]
         roadmesh.append(poly)
 print('plates',len(plates),'road paths',used,'markings',len(roads),'sea islands',len(sea),'road mesh',len(roadmesh),flush=True)
-output=dict(sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,paths=used,replaced=cuts,anchors=src['anchors'])
+output=dict(measured=list(json.loads((GEO/'features_v1.0.json').read_text())),sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,paths=used,replaced=cuts,anchors=src['anchors'])
 with gzip.open(Path(__file__).with_name('chart.gz'),'wt',encoding='utf8',compresslevel=8) as f:json.dump(output,f,ensure_ascii=False,separators=(',',':'))
 

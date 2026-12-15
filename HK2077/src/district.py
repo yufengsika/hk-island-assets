@@ -176,7 +176,10 @@ def run_context(s,g):
     setup(s)
     base(s,g)
     for row in g['sites']:
-        if not row[0]:infill(s,row,registry)
+        if row[0]=='FM1':
+            s.group('SURVEY.F1.Foundation')
+            for part in row[8]:volume(s,part,3.5,33.9,'city_plinth')
+        if not row[0] and row[2][:10] not in d.get('measured',[]):infill(s,row,registry)
     s.registry=registry
     return {row[0]:row for row in g['sites'] if row[0]}
 
