@@ -1,13 +1,15 @@
 """Practical sources. All are physical objects in the shared master, never able to follow a camera."""
 import bpy,math
 from mathutils import Vector
-def practicals(sc,col):
+def practicals(sc,col,s):
     def lamp(key,loc,target,size,energy,c):
         d=bpy.data.lights.new(key,'AREA')
         d.energy=energy;d.color=c;d.shape='RECTANGLE';d.size,d.size_y=size
         light=bpy.data.objects.new(key,d);light.location=loc
         light.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
         col.objects.link(light)
+    for name,(x,y,z),size,power,rgb in getattr(s,'station_lights',[]):
+        lamp(name,(x,y,z),(x,y,z-4),size,power,rgb)
     for i in range(9):
         y=-487.7+i*14.32
         for k,x in enumerate([23.46,48.72]):

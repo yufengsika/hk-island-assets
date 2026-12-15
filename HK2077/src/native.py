@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np, bpy, math, json
 from mathutils import Vector
-import assembly, finishes, lights
+import assembly, finishes, lights, topology
 ROOT=Path(__file__).resolve().parents[1]
 def lin(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
 def material(key,recipe):
@@ -39,13 +39,17 @@ def mesh(name,parts,materials,collection):
     me=bpy.data.meshes.new(name)
     for mat in mats:me.materials.append(mat)
     me.vertices.add(len(coords));me.vertices.foreach_set('co',coords.ravel())
-    me.loops.add(n*3);me.loops.foreach_set('vertex_index',t.ravel())
-    me.polygons.add(n)
-    me.polygons.foreach_set('loop_start',np.arange(0,3*n,3,dtype=np.int32))
-    me.polygons.foreach_set('material_index',np.concatenate(m_ids))
-    if name in ('MAP.03.Horizon.Terrarium','MAP.00.Terrain.ridge'):
-        me.polygons.foreach_set('use_smooth',np.ones(n,dtype=bool))
+    loops,starts,slots=topology.recover(coords,t,np.concatenate(m_ids))
+    me.loops.add(len(loops));me.loops.foreach_set('vertex_index',loops)
+    me.polygons.add(len(starts))
+    me.polygons.foreach_set('loop_start',starts)
+    me.polygons.foreach_set('material_index',slots)
+    terrain=name in ('MAP.03.Horizon.Terrarium','MAP.00.Terrain.ridge')
+    smooth=terrain or not name.startswith(('MAP.','LANDMARK.','MEASURED.','BASES.'))
+    if smooth:me.polygons.foreach_set('use_smooth',np.ones(len(starts),dtype=bool))
     me.update(calc_edges=True)
+    if smooth and not terrain:me.set_sharp_from_angle(angle=math.radians(46.0))
+    me['source_triangles']=n;me['planar_quads']=n-len(starts)
     obj=bpy.data.objects.new(name,me)
     obj.location=pivot;obj['part_id']=name;collection.objects.link(obj)
     return obj
@@ -90,7 +94,7 @@ def native(s):
         o['target_m']=list(target);c.display_size=1.2;col('Cameras · 2077').objects.link(o);cams[name]=o
     sc.camera=cams['01.WK09_South']
     environment(sc,col('Sky & sun'))
-    lights.practicals(sc,col('Physical lighting · 2077'))
+    lights.practicals(sc,col('Physical lighting · 2077'),s)
     sc.render.resolution_percentage=100;sc.render.resolution_x=1536;sc.render.resolution_y=864
     sc.render.engine='CYCLES';sc.cycles.device='CPU'
     sc.cycles.samples=4;sc.cycles.use_denoising=True;sc.cycles.max_bounces=3

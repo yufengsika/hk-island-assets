@@ -57,8 +57,12 @@ jobs:
           df -h .
       - name: Prepare the pinned modelling environment
         run: |
-          sudo apt-get -o Acquire::Retries=2 update -qq
-          sudo apt-get install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk >/dev/null
+          # These packages are all from the runner's signed Ubuntu archive.
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$source" || source=/etc/apt/sources.list
+          ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
+          sudo apt-get "${ubuntu[@]}" update -qq
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk >/dev/null
           python -m pip install --quiet -r HK2077/src/requirements.txt
           npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
           python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
