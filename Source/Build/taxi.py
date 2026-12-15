@@ -64,11 +64,13 @@ def tire(x,y,sign,label,r=R,half=.095):
         m.tube((x+b*cos(a),y+sign*half,z+b*sin(a)),(x+b*cos(a),y+sign*(half+.012),z+b*sin(a)),.0115,'Chrome',6)
     surf(.236,half*.944,'Rim');surf(.114,half*1.027,'Chrome')
     ring(.514,half*.924,.014,'Silver');ring(.566,half*.925,.009,'Rim')
-    return m.finish(.0014,pivot=(x,y,r))
+    return m.finish(0,pivot=(x,y,r))
 def label3(name,word,pos,height,k,yaw=0,typ=None,thick=.001):
     return text3(name,word,pos,height,k,(pi*.5,0,yaw),typ,thick)
 def build():
     clean()
+    pal['Red']=('ba0711',.184,.31);pal['RedLight']=('980412',.136,.26)
+    pal['Clear']=('66888e',.12,.13);pal['PaintedSilver']=('adbbbd',.225,.58)
     body=Mesh('Coachwork');edge=Mesh('Body_Mouldings');pillars=Mesh('Silver_Roof_Pillars');trim=Mesh('Window_Seals')
     glass=Mesh('Cabin_Glazing');dash=Mesh('Right_Hand_Drive');cush=Mesh('Seat_Leather')
     f=Mesh('Front_Grille');l=Mesh('Dual_Lamps');c=Mesh('Taxi_Sign');base=Mesh('Undertray')
@@ -165,18 +167,24 @@ def build():
             children+=[(seal.finish(.0031),parent),(seal0.finish(),parent)]
             if rear:
                 ysign=s*.853
-                if typ:children.append((label3('TaxiHK','的士',(-.466,ysign,.738),.176,'Pearl',pi if s>0 else 0,typ),parent))
+                if typ:children.append((label3('TaxiHK','的士',(-.466,ysign,.737),.239,'Pearl',pi if s>0 else 0,typ),parent))
                 children.append((label3('TaxiType','TAXI',(-.466,ysign,.587),.139,'Pearl',pi if s>0 else 0),parent))
+    bump=Mesh('Wrap_Bumpers')
     # Bumper bars, enclosed ends, radiator and lighting details
     for s in [-1,1]:
         fg=s==1
         body.box((s*2.203,0,.477),(.167,1.502,.459 if fg else .557),'Red')
-        edge.box((s*2.274,0,.359),(.145,1.602,.157),'Seal')
-        edge.box((s*2.327,0,.395),(.036,1.522,.034),'Tread')
-        body.box((s*2.217,0,.245),(.157,1.499,.108),'RedDark')
-        for dx in [-1,1]:
-            edge.box((s*2.205,dx*.775,.36),(.247,.083,.149),'Black',(0,0,s*dx*-.114))
-            edge.box((s*2.12,dx*.794,.357),(.148,.052,.145),'Seal')
+        # Real swept bumper volume with radius transitions at the quarter panels
+        prof=[(-.825,1.993),(-.831,2.105),(-.823,2.182),(-.803,2.246),(-.762,2.293),(-.71,2.319),(-.581,2.335),(-.313,2.344),(0,2.347),(.313,2.344),(.581,2.335),(.71,2.319),(.762,2.293),(.803,2.246),(.823,2.182),(.831,2.105),(.825,1.993)]
+        edges=[]
+        for j,(y,x) in enumerate(prof):
+            a,b=prof[max(0,j-1)];c1,d=prof[min(len(prof)-1,j+1)]
+            normal=V((c1-a,b-d)).normalized()
+            edges.append([(s*(x+normal.x*dx),y+normal.y*dx,z) for dx,z in [(-.037,.266),(-.017,.267),(-.004,.281),(.0,.314),(.0,.374),(-.006,.388),(-.001,.401),(-.002,.421),(-.014,.434),(-.034,.443),(-.129,.43),(-.12,.275)]])
+        patch(bump,edges,'Seal',True)
+        for side in (0,-1):bump.add(edges[side],[range(len(edges[0]))],'Seal')
+        bump.path([r[6] for r in edges],.0051,'Graphite',8)
+        body.box((s*2.192,0,.244),(.197,1.489,.132),'Red')
         xplate=s*(2.349 if fg else 2.312)
         zplate=.326 if fg else .582
         f.box((xplate,0,zplate),(.02,.329,.197),'Graphite')
@@ -206,10 +214,10 @@ def build():
         f.box((2.302,sy*.61,.24),(.02,.18,.061),'Amber')
         f.box((-2.273,sy*.642,.615),(.119,.245,.354),'Black',(0,0,sy*.19))
         for z,h,k in [(.532,.16,'RedLight'),(.665,.083,'Silver'),(.743,.07,'Amber')]:
-            l.box((-2.326,sy*.638,z),(.042,.213,h),k,(0,0,sy*.195))
-        for j in range(9):l.box((-2.351,sy*.638,.466+j*.034),(.002,.201,.003),'RedDark',(0,0,sy*.195))
-        f.box((-2.233,sy*.768,.632),(.168,.034,.252),'RedDark')
-        f.box((-2.21,sy*.791,.709),(.086,.013,.053),'Amber')
+            l.box((-2.316,sy*.64,z),(.042,.229,h*.957),k,(0,0,sy*.195))
+        for j in range(9):l.box((-2.337,sy*.64,.466+j*.034),(.003,.208,.0025),'RedDark',(0,0,sy*.195))
+        f.box((-2.223,sy*.788,.628),(.157,.035,.266),'RedDark')
+        f.box((-2.225,sy*.806,.709),(.115,.009,.07),'Amber')
     l.tube((-1.564,.546,.918),(-1.564,.546,.973),.032,'Seal',18,.017)
     l.tube((-1.564,.546,.97),(-1.634,.546,1.366),.006,'Black',10,.003)
     # Roof light is lit, with legible rear and front markings
@@ -234,7 +242,7 @@ def build():
         cush.box((-1.195,y,1.106),(.115,.29,.161),'Felt')
     cush.box((-.884,0,.472),(.474,1.411,.15),'Felt')
     cush.box((-1.17,0,.786),(.16,1.39,.583),'Felt',(0,-.15,0))
-    for m,w in [(body,.014),(edge,.012),(pillars,.008),(trim,0),(glass,0),(f,.006),(l,.006),(c,.011),(base,.012),(cush,.037),(dash,.009)]:
+    for m,w in [(bump,0),(body,.008),(edge,.005),(pillars,.008),(trim,0),(glass,0),(f,.005),(l,0),(c,.011),(base,.012),(cush,.037),(dash,.009)]:
         m.finish(w)
     wheels={}
     for x,ax in [(ax1,'F'),(ax2,'R')]:
@@ -280,7 +288,13 @@ def produce():
     id='SM_HK_UrbanTaxi'
     inf={'wheel_radius_m':R,'wheelbase_m':ax1-ax2,'track_m':1.466,'axis_source':'+X forward, Z up; driver at -Y','hinges':list(doors.keys())}
     export('Transport',id,'市区红的 · 可拆分','Right-hand-drive four-door saloon, independent wheel and door origins. Body and hardware reconstructed with photographs as visual guides.',extras=inf)
-    render(id,(-6.91,5.48,2.086),(0,0,.78),55,1176,1.83,samples=9)
-    render(id+'_Front',(6.22,-4.556,2.09),(0,0,.76),49,1090,1.74,samples=9)
+    render(id,(-6.91,5.48,2.086),(0,0,.78),55,1176,1.83,env='motor',samples=11)
+    render(id+'_Front',(6.22,-4.556,2.09),(0,0,.76),49,1090,1.74,env='motor',samples=11)
     inf['bones_m']=rig_car({**wheels,**doors})
     export('Transport','SK_HK_UrbanTaxi','市区红的 · 车体骨架','Root, four wheels and four independent door hinge bones. Rigid skinning. Configure vehicle movement in the target engine.',rig=True,extras=inf)
+    # Inspect the rig from a third view, keeping the exported bind pose untouched.
+    obj=bpy.data.objects['Armature']
+    for k,a in [('Door_RL',-55),('Door_FR',53),('Wheel_FL',19),('Wheel_FR',21)]:
+        bone=obj.pose.bones[k];p=bone.head.copy();bone.matrix=Mat.Translation(p)@Mat.Rotation(radians(a),4,'Z')@Mat.Translation(-p)@bone.matrix
+    bpy.context.view_layer.update()
+    render('SK_HK_UrbanTaxi_Open',(2.827,7.01,2.771),(-.18,0,.674),46,1104,1.72,env='motor',samples=10)
