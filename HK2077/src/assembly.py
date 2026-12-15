@@ -1,0 +1,33 @@
+"""2077 / City model v2.0. Entry point for a clean, independent Blender workshop."""
+import sys, json, numpy as np
+from pathlib import Path
+import geom as geo
+import district,west,island,harbour
+from collections import Counter
+def stage(scene,name,fn):
+    before=set(scene.groups)
+    fn(scene)
+    groups=[g for g in scene.groups if g not in before]
+    vcount=tcount=bad=0
+    for name0 in groups:
+        for mat,b in scene.groups[name0].items():
+            assert mat in scene.mats,(name0,mat)
+            v,f=b.arr()
+            if not len(f):continue
+            assert np.isfinite(v).all() and int(f.max()) < len(v), name0
+            tcount+=len(f);vcount+=len(v)
+            tri=v[f]
+            norm=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+            bad+=int((np.linalg.norm(norm,axis=1)<1e-7).sum())
+    print('GEOMETRY',name,len(groups),'parts',vcount,'verts',tcount,'triangles',bad,'tiny',flush=True)
+def create():
+    obj=geo.Scene()
+    g=district.read_map()
+    stage(obj,'Foundation',lambda s:district.run_context(s,g))
+    stage(obj,'WK',west.build)
+    stage(obj,'HK',island.build)
+    stage(obj,'VH',harbour.build)
+    obj.summary()
+    return obj
+if __name__=='__main__':
+    create()
