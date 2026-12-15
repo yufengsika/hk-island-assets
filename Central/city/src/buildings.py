@@ -279,6 +279,7 @@ def build_all():
         print('MEASURED additions',len(added),flush=True)
     from geometry_atlas import Register,Foundation
     from opposite import furnish_opposite
+    import east_towers
     north=QA/'north_bank_v1.0.json'
     if north.exists():
         nrows=json.loads(north.read_text())
@@ -310,6 +311,13 @@ def build_all():
             in_atlas=True
             stats['GLTF0 survey']+=1
             foundation.support(dest,b,g,cx,cy,atlas.used[gid][5],meta)
+        elif gid in east_towers.IDS and b['id'][10:11]=='T':
+            n=east_towers.furnish_east(dest,b,g,cx,cy,meta)
+            assert n>1000,(gid,b['b'],b['h'],g.area,cx,cy)
+            in_atlas=True
+            print('EAST TOWER',b['id'],n,'triangles',round(g.area,3),'footprint',flush=True)
+            stats['Bespoke East']+=1
+            if gid==east_towers.H:foundation.support(dest,b,g,cx,cy,b['b'],meta)
         elif furnish_opposite(dest,b,g,cx,cy,meta):stats['Opposite shore']+=1
         else:
             stock(dest,b,g,cx,cy,details,meta)

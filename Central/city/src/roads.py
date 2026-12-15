@@ -10,7 +10,7 @@ import re
 from avenue import R,K
 @lru_cache(50000)
 def base(x,y):
-    if abs(x)<615 and y>-230 and y<440:return 3.925
+    if -232<x<615 and y>-230 and y<440:return 3.925
     return float(grd([[x,y]])[0])
 def val(a,d):
     f=re.search(r'[-+]?[0-9.]+',str(a or ''))
@@ -36,6 +36,8 @@ def course(p):
     norm=avg[:,::-1]*[-1,1]/np.maximum(.53,(avg*l).sum(axis=1)[:,None])
     return xy,seg,unit,norm
 def line_mesh(m,pts,w,lift,tag,guard=False,covered=False,lanes=1,close=False):
+    if min(v[0] for v in pts)<-248 and min(v[1] for v in pts)<100 and len(pts)>1 and lift<1.0:
+        pts=list(LineString(np.asarray(pts)[:,:2]).segmentize(4.2).coords)
     rr=course(pts)
     if not rr:return
     xy,seg,unit,normal=rr;n=len(xy)

@@ -862,6 +862,19 @@ jobs:
           for ID in 49598220954 49599032673; do
             test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ID" --jq 'select(.conclusion=="success" and .head_branch=="central-3d")|.head_sha')" = '92d5f780a25a8a1059459028b41aaa1b76c14a25'
           done
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Version exists"; exit 1; fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target '92d5f780a25a8a1059459028b41aaa1b76c14a25' --latest=false --title '逆潮  /  中環・可編輯母場景及工作樣張 v1.2' --notes-file notes.md archive/*
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '[.url,(.assets[]|[.name,.size,.digest])]'
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,tagName,assets --jq 'select(.isDraft==true and .tagName=="central-master-v1.2" and (.assets | length)==0)|.tagName' | grep -Fx "$tag"
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" archive/*
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets > uploaded.json
+          python - <<'PY'
+          import json,hashlib,pathlib
+          files=sorted(pathlib.Path("archive").iterdir())
+          meta={v['name']:v for v in json.load(open('uploaded.json'))['assets']}
+          assert len(meta)==len(files)==5
+          for file in files:
+              a=meta[file.name]
+              with file.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              print('UPLOADED',file.name,digest,a['size'])
+              assert a['size']==file.stat().st_size and a['digest']=='sha256:'+digest
+          PY
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file notes.md --draft=false --latest=false
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url,assets --jq '[.url,(.assets[]|[.name,.size,.digest])]'

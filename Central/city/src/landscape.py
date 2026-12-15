@@ -16,7 +16,22 @@ def grd(xy):
     h=map_coordinates(d,((Y-y)/5,(x-X)/5),order=1,mode='nearest')
     # Flatten surveyed pier apron and the engineered Central blocks. Southern hills stay on the DTM.
     reg=np.maximum(np.maximum((-y-236)/112,(abs(x)-630)/222),(y-534)/215)
+    # A flat reclaimed shore must stop below the slopes. In particular the old
+    # constant plane took 20 m off Graham Street. Feather only outside the ridge.
+    west=np.minimum((-x-233.)/243.,(76.-y)/147.)
+    reg=np.maximum(reg,west)
     z=np.clip(reg,0,1);z=z*z*(3-2*z)
+    # Match the published street section at the setback. Point assignment along
+    # each street is inferred; interpolate small local corrections, never grade the tower.
+    mask=(x>-664)&(x< -539)&(y>-232)&(y< -118)
+    if mask.any():
+        a=x[mask];b=y[mask];dh=np.zeros(len(a));wt=np.zeros(len(a))
+        for X0,Y0,delta in [(-624.825,-167.035,-.23),(-612.3,-184.7,-1.19),
+                (-595.638,-158.634,-.25),(-600.703,-191.854,-.30),
+                (-578.1,-168.1,-.71),(-616.41,-174.08,.24),(-591.36,-158.51,.69)]:
+            w=np.exp(-((a-X0)**2+(b-Y0)**2)/55.)
+            dh+=w*delta;wt+=w
+        h[mask]+=dh/np.maximum(1.,wt)
     return queens_road.plaza_grade(pp,h*z+(1-z)*3.925)
 def ground(x,y):return float(grd([(x,y)])[0])
 def coast():return [(i,S.orient_polygons(S.Polygon(r[0],r[1:]).buffer(0))) for i,r in read('coast')]
@@ -39,7 +54,11 @@ def terrain(world):
                 ridge=ridge[S.contains_xy(p,ridge[:,0],ridge[:,1])]
                 bank=grid((-12,-580,76,-493),1.019)
                 bank=bank[S.contains_xy(p,bank[:,0],bank[:,1])]
-                road=np.vstack([road,roads,ridge,bank])
+                west=grid((-816,-571,-253,64),3.78)
+                west=west[S.contains_xy(p,west[:,0],west[:,1])]
+                soho=grid((-639,-201,-565,-142),1.69)
+                soho=soho[S.contains_xy(p,soho[:,0],soho[:,1])]
+                road=np.vstack([road,roads,ridge,bank,west,soho])
             v=np.vstack([shore,road]);n=len(shore)
             f=Delaunay(v).simplices
             center=v[f].mean(axis=1);f=f[S.contains_xy(p,center[:,0],center[:,1])]

@@ -250,8 +250,20 @@ def shell():
         a.box((s*1.71,6.43,.0006),(.008,12.68,.0012),'Bronze')
     a=Part('Enclosure','01_Shell')
     for s in (-1,1):
-        a.box((s*8.93,5.5,1.74),(.14,15.,3.48),'Plaster')
-        a.box((s*8.841,5.5,.047),(.038,15,.094),'Tungsten')
+        # Side portals to the rest of the occupied 28/F plate. The two
+        # clear widths remain aligned with the interactive floor's nav cells.
+        for h0,h1 in [(-2.,2.21),(4.08,13.)]:
+            yc=(h0+h1)/2;w=h1-h0
+            a.box((s*8.93,yc,1.74),(.14,w,3.48),'Plaster')
+            a.box((s*8.841,yc,.047),(.038,w,.094),'Tungsten')
+            register('Return_'+str(s)+'_'+str(h0),'wall',s*8.925,yc,.15,w,0,3.48)
+        a.box((s*8.93,3.145,3.065),(.14,1.87,.83),'Plaster')
+        for y in [2.231,4.059]:
+            a.box((s*8.913,y,1.338),(.17,.071,2.676),'Bronze')
+            a.box((s*8.824,y,1.338),(.009,.031,2.676),'Champagne')
+        a.box((s*8.913,3.145,2.655),(.17,1.87,.092),'Bronze')
+        a.box((s*8.824,3.145,2.654),(.009,1.855,.036),'Champagne')
+        a.box((s*8.89,3.145,.004),(.19,1.78,.008),'Champagne')
         a.box((s*5.2,-1.925,1.74),(7.6,.15,3.48),'Plaster')
         a.box((s*1.465,-1.,1.74),(.13,2.,3.48),'Walnut')
         a.box((s*1.134,.06,1.74),(.828,.12,3.48),'Ink')
@@ -259,7 +271,6 @@ def shell():
         a.box((s*.733,.144,1.25),(.026,.008,2.50),'Champagne')
         a.box((s*1.273,.135,1.74),(.45,.030,3.48),'BlueSteel')
         a.box((s*1.506,.150,1.74),(.012,.018,3.48),'Champagne')
-        register('Perimeter_'+str(s),'wall',s*8.925,5.5,.15,15.,0,3.48)
         register('Back_'+str(s),'wall',s*5.2,-1.925,7.60,.15,0,3.48)
         register('CarSide_'+str(s),'wall',s*1.47,-1,.140,2.,0,3.48)
         register('CarJamb_'+str(s),'wall',s*1.134,.075,.828,.15,0,2.5)
@@ -932,7 +943,7 @@ def stem(g,p,a,span,width,drop,colour,short=False):
 def planting():
     cols=['DeepLeaf','Jade','Leaf','LeafLight','Moss','Sprout']
     for j,(x,y,h) in enumerate([(-2.417,-.478,1.763),(7.835,11.981,1.799),
-                         (-7.714,11.713,1.945),(8.119,2.811,1.771)]):
+                         (-7.714,11.713,1.945),(8.115,.106,1.771)]):
         g=Part('Fig_'+str(j+1),'09_Planting',(x,y,0))
         g.lathe((0,0,0),[(.006,.173),(.043,.193),(.526,.278),(.551,.278),
                 (.562,.272),(.562,.252),(.491,.241)],
@@ -999,6 +1010,7 @@ def metadata():
             'entrance_blender':[[-.72,0.,0.],[.72,.15,2.50]],
             'reserved_lift_blender':[[-1.4,-2.,0.],[1.4,0.,3.48]],
             'curtain_wall':paired((0,12.955,1.74)),
+            'side_openings_blender':[[-9.,2.27,4.02,2.608],[9.,2.27,4.02,2.608]],
             'meeting_opening_blender':[[-2.30,5.331,0.],[-2.24,6.977,3.48]]},
         'seat_pivots':SEATS,'interactions':PROPS,'collision_boxes':HULLS,
         'suggested_area_lights':AREAS,'lift_car_included':False,
