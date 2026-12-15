@@ -295,7 +295,7 @@ def poses(i,t):
             orient('Clavicle'+end,D['Chest'][:3,:3])
             p=v(.170,.465,.985) if s>0 else v(-.144,.478,.989)
             reach(D,end,p,v(.277*s,.073,.754),fx(1.365)@fz(-.082*s))
-            ankle=v(.121*s,.644 if s>0 else .608,.095)
+            ankle=v(.121*s,.627 if s>0 else .594,.307 if s>0 else .299)
             aim(D,'Thigh'+end,'Shin'+end,'Foot'+end,ankle,v(.12*s,.36,1.))
             D['Ball'+end]=D['Foot'+end]
     return D

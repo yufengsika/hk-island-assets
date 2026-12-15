@@ -1080,7 +1080,7 @@ def hair():
     def lock(curve,width,thickness,ink='Hair',lines=3,steps=23):
         cp=arr(curve);seed=rng.uniform(.0,tau)
         T=np.linspace(.0,1.,11 if WEB_ASSET else steps)
-        K=6 if WEB_ASSET else 12
+        K=9 if WEB_ASSET else 12
         contours=[];frames=[];last=None
         for t in T:
             p=_curve(cp,t)
@@ -1098,7 +1098,7 @@ def hair():
             contours.append([p+x*(u*cos(a))+y*(z*sin(a)*(.835+.165*sin(a))) for a in arc(K)])
             frames.append((p,x,y,u,z))
         out.grid(contours,ink,w)
-        if WEB_ASSET:return
+        if WEB_ASSET and len(out.v)>49500:return
         for j in range(lines):
             spread=-.99+1.99*(j+.5)/lines
             wave=rng.uniform(-.14,.14)
@@ -1137,7 +1137,7 @@ def hair():
                 ((.093-.021*t)*s,.087+.025*t,1.722-.055*t+.004*sin(14*t)),
                 ((.103-.024*t)*s,.069+.026*t,1.728-.064*t+.005*cos(18*t))],
                  .0121-.005*t,.0057,'Tuft' if j%4==2 else 'Hair',5,25)
-        for j in range(9 if not WEB_ASSET else 4):
+        for j in range(9 if not WEB_ASSET else 7):
             t=j/9.;a=rng.uniform(-.005,.005)
             lock([(.003*s,.124,1.738+.010*t),
                ((.008+.016*t)*s,.140,1.720+.011*t),
@@ -1392,9 +1392,9 @@ def _map_image(id,arr,raw):
 
 def _material_maps(m,k,base,roughness,metalness):
     kind=_TEXTURE_CLASSES.get(k,'skin')
-    if k=='Portrait':color,packed,normal=_skin_field()
+    if k=='Portrait':color,packed,normal=_skin_field(1024)
     else:
-        if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind)
+        if kind not in _TILE_DATA:_TILE_DATA[kind]=_microstructure(kind,384 if WEB_ASSET else 512)
         diff,dust,rough,normal=_TILE_DATA[kind]
         # The authored base swatches are sRGB, normal and roughness textures remain linear.
         srgb=np.array(list(bytes.fromhex(base)),dtype=np.float32)/255.
@@ -1615,6 +1615,7 @@ def _finish_web(obj,keys,palette,budget=None):
         q[bottom,2]=0.
         q[bottom,1]=np.maximum(-.081,q[bottom,1])
         mesh.vertices.foreach_set('co',xyz)
+    if palette is None:return
     mat,uvs=palette
     uv=mesh.uv_layers.active
     n=len(mesh.polygons)
@@ -1630,13 +1631,14 @@ def _finish_web(obj,keys,palette,budget=None):
     mesh.update()
 
 def prepare_hero_part(part,rig,coll,palette):
-    if WEB_ASSET:_trim_web(part)
     _cap_tris(part)
-    obj=_attach(part,rig,coll,'AC',not WEB_ASSET)
+    obj=_attach(part,rig,coll,'AC',True)
     if WEB_ASSET:
-        keys=list(dict.fromkeys(part.tags))
-        budget=WEB_TRIANGLES.get(int(part.name[:2]))
-        _finish_web(obj,keys,palette,budget)
+        # Preserve material slots, original metric UVs and textured skin.
+        # Simplify only interiors of selected dense panels, never the face.
+        idx=int(part.name[:2])
+        budget={1:24300,2:18400,3:21500,4:19350,5:20160,6:19800,8:8400,9:35400}.get(idx)
+        if budget:_finish_web(obj,[],None,budget)
     return obj
 
 
@@ -1654,6 +1656,99 @@ def _plant(D,s,suffix,ankle,yaw):
     D[lower]=affine(fromto(ankle0-knee,ankle-j),knee,j)
     D[foot]=affine(fz(yaw),ankle0,ankle)
     D[toe]=D[foot]
+
+# The game controller supplies planar travel and the ballistic height; the armature
+# owns all counter-motion, including shoe plants, compression and toe roll.
+RUN_SECONDS=.625
+RUN_STEP=2.94
+def athletic(name,k):
+    jump=name=='07_Jump'
+    t=k/(CLIPS[name]-1.)
+    a=tau*t
+    T=sin(a);C=cos(a)
+    D={'Root':np.eye(4)}
+    def carried(b,R):
+        parent,h,_=BONES[b]
+        D[b]=affine(R,h,apply(D[parent],h))
+    if jump:
+        # k = 0 ready, 3 push, 4 toe off, 12 apex, 20 contact, 22 yield, 28 recover.
+        load=segment(k,0.,2.)*(1.-segment(k,2.,4.2))
+        recoil=segment(k,19.8,22.)*(1.-segment(k,22.,28.))
+        air=segment(k,4.,10.)*(1.-segment(k,13.,20.))
+        whip=segment(k,1.8,7.)*(1.-segment(k,14.,20.))
+        plant=load+recoil
+        dip=.941-.152*plant-.057*air-.028*whip
+        lean=.042+.31*plant+.201*air
+        D['Pelvis']=affine(fz(-.09*air)@fx(-.102*plant),v(0,0,H),v(.004,-.051*plant,dip))
+        carried('Lumbar',fz(.02*air)@fx(-lean*.84))
+        carried('Chest',fz(.122*air)@fx(-lean))
+        carried('Neck',fx(-.10*lean))
+        carried('Head',fz(.03*whip)@fx(-.027+.18*lean-.09*recoil))
+    else:
+        impact=cos(2.*(a-.75))
+        hip=v(-.013*sin(a+.33),.0032*sin(2*a),.879-.039*impact)
+        D['Pelvis']=affine(fz(-.168*cos(a-.12))@fy(.048*T)@fx(-.075),v(0,0,H),hip)
+        carried('Lumbar',fz(-.032*C)@fy(.023*T)@fx(-.20-.026*impact))
+        carried('Chest',fz(.172*cos(a-.32))@fy(-.048*T)@fx(-.247-.027*impact))
+        carried('Neck',fz(.081*C)@fy(-.014*T)@fx(-.102))
+        carried('Head',fz(.024*C)@fy(-.012*T)@fx(-.036+.02*sin(2*a-.25)))
+    for s,suf in SIDES:
+        if jump:
+            swing=1.05*whip-.64*load+.16*recoil+s*.23*air
+            fore=.17+.61*whip+.19*plant
+            ankle=v(s*(.102+.025*air),s*.024+(.287 if s<0 else -.186)*air,
+                A+(.236 if s<0 else .322)*air+.035*whip)
+            pitch=-.56*air
+            tip=pitch
+            spread=.046+.17*recoil+.095*air
+        else:
+            p=(t+(.5 if s>0 else 0.))%1.
+            swing=.699*s*cos(a+.29)-.166
+            fore=1.155+.116*s*cos(a-.25)
+            spread=.069+.041*sin(a-.17)*s
+            # In the support phase shoe movement exactly cancels world travel.
+            # The last part rotates about the metatarsal joint before toe-off.
+            if p<=.265:
+                pitch=rad(8)*(1-segment(p,0.,.059))-rad(53)*segment(p,.121,.285)
+                tip=max(pitch,0.)
+                contact=L if pitch>0. else P
+                offset=v(0.,contact,0.)+fx(pitch)@v(0.,-contact,A)
+                ankle=v(s*.091,.329-RUN_STEP*p,0)+offset
+            else:
+                # Hermite ankle arcs. The rear heel folds under the hamstring,
+                # then the shin swings through and extends ahead of the hip.
+                pivot=v(0.,P,0.)+fx(-rad(53)*segment(.265,.121,.285))@v(0.,-P,A)
+                strike=v(0.,L,0.)+fx(rad(8))@v(0.,-L,A)
+                start=.329-.265*RUN_STEP+pivot[1]
+                if p<.487:
+                    y=hermite(p,.265,.487,start,-.463,-1.91,1.84)
+                    z=hermite(p,.265,.487,pivot[2],.518,1.67,.46)
+                    pitch=hermite(p,.265,.487,-rad(53)*segment(.265,.121,.285),-1.17,-2.34,1.01)
+                elif p<.758:
+                    y=hermite(p,.487,.758,-.463,.138,1.84,2.76)
+                    z=hermite(p,.487,.758,.518,.319,.46,-1.06)
+                    pitch=hermite(p,.487,.758,-1.17,-.472,1.01,3.68)
+                else:
+                    y=hermite(p,.758,1.,.138,.329+strike[1],2.76,-RUN_STEP)
+                    z=hermite(p,.758,1.,.319,strike[2],-1.06,-.43)
+                    pitch=hermite(p,.758,1.,-.472,rad(8),3.68,0.)
+                tip=pitch*segment(p,.265,.442)
+                ankle=v(s*(.091+.023*sin(pi*(p-.265)/.735)**2),y,z)
+        carried('Clavicle'+suf,D['Chest'][:3,:3]@fy(-s*spread*.46))
+        carried('UpperArm'+suf,fz(-s*.115)@fy(-s*spread)@fx(swing))
+        carried('Forearm'+suf,fz(s*.14)@fy(-s*.044)@fx(swing+fore))
+        carried('Hand'+suf,fz(s*.169)@fy(-s*.075)@fx(swing+fore+.055))
+        # Project the hip-to-ankle segment into the leg's reach envelope.
+        h=apply(D['Pelvis'],BONES['Thigh'+suf][1])
+        if norm(ankle-h)>.861:
+            span=sqrt(max(0.,.861**2-(ankle[2]-h[2])**2-(ankle[0]-h[0])**2))
+            ankle[1]=h[1]+np.copysign(span,ankle[1]-h[1])
+        _plant(D,s,suf,ankle,-s*.04)
+        R=fz(-s*.04)
+        D['Foot'+suf]=affine(R@fx(pitch),BONES['Foot'+suf][1],ankle)
+        base=v(s*.084,P,0.)
+        D['Ball'+suf]=affine(R@fx(tip),base,apply(D['Foot'+suf],base))
+    return D
 
 def standing(k):
     a=tau*k/96.;inhale=sin(a-.04);shift0=sin(a+.36)
@@ -1675,11 +1770,13 @@ def standing(k):
         _plant(D,s,suffix,v(s*.102,s*.024,.095),-s*.087)
     return D
 
-CLIPS={'01_Idle':97,'02_Walk':31,'03_WalkInPlace':31,'04_PierWalk':72,'05_RightHand':97}
+CLIPS={'01_Idle':97,'02_Walk':31,'03_WalkInPlace':31,'04_PierWalk':72,'05_RightHand':97,'06_RunInPlace':16,'07_Jump':29}
 def profile_pose(name,k):
     steady=name in ('01_Idle','05_RightHand')
     a=tau*k/(96. if steady else PERIOD)
-    D=standing(k) if steady else pose_at(k)
+    sports=name in ('06_RunInPlace','07_Jump')
+    if sports:a=tau*k/(CLIPS[name]-1.)
+    D=athletic(name,k) if sports else standing(k) if steady else pose_at(k)
     if name in ('02_Walk','03_WalkInPlace'):
         h=BONES['Head'][1]
         D['Head']=affine(fz(.023*cos(a))@fx(-.034+.012*sin(2*a-1.36)),h,apply(D['Neck'],h))
@@ -1698,6 +1795,7 @@ def profile_pose(name,k):
         for j in range(5):
             flex=.023*sin(a+.15*j+.33*s)
             if not steady:flex=.038+.045*sin(a+.3*j+.61*s)
+            if sports:flex=.402+.036*sin(a+.17*j)+(.053*j if j else 0.)
             if name=='05_RightHand' and s>0:
                 grip=segment(k,22.+j,45.+j)*(1.-segment(k,56.+j,73.+j))
                 flex+=grip*(.77+.054*j)
@@ -1707,7 +1805,7 @@ def profile_pose(name,k):
                 R=fy(s*theta) if j else fx(-theta*.62)@fy(.35*s*theta)
                 D[n]=affine(D[par][:3,:3]@R,h,apply(D[par],h))
     h=BONES['Satchel'][1]
-    sway=(.006 if steady else .069)*sin(a-.81)
+    sway=(.006 if steady else .118 if sports else .069)*sin(a-.81)
     D['Satchel']=affine(D['Pelvis'][:3,:3]@fx(sway)@fy(-sway*.46),h,apply(D['Pelvis'],h))
     return D
 
@@ -1782,7 +1880,7 @@ def animate_face(obj,clip):
     a=bpy.data.actions.new('Face_'+clip);a.use_fake_user=True
     ks.animation_data_create().action=a
     count=CLIPS[clip]
-    dates={'01_Idle':48,'02_Walk':12,'03_WalkInPlace':12,'04_PierWalk':35,'05_RightHand':61}
+    dates={'01_Idle':48,'02_Walk':12,'03_WalkInPlace':12,'04_PierWalk':35,'05_RightHand':61,'06_RunInPlace':40,'07_Jump':22}
     onset=dates[clip]
     for k in range(count):
         theta=tau*k/(count-1.)
@@ -1874,7 +1972,7 @@ def make_hero():
     rig=hero_armature(coll)
     parts=geometry()
     portrait=None
-    palette=_web_palette(MATERIALS) if WEB_ASSET else None
+    palette=None
     for part in parts:
         ob=prepare_hero_part(part,rig,coll,palette)
         if hasattr(part,'blink'):
@@ -1923,8 +2021,9 @@ def _verify_rig(s,rig,face,clips):
         rig.animation_data.action=arm_action
         face.data.shape_keys.animation_data.action=face_action
         clip=arm_action.name
-        worst=0.;max_floor=0.
-        samples=list(range(1,CLIPS[clip]+1,6))
+        worst=0.;max_floor=0.;low=100.;high=-100.
+        sports=clip in ('06_RunInPlace','07_Jump')
+        samples=list(range(1,CLIPS[clip]+1,1 if sports else 6))
         if CLIPS[clip] not in samples:samples.append(CLIPS[clip])
         for f in samples:
             s.frame_set(f)
@@ -1937,10 +2036,17 @@ def _verify_rig(s,rig,face,clips):
             mesh=foot.evaluated_get(deps).data
             data=np.empty(len(mesh.vertices)*3,dtype=np.float32)
             mesh.vertices.foreach_get('co',data)
-            max_floor=max(max_floor,float(abs(data[2::3].min())))
+            bottom=float(data[2::3].min())
+            low=min(low,bottom);high=max(high,bottom)
+            max_floor=max(max_floor,abs(bottom))
         records.append(dict(clip=clip,frames=CLIPS[clip],samples=len(samples),joint_error_m=worst,
                             max_abs_floor_z_m=max_floor,travel_m=arm_action['travel_m']))
-        assert worst<.00005 and max_floor<.00015,records[-1]
+        records[-1].update(lowest_sole=low,highest_sole=high)
+        assert worst<.00005,records[-1]
+        if sports:
+            print('SHOE CONTACT',clip,round(low,6),round(high,6),flush=True)
+            assert low>-.016 and low<.004 and .035<high<.47,records[-1]
+        else:assert max_floor<.00015,records[-1]
     rig.animation_data.action=clips[0][0]
     face.data.shape_keys.animation_data.action=clips[0][1]
     s.frame_set(1);bpy.context.view_layer.update()
@@ -2005,8 +2111,8 @@ def _build(out):
         export_frame_step=1,export_anim_slide_to_zero=True,export_optimize_animation_size=True,
         export_optimize_animation_keep_anim_armature=True,
         export_optimize_disable_viewport=True,export_skins=True,export_def_bones=False,
-        export_morph=True,export_try_sparse_sk=True,export_morph_normal=not WEB_ASSET,export_morph_animation=True,
-        export_texcoords=True,export_normals=True,export_tangents=not WEB_ASSET,export_yup=True,
+        export_morph=True,export_try_sparse_sk=True,export_morph_normal=True,export_morph_animation=True,
+        export_texcoords=True,export_normals=True,export_tangents=True,export_yup=True,
         export_apply=False,export_extras=True)
     _rest_at_first_key(glb)
     report['glb']=_manifest(glb)
