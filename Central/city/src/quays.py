@@ -367,10 +367,16 @@ def dress(world,geo):
     structure(world,marks)
     import public_piers
     public_piers.build(world,marks)
+    import western_aprons
+    western_aprons.build(world,marks)
     from wayfinding import signwork
     signwork(world,marks)
     from interchange import furnish
     furnish(world,marks,geo,plots,spine,lanes)
+    from exchange_floor import furnish_exchange
+    furnish_exchange(world,marks,geo)
+    from wheelpark import dress_park
+    dress_park(world,marks,geo)
     marks['civil']['minTreeCentre']=round(min(spine.distance(Point(x,y)) for x,y,*_ in marks['canopy']),3)
-    print('QUAYS',marks['civil'],len(marks['paths']),'pavements',len(marks['obstacles']),'solids',flush=True)
+    print('QUAYS',{k:v for k,v in marks['civil'].items() if not isinstance(v,dict)},len(marks['paths']),'pavements',len(marks['obstacles']),'solids',flush=True)
     a.write_text(json.dumps(marks,ensure_ascii=False,separators=(',',':')))

@@ -1,5 +1,5 @@
 from meshkit import *
-import public_piers
+import public_piers, western_aprons
 from scipy.ndimage import gaussian_filter,map_coordinates
 from scipy.spatial import Delaunay
 from functools import lru_cache
@@ -35,7 +35,9 @@ def terrain(world):
             road=road[S.contains_xy(p,road[:,0],road[:,1])]
             if i==2:
                 roads=grid((-820,-830,915,415),9.6);roads=roads[S.contains_xy(p,roads[:,0],roads[:,1])]
-                road=np.vstack([road,roads])
+                ridge=grid((-2020,-2180,1860,-588),11.28)
+                ridge=ridge[S.contains_xy(p,ridge[:,0],ridge[:,1])]
+                road=np.vstack([road,roads,ridge])
             v=np.vstack([shore,road]);n=len(shore)
             f=Delaunay(v).simplices
             center=v[f].mean(axis=1);f=f[S.contains_xy(p,center[:,0],center[:,1])]
@@ -63,7 +65,7 @@ def terrain(world):
                     for u in np.linspace(0,d,max(2,int(d/2.64)+1))[:-1]:
                         sw=d/max(1,int(d/2.64));f=(u+sw/2)/d
                         rim.box((a[0]+dx*f+nx*.053,a[1]+dy*f+ny*.053,.5*(a0+b0)),(max(.02,sw-.022),.148,b0-a0),'Cliff' if u%3<2 else 'BaseStone',atan2(dy,dx))
-                if isEntry or public_piers.replaces_rail(mx,my):continue
+                if isEntry or public_piers.replaces_rail(mx,my) or western_aprons.replaces_rail(mx,my):continue
                 for hh in [.34,.68,1.056]:
                     rim.pipe((*a,z+hh),(*b,z+hh),.029 if hh>1 else .018,'Marine',7,cap=False)
                 for u in np.linspace(0,1,max(2,int(d/1.6)+1))[:-1]:

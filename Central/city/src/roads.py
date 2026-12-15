@@ -88,6 +88,7 @@ def line_mesh(m,pts,w,lift,tag,guard=False,covered=False,lanes=1,close=False):
                 ax=(x-pier0[0])*cos(pierR)+(y-pier0[1])*sin(pierR)
                 ay=-(x-pier0[0])*sin(pierR)+(y-pier0[1])*cos(pierR)
                 aa,bb=ml(x,y)
+                if covered and -47.9<aa<47.3 and -97.8<bb<-86.4:floor=max(floor,10.817)
                 approach=abs(ax)<10.26 and -72<ay<-37.6
                 boulevard=121.23<aa<127.24 and -3<bb<132
                 atrium=50.36<aa<73.6 and 17<bb<87

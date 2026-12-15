@@ -594,11 +594,10 @@ jobs:
       fail-fast: false
       matrix:
         spot:
-          - { name: roofs, shots: 'harbourfront centralnorth centralroof servicebays' }
-          - { name: finance, shots: 'ifcnorth financeroad financestairs season hotel' }
-          - { name: forecourt, shots: 'terminus forecourt canopy dispatch guideboard' }
-          - { name: seafront, shots: 'shoreline pair publicpiers roofwalk landing' }
-          - { name: street, shots: 'mancheung crossing eastbank return bay7' }
+          - { name: exchange, shots: 'buslane substructure islandbay concourse' }
+          - { name: west, shots: 'garden2 promenade2 garden3 goods5' }
+          - { name: wheel, shots: 'wheelgate wheelbooth anchor eastshore' }
+          - { name: street, shots: 'mancheung crossing forecourt bay7' }
     defaults:
       run:
         working-directory: Central
