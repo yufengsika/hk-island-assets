@@ -37,8 +37,8 @@ export function routeLine(s){
  if(s.place==='office')return [p,office(3.55,7.34,.06)];
  if(s.place==='lobby')return [p,ave(61.7,82,4.1)];
  if(s.place==='taxi')return [s.items.cab.position,...s.track.filter((_,i)=>i/100>s.ride.ratio)];
- if(s.quest.ride)return [p,pier(4.12,-43,.091)];
- return [p,s.items.cab.position]
+ if(s.quest.ride&&s.ride.ratio>.96)return [p,pier(4.12,-43,.091)];
+ return [p,s.items.cab.position,...s.track.slice(1)]
 }
 function canvas2(node){
  let c=node.getContext('2d',{alpha:false});
@@ -48,7 +48,7 @@ function canvas2(node){
    if(!nw||!nh)return;
    if(nw!==w||nh!==h){node.width=w=nw;node.height=h=nh}
    let p=s.ride.active?s.items.cab.position:s.player.position,view=larger?s.atlas:vec(p.x,0,p.z);
-   const pixel=w/node.clientWidth,scale=larger?Math.min(w/701,h/506)*s.zoom:Math.min(w/131,h/91)*s.miniZoom;
+   const pixel=w/node.clientWidth,scale=larger?Math.min(w/701,h/506)*s.zoom:Math.min(w/282,h/185)*s.miniZoom;
    const theta=larger?0:s.look;
    c.setTransform(1,0,0,1,0,0);c.fillStyle='#1c3841';c.fillRect(0,0,w,h);
    c.translate(w/2,h*(larger?.5:.615));c.scale(scale,scale);c.rotate(theta);c.translate(-view.x,-view.z);c.lineJoin='round';c.lineCap='round';
@@ -181,7 +181,7 @@ export function buildHud(s){
    let driver=s.ride.drive;
    if(mode+driver!==key){
       key=mode+driver;
-      let html=mode==='taxi'?driver?tip('WASD','駕駛')+tip('E','路線')+tip('Q','下車'):tip('E','行程')+tip('V','視角')+tip('Q','下車'):mode==='chair'?tip('E','使用')+tip('Q','起身'):tip('WASD','移動')+tip('E','互動')+tip('V','視角');
+      let html=mode==='taxi'?driver?tip('WASD','駕駛')+tip('E','路線')+tip('Q','下車'):tip('E','行程')+tip('V','視角')+tip('Q','下車'):mode==='chair'?tip('E','使用')+tip('Q','起身')+(s.seat?.seat?.node==='Chair_Work'?tip('T','辦公桌'):''):tip('WASD','移動')+tip('E','互動')+tip('V','視角');
       $('keys').innerHTML=html+tip('N','下一站')+tip('M','地圖')
    }
    $('north').style.transform='translate('+Math.sin(s.look)*31+'px,'+(-Math.cos(s.look)*31)+'px)';

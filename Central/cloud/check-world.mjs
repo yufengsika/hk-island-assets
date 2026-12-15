@@ -41,6 +41,7 @@ try{
  await check('enter cab',{cab:true,modal:'fare'},key('F'),wait(6.82));
  await check('taxi to pier',{ratio:1},click('pier'),wait(51.1));
  await check('exit cab',{cab:false},key('Q'),wait(2.1));
+ await check('free driving',{cab:true},go('curb'),key('E'),click('drive'),wait(2.92),['walk','W',1.04]);
  await check('buy',{modal:'ticket'},go('counter'),key('E'));
  await snap('purchase');
  await check('paid',{issued:0},click('pay'),wait(1.32));
@@ -54,7 +55,7 @@ try{
  await check('machine',{modal:'vending'},go('vendor'),key('E'));
  await check('drop',{drinks:'Tea'},click('Tea'),wait(1.62));
  await check('collect tea',{bag:{Tea:1,Soda:0,Water:0}},key('E'),click('collect'),wait(.82));
- await check('unticketed gate',{gate:0},go('gate'),key('E'),wait(1.441));
+ await check('unticketed gate',{gate:0,ticket:0},go('gate'),key('E'),wait(1.441));
  await check('atrium',{where:'lobby'},go('lobby'),['walk','W',6.23],wait(.1));
  await snap('foyer');
  await check('up',{modal:'lift'},go('lift'),key('E'),wait(1.036));
@@ -70,7 +71,12 @@ try{
  }
  await check('return to G',{above:0,where:'lobby'},go('office'),key('E'),wait(1.032),click('G'),wait(10.33));
  await check('upper stairs',{where:'pier'},go('stairs'),['walk','W',7.52]);
+ await check('window',{where:'pier'},go('counter'));
+ await check('upper stair climb',{where:'pier'},go('stairs'),['walk','W',7.52]);
  const climb=await cmd(['snap']);if(climb.pos[1]<7.41)err.push('stairs '+JSON.stringify(climb));
+ await check('buy upper',{ticket:1},go('counter'),key('E'),click('deck2'),click('pay'),wait(1.45),key('E'),wait(.804));
+ await check('upper gate',{gate:2},go('gate'),key('E'),wait(3.96));
+ await check('upper board',{where:'boat'},key('N'),wait(.103),key('E'),wait(15.45));
  await cmd(go('street'),key('M'));await snap('central-map');
  console.log('VERDICT',JSON.stringify(err).slice(0,3108));fs.writeFileSync('site/central/checks.json',JSON.stringify({err,frames},null,2));
  assert.equal(err.length,0,err[0]);

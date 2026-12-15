@@ -18,7 +18,7 @@ export function play(ctx){
    if(e?.version===1){
      for(let k of ['quest','bag','history','wallet','pending','dispenser'])if(e[k]!=null)s[k]=e[k];
      if(e.ticket)Object.assign(s.ticket,e.ticket);
-     if(e.ticket?.gate){s.ticket.count=1;s.ticket.gate=0}
+     if(e.ticket?.gate){s.ticket.count=0;s.ticket.gate=0;s.ticket.fare=0}
    }
  }catch{}
  const save=s.save=()=>{if(!s.test)try{
@@ -104,10 +104,7 @@ export function play(ctx){
     close();now=null;s.busy=false;s.seat=null;s.sitWeight=0;s.deck=1;
     E.reset();s.keys.clear();s.first=false;s.lookAt=null;s.speechTime=0;s.pitch=-.021;
     const [cn,en,pos,y]=spots[k];P.position.copy(pos);P.rotation.y=s.look=y;
-    if(s.ticket.gate&&!['pier','stairs','gate','counter','vendor'].includes(k)){s.ticket.count=1;s.ticket.gate=0;s.ticket.lane=null}
-    if(s.ticket.gate&&['pier','gate','counter','stairs','vendor'].includes(k)){
-       s.ticket.count=1;s.ticket.gate=0;s.ticket.lane=null
-    }
+    if(s.ticket.gate){s.ticket.count=0;s.ticket.gate=0;s.ticket.lane=null;s.ticket.fare=0;save()}
     if(['street','curb'].includes(k)){I.cab.position.copy(s.curve.getPointAt(0));I.cab.rotation.y=A;R.ratio=R.wheel=0}
     if(k==='gate'&&s.ticket.deck===2&&s.ticket.count>0){s.deck=2;P.position.y=7.65}
     E.teleportLift(['desk','office'].includes(k)?1:0);
@@ -162,6 +159,7 @@ export function play(ctx){
     if(k==='R'){jump(s.lastSpot);return}
     if(k==='N'){next();return}
     if(k==='P'||k==='G'){phone();return}
+    if(k==='T'){if(s.seat&&!s.seat.travel)workTable();return}
     if(k==='TAB'){if(s.seat&&!s.seat.travel)workTable();else phone();return}
     if(k==='SHIFT'&&button){s.fast=!s.fast;return}
     if(k==='WASD'){U.help();return}
@@ -239,7 +237,7 @@ export function play(ctx){
        else if(q.ride&&R.ratio>.9)U.objective(1,'碼頭快線','走到七號碼頭','N　前往碼頭');
        else U.objective(1,'碼頭快線','找到你的紅色的士','');
        let door=E.poseDoor(0);
-       near(door,7.342,'上車',()=>distance(p,door)>2.956?approachDoor():E.loadCab(),1.934,'F');
+       if(distance(p,door)<7.342)near(I.cab.position,7.371,'上車',()=>distance(p,door)>2.956?approachDoor():E.loadCab(),2.138,'F');
        for(let [i,t]of ['左後','左前','右前','右後'].entries()){
           let d=E.poseDoor(i);
           if(distance(p,d)>2.106)continue;
