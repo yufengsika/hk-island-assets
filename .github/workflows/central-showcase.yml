@@ -48,5 +48,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+      - name: Confirm GitHub has indexed the uploaded bundle before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..24}; do
+            sleep 5
+            RESULT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '[.artifacts[]|select(.name=="github-pages" and .expired==false)]|length')
+            if [ "$RESULT" = 1 ]; then sleep 12; exit 0; fi
+          done
+          echo 'Pages archive was not indexed in two minutes' >&2
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deploy
