@@ -1,0 +1,15 @@
+const fs=require('node:fs');
+const validator=require('gltf-validator');
+(async()=>{
+  for (const file of process.argv.slice(2)) {
+    const b=fs.readFileSync(file);
+    if(b.toString("ascii",0,4)!=='glTF'||b.readUInt32LE(8)!==b.length) throw Error("Wrong GLB header");
+    const root=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+    const triangles=root.meshes.reduce((a,m)=>a+m.primitives.reduce((s,p)=>s+root.accessors[p.indices].count/3,0),0);
+    const res=await validator.validateBytes(new Uint8Array(b.buffer,b.byteOffset,b.length),{format:'glb',maxIssues:50});
+    const r=res.issues;
+    console.log('VERIFY GLB',file,triangles,'triangles,',root.nodes.length,'nodes,',root.cameras.length,'cameras,',r.numErrors,'errors',r.numWarnings,'warnings',r.numInfos,'infos');
+    if (r.numErrors||r.numWarnings) console.log('VALIDATOR',r.messages.filter(x=>x.severity<=1).slice(0,6));
+    if (r.numErrors) process.exitCode=1;
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

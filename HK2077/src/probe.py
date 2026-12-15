@@ -49,6 +49,8 @@ class City:
         hits.sort()
         return hits if multiple else hits[:1]
 def inspect(sc,cams,verbose=True):
+    import traces,district
+    traces.dynamic(district.read_map())
     city=City()
     results={};views={}
     for title,verts in lines.items():

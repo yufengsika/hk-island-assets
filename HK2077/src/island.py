@@ -230,6 +230,165 @@ def shaft(g,z0,z1,cars,detail=False,portal=None):
         g.box(0,-1.92,z,6.38,4.41,1.82,'hk_gunmetal')
         g.box(0,-4.12,z-.55,5.42,.21,.14,'hk_service')
 
+# --- Landing cores.  All z values passed to these helpers are absolute. ---
+
+def _surface(data,g,x,y,default):
+    """Interpolate the actual triangular ground, not a nearby building datum."""
+    if not data:
+        return default
+    px,py,_=g.p(x,y,0)
+    for _,(rings,idx) in data.get('plates',()):
+        if not rings or not rings[0]:
+            continue
+        ring=rings[0]
+        if (px<min(t[0] for t in ring)-.001 or px>max(t[0] for t in ring)+.001 or
+            py<min(t[1] for t in ring)-.001 or py>max(t[1] for t in ring)+.001):
+            continue
+        vv=[p for r in rings for p in r]
+        for j in range(0,len(idx)-2,3):
+            a,b,c=(vv[k] for k in idx[j:j+3])
+            dx,dy=b[0]-a[0],b[1]-a[1]
+            ex,ey=c[0]-a[0],c[1]-a[1]
+            det=dx*ey-ex*dy
+            if abs(det)<1.e-9:
+                continue
+            u=((px-a[0])*ey-(py-a[1])*ex)/det
+            v=(dx*(py-a[1])-dy*(px-a[0]))/det
+            if min(u,v,1-u-v)>=-1.e-6:
+                return a[2]+u*(b[2]-a[2])+v*(c[2]-a[2])
+    return default
+
+
+def _split_poly(p,axis,bound,sign):
+    """Axis half-plane clip, including exact points on the boundary."""
+    out=[]
+    if not p:
+        return out
+    a=p[-1]
+    for b in p:
+        u=(a[axis]-bound)*sign
+        v=(b[axis]-bound)*sign
+        if (u<0)!=(v<0):
+            f=u/(u-v)
+            out.append((a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f))
+        if v>=0:
+            out.append(b)
+        a=b
+    return [q for i,q in enumerate(out) if hypot(q[0]-out[i-1][0],q[1]-out[i-1][1])>.001]
+
+
+def _pierced(g,p,lo,hi,rect,material):
+    """Form a real through-void. Nothing is drawn across the lift opening."""
+    a,b,c,d=rect
+    for axis,k,s in ((0,a,-1),(0,c,1),(1,b,-1),(1,d,1)):
+        panel=_split_poly(p,axis,k,s)
+        if len(panel)>2:
+            g.slab(panel,lo,hi,material)
+        p=_split_poly(p,axis,k,-s)
+        if not p:
+            break
+
+
+def _street_door(g,width,height):
+    """Lobby glazing along X with a 3.12 m clear sliding doorway."""
+    for k in (-1,1):
+        u=width*.5
+        g.box(k*(u+1.61)*.5,0,height*.5,u-1.61,.052,height,'hk_smoke')
+        g.box(k*2.28,-.103,1.594,1.397,.052,3.156,'hk_vitrine')
+        for x in (1.591,u):
+            g.box(k*x,0,height*.5,.113,.198,height,'hk_chrome')
+        for x in (1.573,2.957):
+            g.box(k*x,-.143,1.596,.055,.062,3.172,'hk_satin')
+        for z in (.105,1.106,3.113):
+            g.box(k*2.271,-.132,z,1.426,.068,.058,'hk_chrome')
+        g.box(k*1.71,-.206,1.319,.054,.079,.783,'hk_satin')
+    g.box(0,0,3.252,width+.136,.372,.198,'hk_gunmetal')
+    g.box(0,-.188,3.198,2.826,.111,.058,'hk_guidance')
+    g.box(0,0,.021,3.194,.316,.042,'hk_satin')
+    if height>3.42:
+        g.box(0,0,(height+3.351)*.5,3.131,.081,height-3.351,'hk_vitrine')
+
+
+def _lift_car(g,level):
+    """One parked linear-drive cabin. The outer sill and car sill meet at y=.47."""
+    g.box(0,2.017,-.185,3.173,3.137,.386,'hk_panel')
+    g.box(0,2.017,.025,3.091,3.115,.037,'hk_stone')
+    g.box(0,2.017,2.991,3.162,3.179,.362,'hk_roof')
+    g.box(0,2.017,2.786,2.893,2.862,.085,'hk_ivory')
+    g.box(0,3.491,1.414,3.066,.084,2.817,'hk_smoke')
+    g.box(0,3.333,1.102,2.759,.071,.07,'hk_chrome')
+    for k in (-1,1):
+        g.box(1.521*k,2.062,1.405,.081,2.997,2.809,'hk_vitrine')
+        for y in (.569,3.472):
+            g.box(k*1.492,y,1.414,.139,.138,2.82,'hk_satin')
+        g.box(1.489*k,2.021,.248,.102,2.958,.381,'hk_ice')
+        g.box(1.656*k,2.141,1.404,.243,.356,3.363,'hk_gunmetal')
+        g.box(k*1.302,2.046,1.099,.069,2.57,.072,'hk_chrome')
+        for y in (.811,3.301):
+            g.box(k*1.361,y,1.095,.263,.041,.042,'hk_chrome')
+        g.box(k*.889,2.074,2.717,.154,2.631,.066,'light')
+        g.box(k*1.218,.515,1.267,.578,.12,2.494,'hk_satin')
+        g.box(k*1.257,.329,1.237,.731,.069,2.401,'hk_chrome')
+        g.box(k*.949,.264,1.237,.039,.067,2.369,'hk_seal')
+        g.box(k*1.157,.607,1.315,.194,.096,.536,'hk_seal')
+    g.box(0,.511,2.641,2.933,.208,.338,'hk_panel')
+    g.box(0,.192,2.738,1.137,.119,.439,'hk_seal')
+    digits(g,0,.119,2.734,level,.287,'hk_guidance')
+    g.box(0,.314,2.415,1.808,.192,.051,'hk_guidance')
+
+
+def _access_core(g,tag,levels,embedded=False):
+    """Local Y runs into the well. Continuous side rails, no full back at a door."""
+    z0,z1=levels[0][0]-1.145,levels[-1][0]+4.246
+    h=z1-z0
+    z=(z0+z1)*.5
+    g.group(tag+'.Guides')
+    g.box(0,2.12,z0+.155,4.164,4.204,.31,'hk_gunmetal')
+    g.box(0,2.12,z1-.139,4.168,4.204,.278,'hk_roof')
+    g.box(0,4.097,z,4.053,.19,h,'hk_panel' if embedded else 'hk_smoke')
+    for k in (-1,1):
+        g.box(k*2.019,2.097,z,.117,4.187,h,'hk_panel' if embedded else 'hk_vitrine')
+        g.box(k*1.815,2.142,z,.111,.268,h,'hk_chrome')
+        g.box(k*1.912,2.142,z,.111,.524,h,'hk_gunmetal')
+        g.box(k*1.927,1.287,z,.112,.215,h,'hk_lacquer')
+        for v in (.086,4.041):
+            g.box(k*1.991,v,z,.189,.225,h,'hk_band')
+        g.box(k*1.052,3.943,z,.146,.151,h,'hk_service')
+        g.rod((k*.965,1.987,z0+.261),(k*.965,1.987,z0+.721),.106,'hk_satin')
+        g.box(k*1.041,2.147,z1-.531,1.114,1.555,.523,'hk_panel')
+    for j in range(ceil(h/6.12)):
+        t=z0+.428+j*6.12
+        g.box(0,4.121,t,4.162,.263,.228,'hk_roof')
+        for k in (-1,1):
+            g.box(k*2.032,2.049,t,.157,4.234,.207,'hk_gunmetal')
+            if j%3==0:
+                g.box(k*2.118,2.077,t,.059,.426,.141,'amber')
+    # Spandrels between stops. Each stop has its own parked shuttle and a
+    # clear aperture on the same side. No plate is continued through the well.
+    low=z0+.261
+    for stop,num in levels:
+        g.group(tag+'.Landings')
+        if stop-low>.05:
+            g.box(0,.081,(low+stop)*.5,3.991,.129,stop-low,'hk_seal' if embedded else 'hk_smoke')
+        low=stop+3.452
+        a=g.sub(0,0,stop)
+        a.box(0,.126,-.116,4.037,.708,.253,'hk_gunmetal')
+        a.box(0,.162,.022,1.954,.657,.036,'hk_satin')
+        a.box(0,.182,3.226,4.025,.507,.458,'hk_gunmetal')
+        a.box(0,.194,2.704,3.851,.064,.626,'hk_panel')
+        for k in (-1,1):
+            a.box(k*1.497,.097,1.483,1.043,.243,2.975,'hk_roof')
+            a.box(k*.996,-.057,1.217,.088,.146,2.421,'hk_chrome')
+            a.box(k*1.732,-.048,1.514,.072,.079,2.955,'hk_chrome')
+            a.box(k*1.272,-.042,1.289,.194,.094,.513,'hk_seal')
+            arrow(a,k*1.272,-.102,1.286,.149,k)
+        a.box(0,-.049,2.487,2.177,.174,.117,'hk_guidance')
+        g.group(tag+'.Shuttle.'+num)
+        _lift_car(a,num)
+    if z1-low>.2:
+        g.box(0,.076,(z1+low)*.5,4.021,.127,z1-low,'hk_panel')
+
+
 # --- 05  Shelley / high level twin track aerial tram ---------------------
 
 def wheel(g,x,y,z,r,w,detail):
@@ -335,7 +494,88 @@ def gondola(g,grade,num,hero=False):
             g.box(.48*j,0,6.094+grade*.48*j,.35,.245,.239,'hk_seal')
             g.beam((.48*j,0,6.075+grade*.48*j),(.26*j,0,5.744),.155,.192,'hk_satin')
 
-def terminus(g,key,floor,base,top,rich):
+def _shelley_access(g,key,floor,base,rich,data):
+    """A projecting lift connects the street and four stacked landings."""
+    tag='05.'+key+'.PublicLift'
+    e=g.sub(29.55,16.64)
+    toes=[_surface(data,e,x,y,base) for x in (-1.852,0,1.852) for y in (-3.967,0,4.051)]
+    grade=max(toes)+.139
+    label=45 if rich else 36
+    levels=[(grade,'0')]+[(floor-6*i,str(label-i)) for i in (3,2,1,0)]
+    _access_core(e,tag,levels)
+    e.group(tag+'.Street')
+    toe=min(toes)-1.927
+    e.box(0,2.091,(toe+grade-1.121)/2,4.218,4.317,grade-1.121-toe,'hk_apron')
+    e.box(0,-2.03,(toe+grade)/2,4.055,4.105,grade-toe,'hk_apron')
+    e.box(0,-2.03,grade+.012,4.056,4.122,.024,'hk_stone')
+    e.box(0,-2.21,grade+4.257,4.11,4.914,.437,'hk_gunmetal')
+    for k in (-1,1):
+        e.box(k*1.904,-2.053,grade+2.07,.116,4.071,4.141,'hk_vitrine')
+        e.box(k*1.931,-3.886,grade+2.059,.235,.237,4.119,'hk_band')
+        e.box(k*.956,-2.242,grade+4.016,.146,3.761,.113,'light')
+    _street_door(e.sub(0,-3.872,grade),3.851,4.092)
+    # The last forecourt strip lands on the same surface as the district mesh.
+    path=[]
+    for i in range(7):
+        v=-4.051-i*1.21
+        t=grade+.015 if not i else max(_surface(data,e,x,v,base) for x in (-1.633,0,1.633))+.097
+        path.append((v,t))
+    for (a,z),(b,h) in zip(path,path[1:]):
+        e.s.loft([[e.p(x,y,l+offset) for x,y,l in
+                   ((-1.76,b,h),(1.76,b,h),(1.76,a,z),(-1.76,a,z))]
+                  for offset in (-.537,0.)],'hk_stone')
+        for k in (-1,1):
+            e.beam((k*1.623,a,z+.022),(k*1.623,b,h+.022),.095,.046,'hk_chrome')
+    g.group(tag+'.Anchor')
+    # Cross ties into the building rather than a freestanding lift mast.
+    for j in range(max(1,int((floor-grade)/8.25))):
+        t=grade+4.5+j*8.25
+        for y in (17.231,20.129):
+            g.box(27.116,y,t,1.361,.489,.633,'hk_roof')
+            g.beam((26.688,y,t-1.845),(27.648,y,t),.363,.393,'hk_panel')
+    for y in (16.958,20.454):
+        g.beam((26.69,y,floor+4.03),(31.612,y,floor+12.04),.523,.629,'hk_gunmetal')
+        g.box(31.592,y,floor+8.437,.34,.612,8.943,'hk_panel')
+    # Glazed wings link to the positive side of the platforms. The link
+    # finishes outside the 7.69m cable trough edge at every landing.
+    g.group(tag+'.Balconies')
+    for i in range(4):
+        z=floor-6*i
+        start=(14.964,13.692,11.789,9.237)[i]
+        g.box(29.55,(start+16.746)*.5,z-.322,2.779,16.746-start,.687,'hk_apron')
+        g.box(29.55,(start+16.695)*.5,z+.031,1.657,16.695-start,.021,'hk_stone')
+        for x in (28.193,30.907):
+            railing(g,(x,start,z+.023),(x,16.536,z+.023),1.217,True,'hk_chrome')
+            g.box(x,(start+16.835)*.5,z-.771,.227,16.835-start,.34,'hk_band')
+            g.beam((x,16.841,z-2.575),(x,start+.091,z-.824),.252,.31,'hk_gunmetal')
+        y=16.25-1.68*i
+        end=35.1-1.37*i
+        for side in (-1,1):
+            if i and side<0:
+                railing(g,(27.03,side*(y-.079),z),(end-1.684,side*(y-.079),z),
+                        1.17,False,'hk_chrome')
+            if i and side>0:
+                railing(g,(27.062,y-.093,z),(28.182,y-.093,z),1.17,False,'hk_chrome')
+                if end-1.682>30.982:
+                    railing(g,(30.915,y-.093,z),(end-1.685,y-.093,z),1.17,False,'hk_chrome')
+            if i and (side<0 or i<3):
+                railing(g,(end-1.689,side*(y-.092),z),(end-.084,side*(y-1.691),z),1.17,False,'hk_chrome')
+    g.group(tag+'.Frame')
+    for side in (-1,1):
+        y=side*9.819
+        for x in (-4.122,11.44,24.197):
+            g.box(x,y,floor-9.285,.633,.688,18.562,'hk_band')
+            for j in (0,1,2):
+                g.box(x,y,floor-6*j-1.22,.868,.896,.49,'hk_gunmetal')
+        for j in range(4):
+            z=floor-6*j
+            g.box(8.931,y,z-.914,43.51,.529,.493,'hk_roof')
+            g.beam((24.197,y,z-3.848),(30.183,y,z-.991),.361,.413,'hk_band')
+    print('PUBLIC LIFT',key,'mPD',round(grade,3),'street sill',e.p(0,-3.872,grade),
+          'car',e.p(0,2.08,grade),'stops',levels,flush=True)
+
+
+def terminus(g,key,floor,base,top,rich,data=None):
     """Station faces +X. The aperture is clear to x=-12 rather than painted on a mass."""
     g.group('05.'+key+'.Tower')
     office(g,base,floor-18.4,54,55,6,False,'hk_panel',3.96)
@@ -365,7 +605,7 @@ def terminus(g,key,floor,base,top,rich):
     a.box(27.31,0,11.52,.98,31.73,2.45,'hk_panel')
     a.box(27.86,-5.4,11.28,.19,14.5,.27,'hk_redlit')
     a.box(27.86,4.92,11.28,.19,5.53,.27,'hk_guidance')
-    b=a.sub(27.22,20.26,7.42,pi/2)
+    b=a.sub(31.878,18.874,8.297,pi/2)
     b.box(0,0,0,9.38,.48,9.27,'hk_gunmetal')
     digits(b,0,-.33,0,'45' if rich else '36',6.49,'hk_ivory')
     b.box(0,-.32,-5.42,7.1,.36,1.54,'hk_seal')
@@ -398,16 +638,29 @@ def terminus(g,key,floor,base,top,rich):
                     n.box(11.15,t*side,-.244,47.9,.043,.069,'hk_redlit')
         if i:
             railing(a,(depth-12.8,-width*.5+1.69,z),(depth-12.8,width*.5-1.69,z))
-            a.box(7.39,0,z+2.621,.33,29.96,5.3,'hk_smoke')
-            for y in range(-13,14,3):
-                a.box(7.62,y,z+2.61,.19,.16,5.27,'hk_chrome')
+            # The previous full-width sheet crossed the narrower decks.
+            # End the two leaves at the real slab edge, with an open centre.
+            for side in (-1,1):
+                limit=width*.5-.146
+                a.box(7.39,side*(limit+1.692)*.5,z+2.621,.17,limit-1.692,5.274,'hk_smoke')
+                bays=ceil((limit-1.692)/2.9)
+                for p in range(bays+1):
+                    t=1.692+(limit-1.692)*p/bays
+                    a.box(7.502,t*side,z+2.61,.19,.149,5.27,'hk_chrome')
+            a.box(7.39,0,z+4.283,.192,3.391,2.017,'hk_panel')
+            a.box(7.425,0,z+3.211,.238,3.413,.148,'hk_guidance')
+            for y in range(-int(width*.5-1.27),int(width*.5-1.27)+1,3):
                 a.box(4.02,y,z+4.62,.36,2.42,.29,'light')
                 a.box(21.67,y,z+5.17,7.12,.119,.21,'amber')
         else:
             for y1,y2 in [(-14,-8.31),(-3.69,3.69),(8.31,14)]:
                 railing(a,(35.1,y1,z),(35.1,y2,z),1.2,rich,'hk_satin')
             for side in (-1,1):
-                railing(a,(27.15,15.91*side,z),(33.62,15.91*side,z))
+                if side>0:
+                    railing(a,(27.15,15.91,z),(28.171,15.91,z))
+                    railing(a,(30.932,15.91,z),(33.62,15.91,z))
+                else:
+                    railing(a,(27.15,15.91*side,z),(33.62,15.91*side,z))
                 for j in range(2):
                     y=6*side+(j*2-1)*1.81
                     a.box(15.41,y,.028,37.66,.28,.053,'hk_service')
@@ -447,15 +700,15 @@ def terminus(g,key,floor,base,top,rich):
         a.rod((-11.86,y,6.08),(27.01,y,6.08),.061,'hk_seal')
         a.box(-11.78,y,6.43,1.48,4.58,3.33,'hk_roof')
     g.group('05.'+key+'.ExteriorLifts')
-    for side in (-1,1):
-        shaft(g.sub(26.98,side*18.93,0,pi*.5),base+2.1,floor+(-6 if side>0 else 26.32),
-              [base+27.4,floor-74.3,floor-30.4] if side>0 else [floor-51.8,floor-12.2,floor+7.1],False)
+    shaft(g.sub(26.98,-18.93,0,pi*.5),base+2.1,floor+26.32,
+          [floor-51.8,floor-12.2,floor+7.1],False)
+    _shelley_access(g,key,floor,base,rich,data)
 
-def shelley(s):
+def shelley(s,data=None):
     d=hypot(505,500)
     g=Site(s,-225,-255,0,atan2(-500,-505))
-    terminus(g,'Central',206,2,276,True)
-    terminus(g.sub(d,0,0,pi),'MidLevels',302,0,357,False)
+    terminus(g,'Central',206,2,276,True,data)
+    terminus(g.sub(d,0,0,pi),'MidLevels',302,0,357,False,data)
     span=d-54
     # Lowest rope point is Central, as the rise exceeds four times the 19m sag.
     def height(x):
@@ -641,8 +894,8 @@ def exchange(s):
     d=hypot(89,111)
     g=Site(s,-102,-113,0,atan2(111,89))
     g.group('04.Exchange.ExternalShafts')
-    shaft(Site(s,-99.5,-110.88,0,pi),68.6,179.4,[75.2,135.2,166.4],True,98)
-    shaft(g.sub(d-2.325,0,0,-pi*.5),68.6,214.1,[71.9,122.4,167.5,198.2],True,137.9)
+    shaft(Site(s,-99.5,-110.88,0,pi),12.4,179.4,[41,75.2,135.2,166.4],True,98)
+    shaft(g.sub(d-2.325,0,0,-pi*.5),49.6,214.1,[71.9,122.4,167.5,198.2],True,137.9)
     g.group('04.Exchange.EX32')
     ledge(g,4.32,d+2,6.46,112,5.31)
     # The straight path misses E2's rounded north corner. This cantilever
@@ -731,7 +984,7 @@ LIPPO_2=[(412.985,-646.819),(401.319,-637.516),(398.786,-619.809),
          (410.546,-605.127),(428.643,-603.955),(440.896,-613.778),
          (442.317,-630.975),(430.474,-645.990)]
 
-def lippo(g,num):
+def lippo(g,num,data=None):
     main=num==1
     survey=LIPPO_1 if main else LIPPO_2
     full=[(x-g.x,y-g.y) for x,y in reversed(survey)]
@@ -740,23 +993,72 @@ def lippo(g,num):
         return [(x*scale,y*scale) for x,y in full]
     top=187.3 if main else 173.4
     g.group('07.Lippo.'+str(num)+'.Podium')
-    g.slab(profile(.98),3.46,5.68,'hk_apron')
-    g.slab(profile(.63),5.68,15.5,'hk_petrol')
-    g.slab(profile(.985),14.32,16.5,'hk_band')
+    shaftvoid=(-4.991,-7.917,-.551,7.917)
+    street=_surface(data,g,18.23,0,4.1)+.107
+    if main:
+        # The three wells are physically subtracted from the podium, floor
+        # plates, opaque drum and spandrels, including the last arrival deck.
+        _pierced(g,profile(.98),3.407,street,shaftvoid,'hk_apron')
+        _pierced(g,profile(.63),street,11.817,(-5.491,-9.548,25.,9.548),'hk_petrol')
+        _pierced(g,profile(.63),11.817,14.32,shaftvoid,'hk_petrol')
+        _pierced(g,profile(.985),14.32,16.5,shaftvoid,'hk_band')
+        g.box(-.597,0,street-.109,.139,15.876,.228,'hk_roof')
+        g.box(-.597,0,163.898,.139,15.876,.224,'hk_roof')
+        for i,y in enumerate((-5.66,0.,5.66)):
+            a=g.sub(-.63,y,0,pi/2)
+            _access_core(a,'07.Lippo.1.PublicLift.'+str(i+1),[(street,'0'),(164.,'40')],True)
+        g.group('07.Lippo.1.StreetLobby')
+        for y in (-8.731,-2.83,2.83,8.731):
+            w=1.513 if abs(y)>6 else 1.455
+            g.box(-2.833,y,(street+164.)/2,4.389,w,164.-street,'hk_gunmetal')
+            g.box(-2.833,y,167.262,4.389,w,6.523,'hk_panel')
+            for z in (street,164.):
+                g.box(-.579,y,z+2.128,.172,w,4.262,'hk_copper')
+                g.box(-.466,y,z+1.991,.073,.119,3.426,'light')
+        g.box(-5.246,0,(street+11.817)/2,.554,19.121,11.817-street,'hk_panel')
+        g.box(5.931,0,11.527,14.053,19.042,.658,'hk_roof')
+        for y in (-7.94,-5.66,-2.83,0,2.83,5.66,7.94):
+            g.box(6.082,y,11.111,11.857,.189,.175,'light')
+        _street_door(g.sub(12.495,0,street,pi/2),17.824,6.919)
+        for k in (-1,1):
+            g.box(6.76,9.017*k,street+3.569,11.637,.236,7.144,'hk_ice')
+            g.box(12.398,8.983*k,street+3.569,.562,.516,7.147,'hk_chrome')
+        g.box(13.552,0,street+4.259,3.731,7.924,.492,'hk_roof')
+        g.box(15.273,0,street+4.024,.104,6.853,.077,'hk_guidance')
+        for y in (-2.923,2.923):
+            g.box(14.926,y,street+2.062,.242,.276,4.144,'hk_chrome')
+        g.box(11.21,0,street+.023,17.613,.319,.046,'hk_service')
+        # Flush kerb over the old raised podium threshold.
+        g.s.loft([[g.p(x,y,t+offset) for x,y,t in
+                   ((19.317,-2.279,street+.019),(21.621,-2.279,street-.038),
+                    (21.621,2.279,street-.038),(19.317,2.279,street+.019))]
+                  for offset in (-.243,0.)],'hk_stone')
+        print('PUBLIC LIFT Lippo',street,'sill',g.p(12.495,0,street),flush=True)
+    else:
+        g.slab(profile(.98),3.46,5.68,'hk_apron')
+        g.slab(profile(.63),5.68,15.5,'hk_petrol')
+        g.slab(profile(.985),14.32,16.5,'hk_band')
+    g.group('07.Lippo.'+str(num)+'.Podium')
     rim(g,profile(.986),14.48,.166,.23,'hk_chrome')
     for i,(x,y) in enumerate(full):
         if hypot(x-full[i-1][0],y-full[i-1][1])<3:
             continue
-        g.rod((x*.823,y*.823,5.6),(x*.823,y*.823,14.4),.921,'hk_satin',12)
+        g.rod((x*.823,y*.823,street-.048 if main else 5.6),(x*.823,y*.823,14.4),.921,'hk_satin',12)
         g.rod((x*.823,y*.823,11.99),(x*.823,y*.823,14.4),1.22,'hk_gunmetal',12)
     g.group('07.Lippo.'+str(num)+'.Facets')
     parts=[(16.5,164,34),(171.31,top,4)] if main else [(16.5,top,42)]
     for z0,z1,n in parts:
         pitch=(z1-z0)/n
-        g.slab(profile(.893),z0,z1,'hk_lippo')
+        if main and z1<=164:
+            _pierced(g,profile(.893),z0,z1,shaftvoid,'hk_lippo')
+        else:
+            g.slab(profile(.893),z0,z1,'hk_lippo')
         for i in range(n):
             z=z0+i*pitch
-            g.slab(profile(.904),z,z+.38,'hk_lipposhadow')
+            if main and z1<=164:
+                _pierced(g,profile(.904),z,z+.38,shaftvoid,'hk_lipposhadow')
+            else:
+                g.slab(profile(.904),z,z+.38,'hk_lipposhadow')
         # Staggered projecting three-storey blue glass bays on the two towers.
         for j,(p,q) in enumerate(zip(full,full[1:]+full[:1])):
             dx,dy=q[0]-p[0],q[1]-p[1]
@@ -797,18 +1099,17 @@ def lippo(g,num):
     if not main:
         return
     g.group('07.Lippo.1.OpenLanding')
-    g.slab(profile(.929),163.16,164,'hk_roof')
+    _pierced(g,profile(.929),163.16,164,shaftvoid,'hk_roof')
     g.slab(profile(.929),170.55,171.32,'hk_roof')
-    g.box(-5.92,0,167.27,10.58,21.78,6.54,'hk_panel')
+    g.box(-8.066,0,167.27,5.998,21.78,6.54,'hk_panel')
+    g.box(-2.848,0,169.352,4.41,19.034,2.415,'hk_panel')
     for k in (-1,1):
         g.box(6.87,13.06*k,167.27,7.67,3.43,6.54,'hk_lipposhadow')
         g.box(8.22,11.36*k,167.27,4.24,.24,6.54,'hk_copper')
         for x in (3.3,9.26,15.3):
             g.box(x,k*5.74,170.33,4.71,.16,.24,'light')
-        for y in (1.88,5.66,9.41):
-            g.box(-.55,y*k,165.43,.27,2.55,2.83,'hk_chrome')
-            g.box(-.407,y*k,165.43,.09,.067,2.83,'hk_seal')
-            g.box(-.43,y*k,167.23,.12,1.34,.24,'amber')
+        g.box(-2.85,10.191*k,167.27,4.443,1.431,6.54,'hk_panel')
+        g.box(-.57,10.191*k,167.23,.117,1.124,.24,'amber')
     for p,q in zip(full,full[1:]+full[:1]):
         if p[0]>16 or q[0]>16:continue
         u,v=[(j[0]*.911,j[1]*.911) for j in (p,q)]
@@ -1046,20 +1347,82 @@ def concourse(g):
         a.box(2.451,.068,.476,.611,.605,.95,'hk_roof')
         a.box(2.451,.068,.958,.483,.422,.038,'hk_seal')
 
-def queensway(s):
-    lippo(Site(s,421,-625),2)
-    lippo(Site(s,459,-655),1)
+def _east_entry(h,data):
+    """A corner lobby in the west face of the eastern receiving tower.
+
+    Access is from the north pavement and along the part of the bridge
+    landing beyond the moving storm panes, not through the glass.
+    """
+    h.group('07.Eastern.NorthLobby')
+    z=_surface(data,h,-14.337,26.328,4.1)+.115
+    p=cut(50.2,51.4,7.6)
+    h.slab(p,min(3.507,z-.531),z,'hk_apron')
+    _pierced(h,p,z,9.807,(-29.,11.906,-10.923,29.),'hk_lipposhadow')
+    h.box(-16.841,17.866,9.553,11.904,11.711,.484,'hk_roof')
+    h.box(-14.326,24.726,9.594,6.532,2.007,.46,'hk_panel')
+    for y in (13.233,16.272,19.311,22.35):
+        h.box(-16.839,y,9.248,10.597,.165,.176,'light')
+    _street_door(h.sub(-14.337,25.477,z,pi),6.146,9.366-z)
+    h.box(-14.339,26.284,z+4.187,6.842,3.536,.414,'hk_roof')
+    h.box(-14.346,27.958,z+4.002,5.27,.165,.103,'hk_guidance')
+    for x in (-17.199,-11.457):
+        h.box(x,25.433,(9.693+z)/2,.292,.427,9.693-z,'hk_chrome')
+    a=(-25.043,18.021)
+    b=(-17.443,25.621)
+    edge(h,a,b,(z+9.809)*.5,.124,9.809-z,'hk_smoke')
+    for i in range(6):
+        x=a[0]+(b[0]-a[0])*i/5
+        y=a[1]+(b[1]-a[1])*i/5
+        h.box(x,y,(9.803+z)*.5,.164,.159,9.803-z,'hk_chrome')
+    for y in (12.236,17.349):
+        h.box(-24.984,y,(9.81+z)*.5,.226,1.048,9.81-z,'hk_panel')
+    h.box(-24.986,14.693,9.085,.276,4.651,1.511,'hk_panel')
+    h.box(-11.063,16.182,(z+9.807)*.5,.305,8.601,9.807-z,'hk_ice')
+    h.box(-14.337,20.057,z+.024,.317,10.961,.047,'hk_service')
+    h.box(-19.706,14.693,z+.024,10.831,.317,.047,'hk_service')
+    h.s.loft([[h.p(x,y,t+offset) for x,y,t in
+               ((-16.934,25.313,z+.024),(-11.731,25.313,z+.024),
+                (-11.731,28.243,z-.047),(-16.934,28.243,z-.047))]
+              for offset in (-.303,0.)],'hk_stone')
+    # Inward-facing front of the lift is flush with the west facade.
+    a=h.sub(-25.02,14.693,0,pi*.5)
+    _access_core(a,'07.Eastern.PublicLift',[(z,'0'),(164.,'40')])
+    h.group('07.Eastern.LiftTies')
+    h.box(-27.142,14.693,z-1.219,4.484,4.282,.682,'hk_apron')
+    for j in range(24):
+        t=8.284+j*6.465
+        for y in (12.824,16.541):
+            h.box(-25.262,y,t,1.634,.381,.535,'hk_gunmetal')
+            h.beam((-24.791,y,t-1.478),(-26.973,y,t),.332,.361,'hk_roof')
+    print('PUBLIC LIFT East',z,'sill',h.p(-14.337,25.477,z),flush=True)
+
+
+def queensway(s,data=None):
+    lippo(Site(s,421,-625),2,data)
+    lippo(Site(s,459,-655),1,data)
     h=Site(s,600,-655)
+    _east_entry(h,data)
     h.group('07.Eastern.Terminus')
-    office(h,4.1,164,50.2,51.4,7.6,False,'hk_lipposhadow')
+    office(h,9.807,164,50.2,51.4,7.6,False,'hk_lipposhadow')
     office(h,170.64,253.5,50.2,51.4,7.6,True,'hk_ice')
     h.box(10.529,0,167.284,23.4,39.82,6.7,'hk_panel')
     h.box(-13.23,0,163.51,21.84,34.5,.968,'hk_roof')
     for k in (-1,1):
-        h.box(-13.24,k*15.52,167.3,22.53,7.02,6.61,'hk_panel')
+        if k<0:
+            h.box(-13.24,k*15.52,167.3,22.53,7.02,6.61,'hk_panel')
+            shaft(h.sub(-25.02,14.693*k,0,-pi*.5),7.68,218.37,[43.6,136.76,182],False)
+        else:
+            # Keep x = -19.2 open where the concourse turns into the lobby.
+            # Red frame tracks finish at x = -22, west of this passage.
+            h.box(-9.807,15.52,167.3,15.666,7.02,6.61,'hk_panel')
+            h.box(-21.414,17.966,167.3,7.139,2.129,6.61,'hk_panel')
+            h.box(-21.414,14.693,169.566,7.139,4.95,2.087,'hk_roof')
+            h.box(-21.614,14.693,168.413,5.751,.162,.128,'light')
+            h.box(-19.2,9.824,164.027,.289,9.994,.055,'hk_service')
+            h.box(-22.054,14.693,164.027,5.837,.29,.055,'hk_service')
+            h.box(-24.987,14.693,169.024,.253,4.762,2.918,'hk_panel')
         for i in range(5):
             h.box(-3.09-i*4.48,k*6.12,170.265,.41,10.11,.492,'light')
-        shaft(h.sub(-25.02,14.693*k,0,-pi*.5),7.68,218.37,[43.6,136.76,182],False)
     g=Site(s,459,-655,164)
     concourse(g)
     services(g)
@@ -1070,8 +1433,8 @@ def queensway(s):
     g.cam('07.Queensway.Train',(89.48,-5.424,1.59),(77.5,-7.996,1.431),25)
     g.cam('07.Queensway.Lippo',(135.2,166.7,177.3),(47.1,-3.36,-36.8),34)
 
-def build(s):
+def build(s,g=None):
     palette(s)
     exchange(s)
-    shelley(s)
-    queensway(s)
+    shelley(s,g)
+    queensway(s,g)

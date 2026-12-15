@@ -79,7 +79,7 @@ exclude={'3436216090T20050430'}
 tallpath=S.LineString([(-225,-255),(-730,-755)]).buffer(12)
 landing=S.LineString([(-102,-111),(-13,-2)]).buffer(7)
 high=S.LineString([(459,-655),(600,-655)]).buffer(13)
-sites=[];samples=[];cuts=[];N=0
+sites=[];samples=[];cuts=[];clipped=[];N=0
 for r in db:
     a=r['p'][0][0][0]
     g=make_poly(r['p'])
@@ -98,7 +98,7 @@ for r in db:
         if reserved.intersects(g):
             if g.intersection(reserved).area>g.area*.32:
                 cuts.append(r['id']);continue
-            g=g.difference(reserved)
+            clipped.append(r['id']);g=g.difference(reserved)
         if r['h']>198 and tallpath.intersects(g) or r['h']>92 and landing.intersects(g) or r['h']>157 and high.intersects(g):
             cuts.append(r['id']);continue
     if g.is_empty:continue
@@ -169,6 +169,6 @@ for tile in S.get_parts(surface):
         for j,ring in enumerate(poly[0]):poly[0][j]=[(x,y,h(x,y)) for x,y in ring]
         roadmesh.append(poly)
 print('plates',len(plates),'road paths',used,'markings',len(roads),'sea islands',len(sea),'road mesh',len(roadmesh),flush=True)
-output=dict(measured=list(json.loads((GEO/'features_v1.0.json').read_text())),sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,paths=used,replaced=cuts,anchors=src['anchors'])
+output=dict(measured=list(json.loads((GEO/'features_v1.0.json').read_text())),sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,paths=used,replaced=cuts,clipped=clipped,anchors=src['anchors'])
 with gzip.open(Path(__file__).with_name('chart.gz'),'wt',encoding='utf8',compresslevel=8) as f:json.dump(output,f,ensure_ascii=False,separators=(',',':'))
 

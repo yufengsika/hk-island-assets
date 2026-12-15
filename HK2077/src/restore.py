@@ -10,7 +10,8 @@ def retrofit(s,g):
     rows=old.read('build')
     by_id={r[2]:r for r in g['sites']}
     registered=[]
-    atlas=geometry_atlas.Register(rows)
+    from archive import Archive
+    atlas=Archive()
     for b in rows:
         id=b['id'];stem=id[:10]
         if id not in by_id:continue
@@ -34,7 +35,26 @@ def retrofit(s,g):
                 continue
         print('RESTORED',key,id,dest.nf,round(cx,1),round(cy,1),flush=True)
         registered.append((id,key,dest.nf))
-    for z in atlas.zip.values():z.close()
+    details=[]
+    used={i[0] for i in registered}
+    for b in rows:
+        uid=b['id']
+        if uid not in atlas.index or uid in used:continue
+        v,f,e=atlas.load(b,None)
+        tags,idx=geometry_atlas.labels(b,v,f,geometry_atlas.choose(b,buildings.mat(b)))
+        token='MEASURED.'+e['sheet']+'.'+uid
+        w=Source(s,token)
+        w.put(b['name'] or 'Survey','GLTF0',v,f,tags,idx)
+        # Keep the lidar profile in place. Close the gap to a sloped DTM independently.
+        entry=by_id[uid]
+        lo=e['min'][2]
+        if lo>entry[9]+.24:
+            s.group('BASES.'+e['sheet']+'.'+uid)
+            for p in entry[8]:volume(s,p,entry[9]-.4,lo,'city_plinth')
+        details.append((uid,token,int(len(f))))
+    print('ATLAS DISTRICT',len(details),'modelled parts',sum(t[2] for t in details),'triangles',flush=True)
+    g['measured']=list(g['measured'])+[k[0][:10] for k in details]
+    s.context_register=details
     assert {'BOC','Henderson','CKC2'}<={x[1] for x in registered}
     g['measured']=list(g['measured'])+[item[0][:10] for item in registered]
     s.reintegrated=registered

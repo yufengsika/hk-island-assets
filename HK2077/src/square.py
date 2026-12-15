@@ -42,7 +42,8 @@ def bridge(s,a,b,width,conveyor=False):
     s.beam(at(0,-.058),at(1,-.058),width,.128,'sq_deck')
     for p in (-1,1):
         r=p*(width/2-.11)
-        rail(s,at(0,0,r),at(1,0,r),glass=True)
+        turn=abs(x-13.24)<.01 and abs(u-71.74)<.01 and p==1
+        rail(s,at(0,0,r),at(.925 if turn else 1,0,r),glass=True)
         s.beam(at(0,-.37,r),at(1,-.37,r),.35,.614,'sq_basalt')
         s.beam(at(0,-.3,r+p*.183),at(1,-.3,r+p*.183),.048,.052,'sq_bulb')
         if conveyor:
@@ -156,9 +157,9 @@ def hull(s,font):
     s.group('HK.06.Platforms.Red_mosaic')
     openings=[(-450.71,-444.997),(-402.054,-396.35)]
     for a,b in [(-495.75,-450.71),(-444.997,-402.054),(-396.35,-363.25)]:
-        B((13.02,(a+b)/2,-22.21),(.49,b-a,11.96),'sq_duct')
+        B((13.02,(a+b)/2,-22.415),(.49,b-a,11.55),'sq_duct')
     for a,b in openings:
-        B((13.02,(a+b)/2,-20.24),(.49,b-a,8.02),'sq_duct')
+        B((13.02,(a+b)/2,-20.448),(.49,b-a,7.604),'sq_duct')
         B((13.02,(a+b)/2,-24.251),(.81,b-a,.28),'sq_bulb')
         for y in (a,b):B((13.02,y,-26.13),(.86,.161,4.18),'sq_rib')
     for z in (-26.72,-23.8,-20.87,-17.94):

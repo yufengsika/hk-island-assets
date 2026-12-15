@@ -165,11 +165,16 @@ def shaft(bank,key,levels,trade):
     for x in (-5.47,-1.82,1.82,5.47):
         bank.box(x,1.85,mid,.153,3.666,h,'lob_onyxEdge')
     cut=lo
-    for z in (*levels,hi):
+    # An additional closed landing faces each existing work floor.
+    change_at=67.3257142857 if trade else 126.
+    for z in sorted((*levels,change_at,hi)):
         if z>cut:
             bank.box(0,.089,(cut+z)/2,11.081,.158,z-cut,'lob_onyxEdge')
         cut=z+2.61
     for j,x in enumerate(BAYS):
+        bank.group(key+'.OfficeTransfer')
+        lift_front(bank.sub(x,0,change_at),j,False,trade)
+        bank.group(key+'.Wells')
         a=bank.sub(x,0)
         for k in (-1,1):
             a.box(k*1.644,1.83,mid,.129,.185,h,'lob_nickel')
@@ -516,7 +521,7 @@ def bridge_landing(n,key,trade,z):
         # turn only after their actual end, clear of the rounded drum.
         glass_portal(n.sub(-9.31,-2.80,0,pi/2),4.924,2.492,True)
         corridor(n,[(5.851,-3.753),(-7.793,-3.753),(-8.674,-2.8),(-11.611,-2.8),
-                    (-11.611,-10.844),(-3.36,-10.844),(-3.36,-13.916)])
+                    (-11.611,-10.844),(-19.86,-10.844),(-19.86,-13.916)])
         n.cam(key+'.Link',(-5.313,-2.804,1.559),(-11.417,-3.214,1.617),24)
     elif trade and z==112.:
         # A ninety-degree turn across the deck avoids the end of E2's
@@ -524,27 +529,27 @@ def bridge_landing(n,key,trade,z):
         glass_portal(n.sub(-1.75,.59,0,pi),4.895,2.674,True)
         corridor(n,[(6.674,6.46),(-3.614,6.46),(-3.614,2.612),
                     (-1.75,1.365),(-1.75,-10.491),
-                    (-10.64,-10.491),(-10.64,-13.916)])
+                    (-27.14,-10.491),(-27.14,-13.916)])
         n.cam(key+'.Link',(-3.73,5.082,1.562),(-1.75,.59,1.56),24)
     elif not trade and z==63.30:
         glass_portal(n.sub(4.29,-2.8,0,-pi/2),4.924,2.492,False)
         corridor(n,[(-7.45,-3.763),(2.014,-3.763),(3.37,-2.8),(7.135,-2.8),
-                    (7.135,3.64),(11.235,3.64)])
+                    (7.135,3.64),(12.635,3.64)])
         n.cam(key+'.Link',(-.83,-2.792,1.572),(8.842,-2.614,1.513),25)
     elif not trade and z==112.:
         glass_portal(n.sub(2.373,6.46,0,-pi/2),5.17,2.632,False)
-        corridor(n,[(-6.2,6.46),(7.2,6.46),(7.2,0),(11.235,0)])
+        corridor(n,[(-6.2,6.46),(7.2,6.46),(7.2,0),(12.635,0)])
         n.cam(key+'.Link',(-5.334,6.46,1.613),(8.665,5.831,1.64),26)
     else:
         if trade:
             glass_portal(n.sub(4.18,-4.678,0,pi/2),3.588,2.086,True)
             corridor(n,[(9.75,-2.041),(9.75,-4.678),(-5.16,-4.678),
-                        (-5.16,-10.604),(-7.,-10.604),(-7.,-13.916)])
+                        (-5.16,-10.604),(-23.50,-10.604),(-23.50,-13.916)])
         else:
             glass_portal(n.sub(-1.1,-4.678,0,-pi/2),3.588,2.086,False)
             glass_portal(n.sub(5.247,-4.678,0,-pi/2),3.588,2.086,False)
             corridor(n,[(2.265,-2.041),(2.265,-4.678),(7.691,-4.678),
-                        (7.691,-3.64),(11.235,-3.64)])
+                        (7.691,-3.64),(12.635,-3.64)])
         boarding(n,key,trade)
 
 
@@ -552,8 +557,8 @@ def build(s):
     materials(s)
     base=Frame(s,-102.,-113.,0.,BEARING)
     for trade,site,bank,stops,tower in (
-            (True,base,base.sub(-7.,-15.31,0,pi),E_LEVELS,'E2'),
-            (False,base.sub(SPAN,0),base.sub(SPAN+12.61,0,0,-pi/2),F_LEVELS,'F2')):
+            (True,base,base.sub(-23.50,-15.31,0,pi),E_LEVELS,'E2'),
+            (False,base.sub(SPAN,0),base.sub(SPAN+14.01,0,0,-pi/2),F_LEVELS,'F2')):
         shaft(bank,tower,stops,trade)
         for j,z in enumerate(stops):
             key=tower+'.'+('63m30' if z==63.3 else str(int(z))+'m')

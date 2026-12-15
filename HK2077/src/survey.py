@@ -16,7 +16,7 @@ def grid(u,v):
     return float(x),float(y)
 def region(u0,v0,u1,v1):
     return S.Polygon([grid(u,v) for u,v in [(u0,v0),(u1,v0),(u1,v1),(u0,v1)]])
-SHAFT={'E2':(-12.56,-19.01,-1.44,-15.31),'F2':(M+12.61,-5.56,M+16.31,5.56)}
+SHAFT={'E2':(-29.06,-19.01,-17.94,-15.31),'F2':(M+14.01,-5.56,M+17.71,5.56)}
 FLOORS={'E2':(63.30,98.,112.),'F2':(63.30,112.,140.)}
 def apertures(k):
     a,b=(-11.,10.) if k=='E2' else (M-8,M+7)
@@ -62,11 +62,15 @@ def floors(s,b):
         s.group('HK.04.'+k+'.Deck.'+str(round(z,1))+'m')
         envelope=slab_profile(v,f,z+.69,base)
         edge=envelope.buffer(-.028).difference(shaft)
+        import interfaces as fit
+        if (k=='F2' and z<126.5) or (k=='E2' and z<67.3):
+            edge=edge.difference(fit.legacy(k))
         under=edge
         if k=='F2' and z==140:under=under.difference(region(M-2.85,-1.4,M+4.75,1.4))
         plate(s,under,z-.38,z-.06,'city_cement2')
         plate(s,under,z-.06,z,'city_silk' if k=='E2' else 'city_linen')
-        plate(s,edge,z+4.30,z+4.64,'city_porcelain')
+        if k=='E2' and z==63.3:plate(s,edge,z+3.67,z+3.835,'city_porcelain')
+        else:plate(s,edge,z+4.30,z+4.64,'city_porcelain')
         print('LOBBY',k,z,round(envelope.area,2),'m2, shaft inside',round(shaft.intersection(envelope).area/shaft.area,3),flush=True)
 def compatible_mat(s,tag):
     k='hk0_'+tag
@@ -83,6 +87,9 @@ class Source:
         idx=np.asarray(idx).ravel();v=np.asarray(v,dtype='float64');f=np.asarray(f,dtype='int32')
         if not len(f):return
         if self.cut in ['F2','E2']:v,f,idx=windows(self.cut,v,f,idx)
+        if self.prefix.startswith('ROOMS.'):
+            from interfaces import fit_existing
+            v,f,idx=fit_existing(self.prefix,name,v,f,idx,attrs)
         if not len(f):return
         self.seq+=1
         self.nv+=len(v);self.nf+=len(f)
@@ -118,4 +125,9 @@ def interiors(s):
         w=Source(s,'ROOMS.'+key)
         out=schema()
         func(w,out)
+        if key=='Exchange':
+            for label in ('street','bank','office','rotunda'):
+                e,t,l=out['cameras'][label]
+                s.camera('04.Exchange.'+label,e,t,l)
+        if key=='IFC2lift':s.ground=out['lift']['ground']
         print('FITTED',key,w.seq,w.nf,'triangles',flush=True)
