@@ -125,3 +125,162 @@ def build():
             for a in [-.692,-.021]:
                 trim.tube((1.028,a,.946),(.987,a+.367,.997),.007,'Graphite',8)
                 trim.tube((.996,a+.108,.98),(.99,a+.61,1.012),.0082,'Black',8)
+    # Clear the side apertures through the frame when a door swings
+    doors={};children=[];typ=cjk()
+    for s in [-1,1]:
+        edge.box((-.021,s*.782,.201),(2.074,.054,.064),'RedDark')
+        for rear in (True,False):
+            x1,x2=(-1.024,-.128) if rear else (-.116,.909)
+            prefix='Door_'+('R' if rear else 'F')+('L' if s>0 else 'R')
+            m=Mesh(prefix);seal=Mesh(prefix+'_Trim');seal0=Mesh(prefix+'_Glass')
+            skin(m,s,x1,x2,road,bottom)
+            # Upholstered door back
+            zl=.62 if rear else .594
+            seal.box(((x1+x2)/2,s*.773,zl),(x2-x1-.034,.036,.559),'Fabric')
+            seal.box(((x1+x2)/2,s*.737,.576),(.323,.071,.058),'Graphite')
+            seal.box(((x1+x2)/2+.083,s*.718,.702),(.108,.031,.034),'Silver')
+            seq=([(x1,.952),(-.872,1.31),(-.8,1.4),(-.691,1.441),(-.153,1.451),(x2,.94)] if rear else [(x1,.942),(-.12,1.451),(.318,1.442),(.403,1.402),(.904,.92)])
+            def p3(u,z,dy=0):return (u,s*(.796-.209*(z-.92)+dy),z)
+            pg=[p3(x,z) for x,z in seq]
+            seal0.add(pg,[list(range(len(pg)))],'Clear')
+            seal.path([p3(x,z,.001) for x,z in seq],.014,'Seal',8,True)
+            seal.path([p3(x,z,.008) for x,z in seq[1:-1]],.011,'Chrome',8)
+            seal.rail(p3(x1,.931),p3(x2,road(x2)+.008),.039,.041,'Seal')
+            if rear:
+                seal.tube(p3(-.82,.95),p3(-.767,1.403),.012,'Seal')
+            for u in [x1+.012,x2-.012]:
+                seal.path([(u,s*(width(u,z)+.001),z) for z in [bottom(u)+.012,.499,.738,road(u)-.016]],.003,'RedDark',6)
+            seal.box(((x1+x2)/2,s*.845,.43),(x2-x1-.012,.029,.066),'Black')
+            seal.box(((x1+x2)/2,s*.861,.46),(x2-x1-.012,.005,.006),'Steel')
+            xx=x1+.159
+            seal.box((xx,s*.845,.797),(.168,.016,.064),'Silver')
+            seal.box((xx,s*.853,.79),(.133,.014,.041),'Black')
+            seal.box((xx,s*.868,.806),(.129,.022,.023),'Chrome')
+            if not rear:
+                seal.tube((.813,s*.774,.944),(.741,s*.936,1.001),.023,'Black',10)
+                seal.ell((.741,s*.95,1.028),(.066,.104,.07),'Black')
+                seal.ell((.689,s*.952,1.029),(.014,.089,.057),'Steel')
+            pivot=(x2,s*.806,.748)
+            parent=m.finish(.004,pivot=pivot);doors[prefix]=parent
+            children+=[(seal.finish(.0031),parent),(seal0.finish(),parent)]
+            if rear:
+                ysign=s*.853
+                if typ:children.append((label3('TaxiHK','的士',(-.466,ysign,.738),.176,'Pearl',pi if s>0 else 0,typ),parent))
+                children.append((label3('TaxiType','TAXI',(-.466,ysign,.587),.139,'Pearl',pi if s>0 else 0),parent))
+    # Bumper bars, enclosed ends, radiator and lighting details
+    for s in [-1,1]:
+        fg=s==1
+        body.box((s*2.203,0,.477),(.167,1.502,.459 if fg else .557),'Red')
+        edge.box((s*2.274,0,.359),(.145,1.602,.157),'Seal')
+        edge.box((s*2.327,0,.395),(.036,1.522,.034),'Tread')
+        body.box((s*2.217,0,.245),(.157,1.499,.108),'RedDark')
+        for dx in [-1,1]:
+            edge.box((s*2.205,dx*.775,.36),(.247,.083,.149),'Black',(0,0,s*dx*-.114))
+            edge.box((s*2.12,dx*.794,.357),(.148,.052,.145),'Seal')
+        xplate=s*(2.349 if fg else 2.312)
+        zplate=.326 if fg else .582
+        f.box((xplate,0,zplate),(.02,.329,.197),'Graphite')
+        f.box((xplate+s*.011,0,zplate),(.006,.313,.187),'Pearl' if fg else 'Yellow')
+        for zz,t in [(.041,'HK'),(-.042,'0729')]:
+            label3('Plate_Inscription',t,(xplate+s*.016,0,zplate+zz),.087 if zz>0 else .093,'Black',s*pi*.5)
+        for dy in [-.134,.134]:
+            f.tube((xplate,dy,zplate+.065),(xplate+.019*s,dy,zplate+.065),.006,'Steel',10)
+    f.box((2.292,0,.592),(.046,.858,.286),'Rim')
+    f.box((2.319,0,.59),(.015,.825,.246),'Black')
+    for j in range(10):f.box((2.329,0,.487+j*.0224),(.01,.811,.009),'Graphite')
+    f.box((2.326,0,.718),(.023,.88,.027),'Chrome')
+    f.box((2.301,0,.24),(.022,.967,.069),'Black')
+    f.box((-2.309,0,.714),(.025,.39,.041),'Chrome')
+    f.box((-2.292,0,.787),(.016,1.26,.01),'RedDark')
+    f.ring((2.337,0,.595),(1,0,0),.049,.007,'Rim')
+    f.tube((2.335,0,.557),(2.335,0,.633),.005,'Silver',8)
+    for sy in [-1,1]:
+        f.box((2.267,sy*.585,.596),(.118,.318,.248),'Graphite',(0,0,-sy*.104))
+        f.box((2.313,sy*.584,.597),(.044,.286,.219),'Silver',(0,0,-sy*.106))
+        f.box((2.293,sy*.749,.597),(.049,.081,.215),'Amber',(0,0,-sy*.268))
+        for j in range(2):
+            q=sy*(.518+j*.136)
+            l.ell((2.328,q,.6),(.019,.065,.088),'Enamel',20,10)
+            l.ring((2.334,q,.6),(1,0,0),.058,.004,'Chrome')
+        for j in range(15):l.box((2.351,sy*(.46+j*.017),.598),(.004,.0015,.195),'Steel')
+        f.box((2.302,sy*.61,.24),(.02,.18,.061),'Amber')
+        f.box((-2.273,sy*.642,.615),(.119,.245,.354),'Black',(0,0,sy*.19))
+        for z,h,k in [(.532,.16,'RedLight'),(.665,.083,'Silver'),(.743,.07,'Amber')]:
+            l.box((-2.326,sy*.638,z),(.042,.213,h),k,(0,0,sy*.195))
+        for j in range(9):l.box((-2.351,sy*.638,.466+j*.034),(.002,.201,.003),'RedDark',(0,0,sy*.195))
+        f.box((-2.233,sy*.768,.632),(.168,.034,.252),'RedDark')
+        f.box((-2.21,sy*.791,.709),(.086,.013,.053),'Amber')
+    l.tube((-1.564,.546,.918),(-1.564,.546,.973),.032,'Seal',18,.017)
+    l.tube((-1.564,.546,.97),(-1.634,.546,1.366),.006,'Black',10,.003)
+    # Roof light is lit, with legible rear and front markings
+    c.box((-.278,0,1.534),(.242,.44,.032),'Black')
+    c.box((-.278,0,1.607),(.211,.401,.137),'LED')
+    for side in [-1,1]:label3('Taxi_Light','TAXI',(-.278+side*.107,0,1.6),.123,'Red',side*pi*.5)
+    dash.box((.67,0,.758),(.46,1.528,.256),'Graphite')
+    dash.box((.81,0,.873),(.349,1.51,.081),'Seal')
+    dash.box((.404,.02,.738),(.151,.37,.21),'Black')
+    dash.box((.343,.02,.751),(.057,.304,.142),'Screen')
+    dash.box((.556,.1,.955),(.119,.226,.103),'Black')
+    dash.box((.494,.1,.96),(.018,.202,.073),'Panel')
+    dash.tube((.544,-.41,.717),(.269,-.41,.885),.035,'Black')
+    dash.ring((.257,-.41,.888),(-.82,0,.56),.174,.0178,'Seal',40,12)
+    dash.box((.26,-.41,.887),(.061,.161,.109),'Graphite',(0,.513,0))
+    dash.tube((.253,-.571,.885),(.253,-.245,.885),.0148,'Black',12)
+    for y in (-.398,.398):
+        cush.box((-.119,y,.432),(.489,.502,.157),'Fabric')
+        cush.box((-.369,y,.766),(.142,.485,.627),'Fabric',(0,-.12,0))
+        cush.box((-.398,y,1.152),(.13,.29,.162),'Fabric',(0,-.12,0))
+        for dy in [-.099,.099]:dash.cyl(-.405,y+dy,1.072,.008,.119,'Chrome')
+        cush.box((-1.195,y,1.106),(.115,.29,.161),'Felt')
+    cush.box((-.884,0,.472),(.474,1.411,.15),'Felt')
+    cush.box((-1.17,0,.786),(.16,1.39,.583),'Felt',(0,-.15,0))
+    for m,w in [(body,.014),(edge,.012),(pillars,.008),(trim,0),(glass,0),(f,.006),(l,.006),(c,.011),(base,.012),(cush,.037),(dash,.009)]:
+        m.finish(w)
+    wheels={}
+    for x,ax in [(ax1,'F'),(ax2,'R')]:
+        for sign,side in [(-1,'R'),(1,'L')]:
+            label='Wheel_'+ax+side
+            wheels[label]=tire(x,sign*.733,sign,label)
+    bpy.context.view_layer.update()
+    for ob,parent in children:
+        world=ob.matrix_world.copy();ob.parent=parent;ob.matrix_world=world
+    bpy.context.view_layer.update()
+    return wheels,doors
+
+def rig_car(mapping,bodyName='Coachwork'):
+    bpy.context.view_layer.update();obs=[o for o in bpy.context.scene.objects if o.type=='MESH']
+    pivot={k:ob.matrix_world.translation.copy() for k,ob in mapping.items()}
+    for ob in obs:
+        parent=ob
+        while parent.parent:parent=parent.parent
+        name=parent.name if parent.name in pivot else 'Root'
+        matrix=ob.matrix_world.copy();ob.parent=None;ob.matrix_world=matrix
+        g=ob.vertex_groups.new(name=name);g.add(list(range(len(ob.data.vertices))),1,'REPLACE')
+        ob.select_set(True)
+    main=bpy.data.objects[bodyName];bpy.context.view_layer.objects.active=main
+    bpy.ops.object.join()
+    main.name='HKI_VehicleSkin'
+    data=bpy.data.armatures.new('Vehicle');obj=bpy.data.objects.new('Armature',data);bpy.context.scene.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active=obj;obj.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    parent=None
+    for k,v in [('Root',V((0,0,0))),*pivot.items()]:
+        b=data.edit_bones.new(k);b.head=v;b.tail=v+V((.151,0,0));b.align_roll(V((0,0,1)))
+        if parent:b.parent=parent
+        else:parent=b
+    bpy.ops.object.mode_set(mode='OBJECT');main.parent=obj
+    mod=main.modifiers.new('RigidSkin','ARMATURE');mod.object=obj
+    return {k:[round(i,5) for i in v] for k,v in pivot.items()}
+def produce():
+    try:
+        import subprocess
+        subprocess.run(['curl','--retry','1','-fLsS','--max-time','22','-o','/tmp/HKFont.otf','https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/TraditionalChineseHK/NotoSansCJKhk-Medium.otf'],check=True)
+    except:pass
+    wheels,doors=build()
+    id='SM_HK_UrbanTaxi'
+    inf={'wheel_radius_m':R,'wheelbase_m':ax1-ax2,'track_m':1.466,'axis_source':'+X forward, Z up; driver at -Y','hinges':list(doors.keys())}
+    export('Transport',id,'市区红的 · 可拆分','Right-hand-drive four-door saloon, independent wheel and door origins. Body and hardware reconstructed with photographs as visual guides.',extras=inf)
+    render(id,(-6.91,5.48,2.086),(0,0,.78),55,1176,1.83,samples=9)
+    render(id+'_Front',(6.22,-4.556,2.09),(0,0,.76),49,1090,1.74,samples=9)
+    inf['bones_m']=rig_car({**wheels,**doors})
+    export('Transport','SK_HK_UrbanTaxi','市区红的 · 车体骨架','Root, four wheels and four independent door hinge bones. Rigid skinning. Configure vehicle movement in the target engine.',rig=True,extras=inf)
