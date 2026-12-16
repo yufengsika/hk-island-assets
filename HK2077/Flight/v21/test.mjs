@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core';
 import {strict as assert} from 'node:assert';
 const v='v2.1',dir='HK2077/Flight/web_'+v+'/',file=dir+'Flight_'+v+'.html',isPublic=process.argv[2]==='public';
 const url=isPublic?'https://htmlpreview.github.io/?https://raw.githubusercontent.com/yufengsika/hk-island-assets/'+process.argv[3]+'/'+file:'http://127.0.0.1:8129/'+file;
-const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist','--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--use-angle=swiftshader','--disable-gpu-watchdog','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--ignore-gpu-blocklist','--no-sandbox']});
 const page=await browser.newPage({viewport:{width:960,height:540}}),issues=[];
 const log=(...a)=>console.log('[flight]',...a);
 page.on('pageerror',e=>{issues.push(e.message);console.error('PageError',e)});
@@ -21,8 +21,8 @@ const show=async(name)=>{
  return a;
 };
 const step=async(k,condition)=>{
- const a=await s();await page.keyboard.press(k);
- await test(n=>window.hk2077.state.frames>n,a.frames);
+ const a=await s();log('input',k,elapsed(),a.frames);await page.keyboard.press(k);
+ const next=(await s()).frames;await test(n=>window.hk2077.state.frames>n,next);
  const b=await s();if(condition)assert(condition(b),k+' unexpected state '+JSON.stringify(b));return b;
 };
 const move=async(key,air=false)=>{
@@ -40,6 +40,7 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:100000});
  heartbeat=setInterval(()=>{log('age',elapsed(),'outstanding',fetching.size,[...fetching].slice(-2));},30000);
  await test(()=>window.problem||window.hk2077?.state.complete||window.hk2077?.state.failed,null,360000);
+ await test(()=>window.hk2077.state.overlayDraws>0||window.hk2077.state.frames>=10);
  const ground=await show('Central');
  assert(ground.complete&&ground.enabled&&!ground.active&&ground.originalVisible);
  for(const k of ['ifc_mall','two_office','hongkong_station','exchange_inside','footbridges','flora','skyline'])assert(ground.geo.includes('geo_'+k),k);

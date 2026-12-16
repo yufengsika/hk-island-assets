@@ -2,7 +2,7 @@ name: 2077 | Flight layer v2.1
 on:
   push:
     branches: ['2077']
-    paths: ['HK2077/Flight/v21/build.mjs','HK2077/Flight/v21/test.mjs','HK2077/Flight/v21/integrate.mjs','HK2077/Flight/v21/light.mjs','HK2077/Flight/v21/registry.mjs','HK2077/Flight/v21/actor.mjs','HK2077/Flight/v21/overlap.mjs','HK2077/Flight/v21/anchors.json','HK2077/Flight/v21/controls.mjs','HK2077/Flight/v21/panel.html','.github/workflows/hk2077-flight-layer.yml']
+    paths: ['HK2077/Flight/v21/build.mjs','HK2077/Flight/v21/visibility.mjs','HK2077/Flight/v21/test.mjs','HK2077/Flight/v21/integrate.mjs','HK2077/Flight/v21/light.mjs','HK2077/Flight/v21/registry.mjs','HK2077/Flight/v21/actor.mjs','HK2077/Flight/v21/overlap.mjs','HK2077/Flight/v21/anchors.json','HK2077/Flight/v21/controls.mjs','HK2077/Flight/v21/panel.html','.github/workflows/hk2077-flight-layer.yml']
 permissions:
   contents: write
 jobs:

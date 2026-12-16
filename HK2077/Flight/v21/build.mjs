@@ -15,12 +15,13 @@ const rules={
   ["mesh.name=k+' '+id;","mesh.name=k+' '+id;mesh.userData.replaced2077=id.includes('|prior/');"]
  ],
  'main.js':[
-  ['const $=id=>document.getElementById(id);',"import {createLayer} from '../../../HK2077/Flight/v21/integrate.mjs';\nlet future;\nconst $=id=>document.getElementById(id);\nT.DefaultLoadingManager.setURLModifier(u=>/^(?:models|tex|geo)\\//.test(u)?"+dep+"+u:u);"],
-  ['cam.updateMatrixWorld(true);\n const near=pier.local','cam.updateMatrixWorld(true);future?.cull();\n const near=pier.local'],
-  ['sim=play(params);render(true);','sim=play(params);render(true);future=createLayer(params,sim);'],
+  ["renderer.setPixelRatio(devicePixelRatio || 1);", "const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');renderer.cpu=!!(debug&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)));console.log('[layer] software raster',renderer.cpu);view.addEventListener('webglcontextlost',()=>{window.problem='WebGL context lost';console.error(window.problem)});renderer.setPixelRatio(devicePixelRatio || 1);"],
+  ['const $=id=>document.getElementById(id);',"import {createLayer} from '../../../HK2077/Flight/v21/integrate.mjs';\nimport {baseVisibility} from '../../../HK2077/Flight/v21/visibility.mjs';\nlet future,trim;\nconst $=id=>document.getElementById(id);\nT.DefaultLoadingManager.setURLModifier(u=>/^(?:models|tex|geo)\\//.test(u)?"+dep+"+u:u);"],
+  ['cam.updateMatrixWorld(true);\n const near=pier.local','cam.updateMatrixWorld(true);trim?.(cam);future?.cull();\n const near=pier.local'],
+  ['sim=play(params);render(true);','sim=play(params);trim=baseVisibility(items,renderer);future=createLayer(params,sim);'],
   ['if(sim)sim.tick(dt);else','if(future?.active)future.tick(dt);else if(sim)sim.tick(dt);else'],
-  ["mt.reflect(cam,plane,force);","mt.reflect(cam,future?.active?0:plane,force);"],
-  ["if(plane&&renderer.shadowMap.needsUpdate)","if(!future?.active&&plane&&renderer.shadowMap.needsUpdate)"]
+  ["mt.reflect(cam,plane,force);","mt.reflect(cam,(future?.active||renderer.cpu)?0:plane,force);"],
+  ["if(plane&&renderer.shadowMap.needsUpdate)","if(!renderer.cpu&&!future?.active&&plane&&renderer.shadowMap.needsUpdate)"]
  ],
  'walk.js':[
    ["addEventListener('keydown',e=>{","addEventListener('keydown',e=>{if(ctx.flightActive)return;"],
@@ -34,6 +35,8 @@ const rules={
    ["addEventListener('keydown',e=>{if(e.code==='F3'","addEventListener('keydown',e=>{if(window.hk2077?.state.active)return;if(e.code==='F3'"]
  ],
  'surfaces.js':[
+   ['const side=Math.min(4096','const side=Math.min(renderer.cpu?1024:4096'],
+   ['q.anisotropy=renderer.capabilities.getMaxAnisotropy()','q.anisotropy=renderer.cpu?2:renderer.capabilities.getMaxAnisotropy()'],
    ["const elapsed=performance.now()-last;","const elapsed=performance.now()-last;if(!force&&on&&level===height&&extra.reflectPower.value>0&&elapsed<60)return;"]
  ]
 };
