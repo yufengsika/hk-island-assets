@@ -57,6 +57,14 @@ def capture(job):
              processor=next((r.split(':')[-1].strip() for r in Path('/proc/cpuinfo').read_text().splitlines() if r.startswith('model name')),platform.machine()) if Path('/proc/cpuinfo').exists() else platform.machine(),
              run=os.getenv('GITHUB_RUN_ID',''),revision=os.getenv('GITHUB_SHA','')))
     write(OUT/'receipts'/('%02d.json'%job),data)
+def compare_camera(measured,registered):
+    # inventory.views passes target_m through mathutils.Vector (float32).
+    # Preserve the exact target as well, and check the register at its declared 5 decimals.
+    import struct
+    triple=struct.unpack('<3f',struct.pack('<3f',*measured))
+    assert all(math.isfinite(v) for v in measured)
+    assert [round(q,5) for q in triple]==registered,(measured,triple,registered)
+    return math.dist(measured,registered)
 def inspect():
     from PIL import Image,ImageStat
     digest=master()
@@ -74,7 +82,9 @@ def inspect():
             q=registered[key]
             assert abs(float(q['lens_mm'])-r['lens_mm'])<.0001
             for src,tag in [('eye_m',''),('target_m','target_')]:
-                assert math.dist(r[src],[float(q[tag+k]) for k in ('X_m','Y_m','Z_mPD')])<.0001
+                error=compare_camera(r[src],[float(q[tag+k]) for k in ('X_m','Y_m','Z_mPD')])
+                r[src+'_register_delta_m']=round(error,10)
+                if error>=.0001:print('CAMERA_PRECISION',no,src,r[src],error,flush=True)
             with Image.open(dest) as image:
                 assert image.size==(1920,1080) and image.format=='JPEG'
                 y=image.convert('L')
