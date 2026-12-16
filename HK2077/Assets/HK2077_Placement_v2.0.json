@@ -1,0 +1,490 @@
+{
+  "edition": "2.0",
+  "source": "HK2077_Districts_v2.0.glb",
+  "source_sha256": "c7adf1b2982b8ff4e22627b6928e34604b9d2351792c61b240177340c49c1cbb",
+  "coord_system": "HK1980 EPSG:2326, +E 834450 and +N 816250",
+  "placement": "Keep original heading. Add anchor_local_EN_mPD after glTF Y-up to Blender Z-up conversion. In glTF add [E,Z,-N].",
+  "size_note": "World-aligned bounding extents in metres, including protrusions. Not manufacturer dimensions.",
+  "assets": [
+    {
+      "key": "01_Line09",
+      "title": "西九龍 09 線七節列車",
+      "file": "HK2077_01_Line09_v2.0.glb",
+      "bytes": 1163732,
+      "sha256": "cab7dd492b9af305abeff24310855bcc66fa041a747005e70032e5e48e4ae9c2",
+      "triangles": 75556,
+      "materials": 30,
+      "parts": 50,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        473,
+        2331.7230224609375,
+        329.99200439453125
+      ],
+      "world_axis_extent_ENZ_m": [
+        125.906006,
+        3.696045,
+        4.225983
+      ],
+      "byte_verified_buffers": 575,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "WK.01.Line09.Local.Coach.01.Body",
+        "WK.01.Line09.Local.Coach.01.Bogie",
+        "WK.01.Line09.Local.Coach.01.South",
+        "WK.01.Line09.Local.Coach.01.Saloon",
+        "WK.01.Line09.Local.Coach.01.Cab",
+        "WK.01.Line09.Local.Coach.01.North",
+        "WK.01.Line09.Local.Coach.01.Vestibule",
+        "WK.01.Line09.Local.Coach.02.Body",
+        "WK.01.Line09.Local.Coach.02.Bogie",
+        "WK.01.Line09.Local.Coach.02.South",
+        "WK.01.Line09.Local.Coach.02.Saloon",
+        "WK.01.Line09.Local.Coach.02.Vestibule",
+        "WK.01.Line09.Local.Coach.02.North",
+        "WK.01.Line09.Local.Gangway.01",
+        "WK.01.Line09.Local.Coach.03.Body",
+        "WK.01.Line09.Local.Coach.03.Bogie",
+        "WK.01.Line09.Local.Coach.03.South",
+        "WK.01.Line09.Local.Coach.03.Saloon",
+        "WK.01.Line09.Local.Coach.03.Vestibule",
+        "WK.01.Line09.Local.Coach.03.North",
+        "WK.01.Line09.Local.Gangway.02",
+        "WK.01.Line09.Local.Coach.04.Body",
+        "WK.01.Line09.Local.Coach.04.Bogie",
+        "WK.01.Line09.Local.Coach.04.South",
+        "WK.01.Line09.Local.Coach.04.Saloon",
+        "WK.01.Line09.Local.Coach.04.Vestibule",
+        "WK.01.Line09.Local.Coach.04.North",
+        "WK.01.Line09.Local.Gangway.03",
+        "WK.01.Line09.Local.Coach.05.Body",
+        "WK.01.Line09.Local.Coach.05.Bogie",
+        "WK.01.Line09.Local.Coach.05.South",
+        "WK.01.Line09.Local.Coach.05.Saloon",
+        "WK.01.Line09.Local.Coach.05.Vestibule",
+        "WK.01.Line09.Local.Coach.05.North",
+        "WK.01.Line09.Local.Gangway.04",
+        "WK.01.Line09.Local.Coach.06.Body",
+        "WK.01.Line09.Local.Coach.06.Bogie",
+        "WK.01.Line09.Local.Coach.06.South",
+        "WK.01.Line09.Local.Coach.06.Saloon",
+        "WK.01.Line09.Local.Coach.06.Vestibule",
+        "WK.01.Line09.Local.Coach.06.North",
+        "WK.01.Line09.Local.Gangway.05",
+        "WK.01.Line09.Local.Coach.07.Body",
+        "WK.01.Line09.Local.Coach.07.Bogie",
+        "WK.01.Line09.Local.Coach.07.South",
+        "WK.01.Line09.Local.Coach.07.Saloon",
+        "WK.01.Line09.Local.Coach.07.Vestibule",
+        "WK.01.Line09.Local.Coach.07.North",
+        "WK.01.Line09.Local.Coach.07.Cab",
+        "WK.01.Line09.Local.Gangway.06"
+      ]
+    },
+    {
+      "key": "02_Crown",
+      "title": "紅的士 HK 0729",
+      "file": "HK2077_02_Crown_v2.0.glb",
+      "bytes": 417772,
+      "sha256": "50083d06d6904d91c4218475e4f07b4cb3f0d3f118298b5b9216e0da24af57fd",
+      "triangles": 29872,
+      "materials": 22,
+      "parts": 9,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        778.6501351919508,
+        1956.2438659443637,
+        5.084592002153396
+      ],
+      "world_axis_extent_ENZ_m": [
+        4.796378,
+        2.132931,
+        1.684408
+      ],
+      "byte_verified_buffers": 73,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "WK.02.Traffic.TaxiA.Taxi00.Shell",
+        "WK.02.Traffic.TaxiA.Taxi00.Fascia",
+        "WK.02.Traffic.TaxiA.Taxi00.Cabin",
+        "WK.02.Traffic.TaxiA.Taxi00.Trim",
+        "WK.02.Traffic.TaxiA.Taxi00.RearRight",
+        "WK.02.Traffic.TaxiA.Taxi00.RearLeft",
+        "WK.02.Traffic.TaxiA.Taxi00.FrontRight",
+        "WK.02.Traffic.TaxiA.Taxi00.FrontLeft",
+        "WK.02.Traffic.TaxiA.Taxi00.Registration"
+      ]
+    },
+    {
+      "key": "03_Pearl",
+      "title": "空中的士 A 機",
+      "file": "HK2077_03_Pearl_v2.0.glb",
+      "bytes": 963784,
+      "sha256": "46753ae191a22914d82a09d45d9d6138381500f3d1df0ed2c31000c7b9d7725f",
+      "triangles": 65948,
+      "materials": 46,
+      "parts": 40,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        -123.16474914550781,
+        2090,
+        280.0050048828125
+      ],
+      "world_axis_extent_ENZ_m": [
+        9.489502,
+        9.430176,
+        4.001617
+      ],
+      "byte_verified_buffers": 383,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "WK.03.Taxi.A.Body.StressedSkin",
+        "WK.03.Taxi.A.Body.GlazingBars",
+        "WK.03.Taxi.A.Entry.HingedShell",
+        "WK.03.Taxi.A.Entry.Sill",
+        "WK.03.Taxi.A.Body.ServiceMarks",
+        "WK.03.Taxi.A.Cabin.Lining",
+        "WK.03.Taxi.A.Cabin.Cockpit",
+        "WK.03.Taxi.A.Cabin.Seat.01",
+        "WK.03.Taxi.A.Cabin.Seat.02",
+        "WK.03.Taxi.A.Cabin.Seat.03",
+        "WK.03.Taxi.A.Cabin.Seat.04",
+        "WK.03.Taxi.A.LiftFan.FS.Inlet",
+        "WK.03.Taxi.A.LiftFan.FS.Motor",
+        "WK.03.Taxi.A.LiftFan.FS.Impeller",
+        "WK.03.Taxi.A.LiftFan.FS.Guard",
+        "WK.03.Taxi.A.LiftFan.FS.Yoke",
+        "WK.03.Taxi.A.LiftFan.FN.Inlet",
+        "WK.03.Taxi.A.LiftFan.FN.Motor",
+        "WK.03.Taxi.A.LiftFan.FN.Impeller",
+        "WK.03.Taxi.A.LiftFan.FN.Guard",
+        "WK.03.Taxi.A.LiftFan.FN.Yoke",
+        "WK.03.Taxi.A.LiftFan.RS.Inlet",
+        "WK.03.Taxi.A.LiftFan.RS.Motor",
+        "WK.03.Taxi.A.LiftFan.RS.Impeller",
+        "WK.03.Taxi.A.LiftFan.RS.Guard",
+        "WK.03.Taxi.A.LiftFan.RS.Yoke",
+        "WK.03.Taxi.A.LiftFan.RN.Inlet",
+        "WK.03.Taxi.A.LiftFan.RN.Motor",
+        "WK.03.Taxi.A.LiftFan.RN.Impeller",
+        "WK.03.Taxi.A.LiftFan.RN.Guard",
+        "WK.03.Taxi.A.LiftFan.RN.Yoke",
+        "WK.03.Taxi.A.Tail.S",
+        "WK.03.Taxi.A.Tail.N",
+        "WK.03.Taxi.A.Tail.Radiator",
+        "WK.03.Taxi.A.Landing.Fairings",
+        "WK.03.Taxi.A.Landing.Nose",
+        "WK.03.Taxi.A.Landing.Main.S",
+        "WK.03.Taxi.A.Landing.Main.N",
+        "WK.03.Taxi.A.Body.Fittings",
+        "WK.03.Taxi.A.Cabin.Trim"
+      ]
+    },
+    {
+      "key": "04_Transfer",
+      "title": "國金二期 140 米層橫移轎廂",
+      "file": "HK2077_04_Transfer_v2.0.glb",
+      "bytes": 20348,
+      "sha256": "b49a97b25824fa184751e0b4ef2d7010d65e0c5b94b111d4796e5262d9b4e558",
+      "triangles": 1098,
+      "materials": 10,
+      "parts": 1,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        -11.583125114440918,
+        -0.23288631439208984,
+        138.8054962158203
+      ],
+      "world_axis_extent_ENZ_m": [
+        4.422018,
+        4.681798,
+        4.26651
+      ],
+      "byte_verified_buffers": 11,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "HK.04.Interiors.F2.140m.DockedCar"
+      ]
+    },
+    {
+      "key": "05_Cable",
+      "title": "中環高空纜車 14 號",
+      "file": "HK2077_05_Cable_v2.0.glb",
+      "bytes": 176860,
+      "sha256": "b0917a09df45fb873c97cdcd14582bed022279faf1b82a1b0b8a1ee23dfca700",
+      "triangles": 11888,
+      "materials": 23,
+      "parts": 8,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        -226.8898162841797,
+        -265.3144836425781,
+        205.42849731445312
+      ],
+      "world_axis_extent_ENZ_m": [
+        6.052795,
+        6.024231,
+        7.6035
+      ],
+      "byte_verified_buffers": 70,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "HK.05.Gondola.14.Underframe",
+        "HK.05.Gondola.14.Glazing",
+        "HK.05.Gondola.14.Shell",
+        "HK.05.Gondola.14.SlidingDoors",
+        "HK.05.Gondola.14.Gangplates",
+        "HK.05.Gondola.14.Passengers",
+        "HK.05.Gondola.14.Roof",
+        "HK.05.Gondola.14.RunningGear"
+      ]
+    },
+    {
+      "key": "06_B5",
+      "title": "皇后像廣場 B5 西側六節列車",
+      "file": "HK2077_06_B5_v2.0.glb",
+      "bytes": 922644,
+      "sha256": "103b2f721ef67689886f1002b2814b55a9408dd8978c8965996aa0a9883f4ac4",
+      "triangles": 63064,
+      "materials": 24,
+      "parts": 30,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        34.36650085449219,
+        -435.5299987792969,
+        -29.217912673950195
+      ],
+      "world_axis_extent_ENZ_m": [
+        3.441002,
+        107.234009,
+        4.111412
+      ],
+      "byte_verified_buffers": 286,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "HK.06.Line_West.Unit01.Chassis",
+        "HK.06.Line_West.Unit01.Body",
+        "HK.06.Line_West.Unit01.Doors",
+        "HK.06.Line_West.Unit01.Saloon",
+        "HK.06.Line_West.Unit01.Gangway",
+        "HK.06.Line_West.Unit02.Chassis",
+        "HK.06.Line_West.Unit02.Body",
+        "HK.06.Line_West.Unit02.Doors",
+        "HK.06.Line_West.Unit02.Saloon",
+        "HK.06.Line_West.Unit02.Gangway",
+        "HK.06.Line_West.Unit03.Chassis",
+        "HK.06.Line_West.Unit03.Body",
+        "HK.06.Line_West.Unit03.Doors",
+        "HK.06.Line_West.Unit03.Saloon",
+        "HK.06.Line_West.Unit03.Gangway",
+        "HK.06.Line_West.Unit04.Chassis",
+        "HK.06.Line_West.Unit04.Body",
+        "HK.06.Line_West.Unit04.Doors",
+        "HK.06.Line_West.Unit04.Saloon",
+        "HK.06.Line_West.Unit04.Gangway",
+        "HK.06.Line_West.Unit05.Chassis",
+        "HK.06.Line_West.Unit05.Body",
+        "HK.06.Line_West.Unit05.Doors",
+        "HK.06.Line_West.Unit05.Saloon",
+        "HK.06.Line_West.Unit05.Gangway",
+        "HK.06.Line_West.Unit06.Chassis",
+        "HK.06.Line_West.Unit06.Body",
+        "HK.06.Line_West.Unit06.Doors",
+        "HK.06.Line_West.Unit06.Saloon",
+        "HK.06.Line_West.Unit06.Gangway"
+      ]
+    },
+    {
+      "key": "07_Bus",
+      "title": "金鐘雙層巴士",
+      "file": "HK2077_07_Bus_v2.0.glb",
+      "bytes": 516104,
+      "sha256": "614ba2a340f26c849d4a19d2c9ea2f6eed7e8b154791f4311e67899643e2856f",
+      "triangles": 36762,
+      "materials": 23,
+      "parts": 10,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        555.393717752354,
+        -644.9617787873929,
+        4.161589975595474
+      ],
+      "world_axis_extent_ENZ_m": [
+        11.675423,
+        9.097771,
+        4.48041
+      ],
+      "byte_verified_buffers": 81,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "HK.07.Admiralty.Stand00.Bus18.Body",
+        "HK.07.Admiralty.Stand00.Bus18.Display",
+        "HK.07.Admiralty.Stand00.Bus18.PassengerDecks",
+        "HK.07.Admiralty.Stand00.Bus18.Axle1R",
+        "HK.07.Admiralty.Stand00.Bus18.Axle1L",
+        "HK.07.Admiralty.Stand00.Bus18.Axle2R",
+        "HK.07.Admiralty.Stand00.Bus18.Axle2L",
+        "HK.07.Admiralty.Stand00.Bus18.Axle3R",
+        "HK.07.Admiralty.Stand00.Bus18.Axle3L",
+        "HK.07.Admiralty.Stand00.Bus18.Registration"
+      ]
+    },
+    {
+      "key": "08_Ferry",
+      "title": "七號碼頭雙頭渡輪",
+      "file": "HK2077_08_Ferry_v2.0.glb",
+      "bytes": 500560,
+      "sha256": "aab8855ac9bf782b3d285d1aaa1c1b3fe4e392a699251b47844dd7a82940b03b",
+      "triangles": 35708,
+      "materials": 28,
+      "parts": 4,
+      "pivot": "tide",
+      "anchor_local_EN_mPD": [
+        229.4453887939453,
+        276.64173889160156,
+        0
+      ],
+      "world_axis_extent_ENZ_m": [
+        31.262878,
+        22.256256,
+        15.7
+      ],
+      "byte_verified_buffers": 54,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "VH.08.Ferry.01_Hull_keel",
+        "VH.08.Ferry.02_Rubbing_strakes",
+        "VH.08.Ferry.03_Promenades",
+        "VH.08.Ferry.04_Funnel_bridge_rig"
+      ]
+    },
+    {
+      "key": "09_Wave",
+      "title": "西區浮式波能單元",
+      "file": "HK2077_09_Wave_v2.0.glb",
+      "bytes": 43232,
+      "sha256": "687adce6b33a2eed8cf1082abe5305553090e45bd388a58bc5a79abdd8130788",
+      "triangles": 3072,
+      "materials": 9,
+      "parts": 1,
+      "pivot": "tide",
+      "anchor_local_EN_mPD": [
+        -1319.84130859375,
+        771.1172180175781,
+        0
+      ],
+      "world_axis_extent_ENZ_m": [
+        25.836426,
+        33.094421,
+        11.234032
+      ],
+      "byte_verified_buffers": 10,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "VH.09.Energy.Wave_01"
+      ]
+    },
+    {
+      "key": "10_ROV",
+      "title": "海底管段檢修潛航器",
+      "file": "HK2077_10_ROV_v2.0.glb",
+      "bytes": 14592,
+      "sha256": "57a0537dc0394a6d310929fc50a0fa4ca57de73abc74c18cc92696720c072515",
+      "triangles": 800,
+      "materials": 7,
+      "parts": 1,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        282.88304138183594,
+        1508.9569091796875,
+        -25.153499603271484
+      ],
+      "world_axis_extent_ENZ_m": [
+        4.633087,
+        2.446289,
+        1.875772
+      ],
+      "byte_verified_buffers": 8,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "VH.10.B9.05_Inspection_ROV"
+      ]
+    },
+    {
+      "key": "11_Vending",
+      "title": "柯士甸港式奶茶售賣機",
+      "file": "HK2077_11_Vending_v2.0.glb",
+      "bytes": 74620,
+      "sha256": "724248dbacf6258389521e68083fa844a4f5df6531a5840fc87a95cb4537b240",
+      "triangles": 5142,
+      "materials": 17,
+      "parts": 1,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        758.0616455078125,
+        1989.698974609375,
+        5.208000183105469
+      ],
+      "world_axis_extent_ENZ_m": [
+        1.235718,
+        1.44043,
+        2.0905
+      ],
+      "byte_verified_buffers": 18,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "WK.02.Hall.Vending.1"
+      ]
+    },
+    {
+      "key": "12_Gate",
+      "title": "柯士甸入閘機",
+      "file": "HK2077_12_Gate_v2.0.glb",
+      "bytes": 7844,
+      "sha256": "7114023968b9feede00d754c36b8992ee27bc3f90666d2bbf939a9456f7b2a31",
+      "triangles": 252,
+      "materials": 8,
+      "parts": 1,
+      "pivot": "sole",
+      "anchor_local_EN_mPD": [
+        739.1842956542969,
+        1991.9705810546875,
+        5.214000225067139
+      ],
+      "world_axis_extent_ENZ_m": [
+        0.485413,
+        1.818115,
+        1.3805
+      ],
+      "byte_verified_buffers": 9,
+      "errors": 0,
+      "warnings": 0,
+      "origin_error_m": 0,
+      "source_objects": [
+        "WK.02.Hall.Fare02"
+      ]
+    }
+  ]
+}
