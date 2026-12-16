@@ -15,67 +15,34 @@ env:
   OMP_NUM_THREADS: '2'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  model:
-    name: Blender 5.2.1 | geometry and QA
+  extract:
+    name: Check twelve geometry extracts and source placement
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: 'HK2077/src/requirements.txt'
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Confirm source data and system
+      - name: Preserve each vertex, index and material
         run: |
-          ls -lh Central/city/geo
-          ls Central/city/src
-          ls -lh HK2077/Sources/
-          df -h .
-      - name: Prepare the pinned modelling environment
-        run: |
-          # These packages are all from the runner's signed Ubuntu archive.
-          source=/etc/apt/sources.list.d/ubuntu.sources
-          test -s "$source" || source=/etc/apt/sources.list
-          ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
-          sudo apt-get "${ubuntu[@]}" update -qq
-          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk zstd >/dev/null
-          python -m pip install --quiet -r HK2077/src/requirements.txt
+          set -euo pipefail
+          (cd HK2077 && sha256sum --quiet -c Records/HK2077_Checksums_v2.0.sha256)
           npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
-          python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
-      - name: Cut terrain, roads and landmark foundations
-        working-directory: HK2077/src
-        run: |
-          python -m compileall -q .
-          python -u scenery.py
-          python -u prepare.py
-          python -u archive.py
-      - name: Assemble centreline-aligned geometry
-        working-directory: HK2077/src
-        run: |
-          python -u check.py
-          node --max-old-space-size=6200 validate.cjs ../Checks/*.glb
-
-          python -u publish.py --stage
-      - name: Send validated files to publication job
-        uses: actions/upload-artifact@v4
+          node HK2077/src/extract.cjs
+      - uses: actions/upload-artifact@v4
         with:
-          name: 2077-v20-output
-          path: |
-            HK2077/Models
-            HK2077/Records
-          if-no-files-found: error
-          compression-level: 0
+          name: 2077-studies-v20
+          path: HK2077/Assets/
           retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
   store:
-    name: Archive the three model files and audited registers
-    needs: model
+    name: Publish individual study pieces and placement table
+    needs: extract
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
     permissions:
@@ -84,20 +51,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
-          name: 2077-v20-output
-          path: HK2077
-      - name: Verify every byte and publish exclusively on 2077
+          name: 2077-studies-v20
+          path: HK2077/Assets
+      - name: Store the new files only
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          (cd HK2077 && sha256sum -c Records/HK2077_Checksums_v2.0.sha256)
-          git add -f HK2077/Models/HK2077_City_v2.0.blend HK2077/Models/HK2077_{Setting,Districts}_v2.0.glb
-          git add -f HK2077/Records/HK2077_{Objects,Materials,Cameras,Replanning,Survey}_v2.0.csv
-          git add -f HK2077/Records/HK2077_{Scene,Trace,Validation}_v2.0.json HK2077/Records/HK2077_Checksums_v2.0.sha256
-          git diff --cached --stat
-          test "$(git diff --cached --name-only | wc -l)" = 12
+          git add -f HK2077/Assets/HK2077_??_*_v2.0.glb HK2077/Assets/HK2077_Placement_v2.0.json
+          test "$(git diff --cached --name-only | wc -l)" = 13
           test -z "$(git diff --cached --name-only --diff-filter=a)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 v2.0 · Native Blender master, complementary GLBs and verified registers"
+          git commit -m "2077 v2.0 · Reusable rolling stock, air service, marine and street assets at source fidelity"
           git push origin HEAD:refs/heads/2077
