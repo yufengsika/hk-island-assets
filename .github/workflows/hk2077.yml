@@ -15,52 +15,81 @@ env:
   OMP_NUM_THREADS: '2'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  extract:
-    name: Check twelve geometry extracts and source placement
+  review:
+    name: Cycles · individual GLB proof set ${{ matrix.block }}
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        block: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-python@v6
         with:
-          node-version: '22'
-      - name: Preserve each vertex, index and material
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: 'HK2077/src/requirements.txt'
+      - name: Prepare the pinned modelling environment
+        run: |
+          # These packages are all from the runner's signed Ubuntu archive.
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$source" || source=/etc/apt/sources.list
+          ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
+          sudo apt-get "${ubuntu[@]}" update -qq
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-dejavu-core imagemagick >/dev/null
+          python -m pip install --quiet bpy==5.2.1 numpy==2.2.6
+          python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
+      - name: Photograph the standalone models in a separate studio
+        working-directory: HK2077
         run: |
           set -euo pipefail
-          (cd HK2077 && sha256sum --quiet -c Records/HK2077_Checksums_v2.0.sha256)
-          npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
-          node HK2077/src/extract.cjs
+          sha256sum --quiet -c Records/HK2077_Checksums_v2.0.sha256
+          python -u src/studio.py ${{ matrix.block }} 2>&1 | grep -v '^Fra:'
       - uses: actions/upload-artifact@v4
         with:
-          name: 2077-studies-v20
-          path: HK2077/Assets/
+          name: 2077-studio-${{ matrix.block }}
+          path: HK2077/Assets/Views
+          if-no-files-found: error
           retention-days: 1
           compression-level: 0
-          if-no-files-found: error
-  store:
-    name: Publish individual study pieces and placement table
-    needs: extract
+  proofs:
+    name: Check asset identities and store object photographs
+    needs: review
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Prepare gallery tools
+        run: |
+          python -m pip install --quiet pillow==11.3.0
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$source" || source=/etc/apt/sources.list
+          ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
+          sudo apt-get "${ubuntu[@]}" update -qq
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-dejavu-core imagemagick >/dev/null
       - uses: actions/download-artifact@v5
         with:
-          name: 2077-studies-v20
-          path: HK2077/Assets
-      - name: Store the new files only
+          pattern: 2077-studio-*
+          merge-multiple: true
+          path: HK2077/Assets/Views
+      - name: Check the preview size, hash and source GLB identity
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git add -f HK2077/Assets/HK2077_??_*_v2.0.glb HK2077/Assets/HK2077_Placement_v2.0.json
-          test "$(git diff --cached --name-only | wc -l)" = 13
+          python -u HK2077/src/studio.py verify
+          git add -f HK2077/Assets/Views/HK2077_??_*_v2.0.jpg HK2077/Assets/Views/HK2077_AssetBoard_v2.0.jpg HK2077/Assets/Views/HK2077_Studio_v2.0.json
+          test "$(git diff --cached --name-only | wc -l)" = 14
           test -z "$(git diff --cached --name-only --diff-filter=a)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 v2.0 · Reusable rolling stock, air service, marine and street assets at source fidelity"
+          git commit -m "2077 v2.0 · Individual photographs from the twelve GLBs"
           git push origin HEAD:refs/heads/2077
