@@ -1,0 +1,37 @@
+name: 2077 | Flight geometry
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/Flight/src/pack.mjs','HK2077/Flight/src/codec.mjs','.github/workflows/hk2077-flight-geometry.yml']
+permissions:
+  contents: write
+jobs:
+  dist:
+    if: github.ref == 'refs/heads/2077' && github.repository == 'yufengsika/hk-island-assets'
+    name: Preserve mesh and actor buffers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Check public GitHub mirrors
+        run: |
+          for prefix in https://raw.githack.com https://raw.githubusercontent.com; do
+            echo "$prefix"
+            curl -fsSL -o /dev/null -w "%{http_code} %{content_type} %{size_download}\n" --max-time 20 "$prefix/$GITHUB_REPOSITORY/2077/HK2077/Records/HK2077_Scene_v2.0.json" || true
+          done
+      - name: Split, validate and round trip both GLBs
+        run: node --max-old-space-size=8300 HK2077/Flight/src/pack.mjs
+      - name: Publish new geometry only
+        run: |
+          set -eu
+          dir=HK2077/Flight/data_v2.0
+          git add -f -- "$dir"/*.bin "$dir"/Harbour_v2.0.json
+          git diff --cached --quiet && exit 0
+          test -z "$(git diff --cached --name-only --diff-filter=a)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "2077 · Flight v2.0 / archived model packets and rigged travelling character"
+          git push origin HEAD:refs/heads/2077
