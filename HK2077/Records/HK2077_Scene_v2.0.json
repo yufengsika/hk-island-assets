@@ -1,0 +1,630 @@
+{
+  "build": {
+    "release": "2.0",
+    "ref": "refs/heads/2077",
+    "sha": "ad5e2597939c8ad71a870777892718e095cff69b",
+    "run": "49683994714",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "blender": "5.2.1 LTS",
+    "engine": "CYCLES",
+    "device": "CPU",
+    "build_and_reopen_seconds": 110.73,
+    "units": "1 m",
+    "coordinates": "EPSG:2326",
+    "origin_EN": [
+      834450,
+      816250
+    ],
+    "up": "mPD",
+    "source_sha256": {
+      "Sources/HK2077_Horizon_v2.0.npz": "bc51bd337368e16637f618cb0b2253678026df935f6610800a3504e9f1e8bb73",
+      "Sources/HK2077_OuterBlocks_v2.0.json.gz": "2f099145efe551dd59f26257aa8aea7ad7f88ea0b224446135543968f35902a0",
+      "Sources/HK2077_Sections_v2.0.dat.gz": "cece3bfadfd137ae87c2a13a63938c6af55d457cd98c41eaa32fed05e97f68a0"
+    }
+  },
+  "geometry": {
+    "physical": {
+      "urban_taxis": 14,
+      "double_deckers": 6,
+      "linked_trees": 1602,
+      "tree_forms": 10
+    },
+    "cameras": 112,
+    "meshes": 4800,
+    "objects": 6541,
+    "lights": {
+      "SUN": 1,
+      "AREA": 424
+    },
+    "collections": 198,
+    "materials": 1105,
+    "placement_types": {
+      "Ground": 1602,
+      "Taxi": 112,
+      "DoubleDecker": 54
+    },
+    "image_textures": 0,
+    "libraries": 0,
+    "instances": 1768,
+    "shared_geometry": {
+      "vertices": 8750986,
+      "polygons": 6067350,
+      "triangles": 8983762,
+      "quads": 2916412
+    },
+    "evaluated_triangles": 41779238
+  },
+  "source_records": {
+    "source_ids_linked": 7831,
+    "unlinked_lookup_keys": [],
+    "local_records": 7831,
+    "distinct_identifiers": 7831,
+    "counts": {
+      "outline": 7131,
+      "GLTF0": 667,
+      "matched podium": 2,
+      "waterfront design": 5,
+      "survey+detail": 19,
+      "landmark": 4,
+      "custom": 3
+    },
+    "reserved_sites": 45,
+    "clipped_sites": 20,
+    "augmented_frontages": {
+      "identifiers": 1661,
+      "parts": 1661,
+      "reserved_roofs": 742,
+      "facades": 10570,
+      "articulated": 2215,
+      "close": 270,
+      "triangles": 934990
+    },
+    "outer": {
+      "samples": 172508,
+      "triangles": 181369,
+      "outer_parts": 8033,
+      "dataset": "https://huggingface.co/datasets/milleleaf/hk-buildings",
+      "revision": "b3dadf06b8336cbf71b001456f8aef92b0a32ac6",
+      "tiles": 36
+    },
+    "water_relief": {
+      "Pier07": {
+        "m2": 22356.0,
+        "spacing_m": 0.6666666666666666,
+        "vertices": 50752,
+        "triangles": 100602,
+        "zmin_m": -0.1104,
+        "zmax_m": 0.1099
+      },
+      "Western": {
+        "m2": 90288.0,
+        "spacing_m": 1.2,
+        "vertices": 63221,
+        "triangles": 125400,
+        "zmin_m": -0.1653,
+        "zmax_m": 0.1655
+      }
+    },
+    "inner_extent_local_m": [
+      -3420,
+      -2130,
+      3760,
+      3500
+    ],
+    "inner_rectangle_including_sea_m2": 40423400,
+    "areas_note": "Inner working extent, including the sea. Not developed or walkable area."
+  },
+  "groups": {
+    "BASES.11-SW-13A": {
+      "unique_triangles": 732,
+      "unique_meshes": 19,
+      "objects": 19,
+      "instanced": 0,
+      "drawn_triangles": 732
+    },
+    "BASES.11-SW-13B": {
+      "unique_triangles": 668,
+      "unique_meshes": 13,
+      "objects": 13,
+      "instanced": 0,
+      "drawn_triangles": 668
+    },
+    "BASES.11-SW-14A": {
+      "unique_triangles": 776,
+      "unique_meshes": 12,
+      "objects": 12,
+      "instanced": 0,
+      "drawn_triangles": 776
+    },
+    "BASES.11-SW-14B": {
+      "unique_triangles": 490,
+      "unique_meshes": 5,
+      "objects": 5,
+      "instanced": 0,
+      "drawn_triangles": 490
+    },
+    "BASES.11-SW-8B": {
+      "unique_triangles": 212,
+      "unique_meshes": 8,
+      "objects": 8,
+      "instanced": 0,
+      "drawn_triangles": 212
+    },
+    "BASES.11-SW-8C": {
+      "unique_triangles": 3324,
+      "unique_meshes": 56,
+      "objects": 56,
+      "instanced": 0,
+      "drawn_triangles": 3324
+    },
+    "BASES.11-SW-8D": {
+      "unique_triangles": 8496,
+      "unique_meshes": 333,
+      "objects": 333,
+      "instanced": 0,
+      "drawn_triangles": 8496
+    },
+    "BASES.11-SW-9C": {
+      "unique_triangles": 900,
+      "unique_meshes": 19,
+      "objects": 19,
+      "instanced": 0,
+      "drawn_triangles": 900
+    },
+    "BASES.11-SW-9D": {
+      "unique_triangles": 60,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 60
+    },
+    "HK.04": {
+      "unique_triangles": 242068,
+      "unique_meshes": 81,
+      "objects": 81,
+      "instanced": 0,
+      "drawn_triangles": 242068
+    },
+    "HK.05": {
+      "unique_triangles": 165914,
+      "unique_meshes": 75,
+      "objects": 75,
+      "instanced": 0,
+      "drawn_triangles": 165914
+    },
+    "HK.06": {
+      "unique_triangles": 741370,
+      "unique_meshes": 157,
+      "objects": 187,
+      "instanced": 40,
+      "drawn_triangles": 1349170
+    },
+    "HK.07": {
+      "unique_triangles": 303064,
+      "unique_meshes": 129,
+      "objects": 145,
+      "instanced": 33,
+      "drawn_triangles": 627224
+    },
+    "LANDMARK.BOC": {
+      "unique_triangles": 69363,
+      "unique_meshes": 12,
+      "objects": 12,
+      "instanced": 0,
+      "drawn_triangles": 69363
+    },
+    "LANDMARK.CKC2": {
+      "unique_triangles": 52957,
+      "unique_meshes": 6,
+      "objects": 6,
+      "instanced": 0,
+      "drawn_triangles": 52957
+    },
+    "LANDMARK.Henderson": {
+      "unique_triangles": 208886,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 208886
+    },
+    "LANDMARK.IFC1base": {
+      "unique_triangles": 3563,
+      "unique_meshes": 2,
+      "objects": 2,
+      "instanced": 0,
+      "drawn_triangles": 3563
+    },
+    "MAP.00": {
+      "unique_triangles": 330456,
+      "unique_meshes": 12,
+      "objects": 12,
+      "instanced": 0,
+      "drawn_triangles": 330456
+    },
+    "MAP.01": {
+      "unique_triangles": 390226,
+      "unique_meshes": 367,
+      "objects": 367,
+      "instanced": 0,
+      "drawn_triangles": 390226
+    },
+    "MAP.02": {
+      "unique_triangles": 166436,
+      "unique_meshes": 956,
+      "objects": 956,
+      "instanced": 0,
+      "drawn_triangles": 166436
+    },
+    "MAP.03": {
+      "unique_triangles": 1116385,
+      "unique_meshes": 308,
+      "objects": 308,
+      "instanced": 0,
+      "drawn_triangles": 1116385
+    },
+    "MAP.04": {
+      "unique_triangles": 215752,
+      "unique_meshes": 110,
+      "objects": 110,
+      "instanced": 0,
+      "drawn_triangles": 215752
+    },
+    "MEASURED.11-SW-13A": {
+      "unique_triangles": 18911,
+      "unique_meshes": 28,
+      "objects": 28,
+      "instanced": 0,
+      "drawn_triangles": 18911
+    },
+    "MEASURED.11-SW-13B": {
+      "unique_triangles": 92271,
+      "unique_meshes": 42,
+      "objects": 42,
+      "instanced": 0,
+      "drawn_triangles": 92271
+    },
+    "MEASURED.11-SW-14A": {
+      "unique_triangles": 68628,
+      "unique_meshes": 16,
+      "objects": 16,
+      "instanced": 0,
+      "drawn_triangles": 68628
+    },
+    "MEASURED.11-SW-14B": {
+      "unique_triangles": 13639,
+      "unique_meshes": 9,
+      "objects": 9,
+      "instanced": 0,
+      "drawn_triangles": 13639
+    },
+    "MEASURED.11-SW-8B": {
+      "unique_triangles": 31699,
+      "unique_meshes": 20,
+      "objects": 20,
+      "instanced": 0,
+      "drawn_triangles": 31699
+    },
+    "MEASURED.11-SW-8C": {
+      "unique_triangles": 79484,
+      "unique_meshes": 62,
+      "objects": 62,
+      "instanced": 0,
+      "drawn_triangles": 79484
+    },
+    "MEASURED.11-SW-8D": {
+      "unique_triangles": 260892,
+      "unique_meshes": 456,
+      "objects": 456,
+      "instanced": 0,
+      "drawn_triangles": 260892
+    },
+    "MEASURED.11-SW-9C": {
+      "unique_triangles": 109483,
+      "unique_meshes": 33,
+      "objects": 33,
+      "instanced": 0,
+      "drawn_triangles": 109483
+    },
+    "MEASURED.11-SW-9D": {
+      "unique_triangles": 12270,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 12270
+    },
+    "ROOMS.Exchange": {
+      "unique_triangles": 217308,
+      "unique_meshes": 35,
+      "objects": 35,
+      "instanced": 0,
+      "drawn_triangles": 217308
+    },
+    "ROOMS.HKStation": {
+      "unique_triangles": 97026,
+      "unique_meshes": 38,
+      "objects": 38,
+      "instanced": 0,
+      "drawn_triangles": 97026
+    },
+    "ROOMS.IFC1": {
+      "unique_triangles": 208449,
+      "unique_meshes": 21,
+      "objects": 21,
+      "instanced": 0,
+      "drawn_triangles": 208449
+    },
+    "ROOMS.IFC2": {
+      "unique_triangles": 13036,
+      "unique_meshes": 3,
+      "objects": 3,
+      "instanced": 0,
+      "drawn_triangles": 13036
+    },
+    "ROOMS.IFC2atrium": {
+      "unique_triangles": 28764,
+      "unique_meshes": 2,
+      "objects": 2,
+      "instanced": 0,
+      "drawn_triangles": 28764
+    },
+    "ROOMS.IFC2lift": {
+      "unique_triangles": 7044,
+      "unique_meshes": 11,
+      "objects": 11,
+      "instanced": 0,
+      "drawn_triangles": 7044
+    },
+    "ROOMS.IFC2office": {
+      "unique_triangles": 48808,
+      "unique_meshes": 5,
+      "objects": 5,
+      "instanced": 0,
+      "drawn_triangles": 48808
+    },
+    "ROOMS.Mall": {
+      "unique_triangles": 428873,
+      "unique_meshes": 441,
+      "objects": 441,
+      "instanced": 0,
+      "drawn_triangles": 428873
+    },
+    "SURVEY.3410816072": {
+      "unique_triangles": 2284,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 2284
+    },
+    "SURVEY.3413016183": {
+      "unique_triangles": 1986,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 1986
+    },
+    "SURVEY.3418416414": {
+      "unique_triangles": 8916,
+      "unique_meshes": 3,
+      "objects": 3,
+      "instanced": 0,
+      "drawn_triangles": 8916
+    },
+    "SURVEY.3423516385": {
+      "unique_triangles": 12231,
+      "unique_meshes": 3,
+      "objects": 3,
+      "instanced": 0,
+      "drawn_triangles": 12231
+    },
+    "SURVEY.3432516118": {
+      "unique_triangles": 22126,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 22126
+    },
+    "SURVEY.3432516207": {
+      "unique_triangles": 16773,
+      "unique_meshes": 1,
+      "objects": 1,
+      "instanced": 0,
+      "drawn_triangles": 16773
+    },
+    "SURVEY.E1": {
+      "unique_triangles": 60213,
+      "unique_meshes": 4,
+      "objects": 4,
+      "instanced": 0,
+      "drawn_triangles": 60213
+    },
+    "SURVEY.E2": {
+      "unique_triangles": 60488,
+      "unique_meshes": 4,
+      "objects": 4,
+      "instanced": 0,
+      "drawn_triangles": 60488
+    },
+    "SURVEY.E3": {
+      "unique_triangles": 43229,
+      "unique_meshes": 4,
+      "objects": 4,
+      "instanced": 0,
+      "drawn_triangles": 43229
+    },
+    "SURVEY.F1": {
+      "unique_triangles": 34095,
+      "unique_meshes": 4,
+      "objects": 4,
+      "instanced": 0,
+      "drawn_triangles": 34095
+    },
+    "SURVEY.F2": {
+      "unique_triangles": 161324,
+      "unique_meshes": 4,
+      "objects": 4,
+      "instanced": 0,
+      "drawn_triangles": 161324
+    },
+    "SURVEY.FM": {
+      "unique_triangles": 95785,
+      "unique_meshes": 85,
+      "objects": 85,
+      "instanced": 0,
+      "drawn_triangles": 95785
+    },
+    "SURVEY.J1": {
+      "unique_triangles": 246344,
+      "unique_meshes": 2,
+      "objects": 2,
+      "instanced": 0,
+      "drawn_triangles": 246344
+    },
+    "SURVEY.P2": {
+      "unique_triangles": 25476,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 25476
+    },
+    "SURVEY.P3": {
+      "unique_triangles": 26719,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 26719
+    },
+    "SURVEY.P4": {
+      "unique_triangles": 30138,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 30138
+    },
+    "SURVEY.P5": {
+      "unique_triangles": 28218,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 28218
+    },
+    "SURVEY.P6": {
+      "unique_triangles": 37329,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 37329
+    },
+    "SURVEY.P8": {
+      "unique_triangles": 62110,
+      "unique_meshes": 10,
+      "objects": 10,
+      "instanced": 0,
+      "drawn_triangles": 62110
+    },
+    "VH.08": {
+      "unique_triangles": 230790,
+      "unique_meshes": 39,
+      "objects": 39,
+      "instanced": 0,
+      "drawn_triangles": 230790
+    },
+    "VH.09": {
+      "unique_triangles": 185356,
+      "unique_meshes": 42,
+      "objects": 42,
+      "instanced": 0,
+      "drawn_triangles": 185356
+    },
+    "VH.10": {
+      "unique_triangles": 239158,
+      "unique_meshes": 30,
+      "objects": 30,
+      "instanced": 0,
+      "drawn_triangles": 239158
+    },
+    "WK.01": {
+      "unique_triangles": 1252652,
+      "unique_meshes": 407,
+      "objects": 2054,
+      "instanced": 1647,
+      "drawn_triangles": 32692872
+    },
+    "WK.02": {
+      "unique_triangles": 167785,
+      "unique_meshes": 49,
+      "objects": 97,
+      "instanced": 48,
+      "drawn_triangles": 591081
+    },
+    "WK.03": {
+      "unique_triangles": 173554,
+      "unique_meshes": 142,
+      "objects": 142,
+      "instanced": 0,
+      "drawn_triangles": 173554
+    }
+  },
+  "checks": {
+    "paths": 241,
+    "rays": 63682,
+    "sections": 714,
+    "metres": 12747.03,
+    "support_points": 60720,
+    "center_pass": 241,
+    "full_pass": 241,
+    "views": 112,
+    "by_kind": {
+      "pedestrian": 214,
+      "clearance": 26,
+      "optical": 1
+    },
+    "by_prefix": {
+      "01": 59,
+      "02": 7,
+      "03": 6,
+      "06": 67,
+      "04": 26,
+      "05": 20,
+      "07": 20,
+      "08": 13,
+      "09": 19,
+      "10": 4
+    },
+    "failed": [],
+    "metres_by_kind": {
+      "pedestrian": 8382.11,
+      "clearance": 4347.41,
+      "optical": 17.5
+    },
+    "distance_basis": "Sum of test segments. Parallel checks and reused sections count individually."
+  },
+  "glb": {
+    "Setting": {
+      "groups": 3649,
+      "vertices": 4259991,
+      "triangles": 5282051,
+      "primitives": 22668,
+      "cameras": 0,
+      "unique_triangles": 5282051,
+      "unique_meshes": 3649,
+      "instances": 0,
+      "materials": 366,
+      "bytes": 92349312
+    },
+    "Districts": {
+      "groups": 2892,
+      "vertices": 2642732,
+      "triangles": 36497187,
+      "primitives": 10040,
+      "cameras": 112,
+      "unique_triangles": 3701711,
+      "unique_meshes": 1151,
+      "instances": 1768,
+      "materials": 740,
+      "bytes": 57156772
+    }
+  }
+}

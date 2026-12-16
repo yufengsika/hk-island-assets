@@ -1,0 +1,155 @@
+{
+  "build": {
+    "release": "2.0",
+    "ref": "refs/heads/2077",
+    "sha": "ad5e2597939c8ad71a870777892718e095cff69b",
+    "run": "49683994714",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "processor": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "blender": "5.2.1 LTS",
+    "engine": "CYCLES",
+    "device": "CPU",
+    "build_and_reopen_seconds": 110.73,
+    "units": "1 m",
+    "coordinates": "EPSG:2326",
+    "origin_EN": [
+      834450,
+      816250
+    ],
+    "up": "mPD",
+    "source_sha256": {
+      "Sources/HK2077_Horizon_v2.0.npz": "bc51bd337368e16637f618cb0b2253678026df935f6610800a3504e9f1e8bb73",
+      "Sources/HK2077_OuterBlocks_v2.0.json.gz": "2f099145efe551dd59f26257aa8aea7ad7f88ea0b224446135543968f35902a0",
+      "Sources/HK2077_Sections_v2.0.dat.gz": "cece3bfadfd137ae87c2a13a63938c6af55d457cd98c41eaa32fed05e97f68a0"
+    }
+  },
+  "models": [
+    {
+      "file": "HK2077_City_v2.0.blend",
+      "sha256": "42ba544d929802a11b138f8ac76d050e271ce7097006be48e5a92531de4a0542",
+      "bytes": 99046487
+    },
+    {
+      "file": "HK2077_Setting_v2.0.glb",
+      "sha256": "d17e6b0a04b569b8d9788d7854644d761645329ad55491b81b8b6c3147d8dc15",
+      "bytes": 92349312
+    },
+    {
+      "file": "HK2077_Districts_v2.0.glb",
+      "sha256": "c7adf1b2982b8ff4e22627b6928e34604b9d2351792c61b240177340c49c1cbb",
+      "bytes": 57156772
+    }
+  ],
+  "blender_reopened": true,
+  "object_and_camera_alignment": [
+    {
+      "comparison": {
+        "models": 3649,
+        "cameras": 0,
+        "max_position_error_m": 8.120199406763007e-06,
+        "max_axis_vector_error": 0,
+        "max_scale_error": 0,
+        "max_lens_error_mm": 0
+      },
+      "file": "HK2077_Setting_v2.0.glb",
+      "geometry": 3649,
+      "unique_triangles": 5282051,
+      "nodes": 3703,
+      "cameras": 0,
+      "triangles": 5282051,
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    {
+      "comparison": {
+        "models": 2892,
+        "cameras": 112,
+        "max_position_error_m": 0.00023900402933945515,
+        "max_axis_vector_error": 5.17688695229807e-05,
+        "max_scale_error": 5.954012216591309e-08,
+        "max_lens_error_mm": 7.629394538355427e-07
+      },
+      "file": "HK2077_Districts_v2.0.glb",
+      "geometry": 1151,
+      "unique_triangles": 3701711,
+      "nodes": 3015,
+      "cameras": 112,
+      "triangles": 36497187,
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    }
+  ],
+  "checks": {
+    "paths": 241,
+    "rays": 63682,
+    "sections": 714,
+    "metres": 12747.03,
+    "support_points": 60720,
+    "center_pass": 241,
+    "full_pass": 241,
+    "views": 112,
+    "by_kind": {
+      "pedestrian": 214,
+      "clearance": 26,
+      "optical": 1
+    },
+    "by_prefix": {
+      "01": 59,
+      "02": 7,
+      "03": 6,
+      "06": 67,
+      "04": 26,
+      "05": 20,
+      "07": 20,
+      "08": 13,
+      "09": 19,
+      "10": 4
+    },
+    "failed": [],
+    "metres_by_kind": {
+      "pedestrian": 8382.11,
+      "clearance": 4347.41,
+      "optical": 17.5
+    },
+    "distance_basis": "Sum of test segments. Parallel checks and reused sections count individually."
+  },
+  "scoped_geometry": {
+    "physical": {
+      "urban_taxis": 14,
+      "double_deckers": 6,
+      "linked_trees": 1602,
+      "tree_forms": 10
+    },
+    "cameras": 112,
+    "meshes": 4800,
+    "objects": 6541,
+    "lights": {
+      "SUN": 1,
+      "AREA": 424
+    },
+    "collections": 198,
+    "materials": 1105,
+    "placement_types": {
+      "Ground": 1602,
+      "Taxi": 112,
+      "DoubleDecker": 54
+    },
+    "image_textures": 0,
+    "libraries": 0,
+    "instances": 1768,
+    "shared_geometry": {
+      "vertices": 8750986,
+      "polygons": 6067350,
+      "triangles": 8983762,
+      "quads": 2916412
+    },
+    "evaluated_triangles": 41779238
+  },
+  "limits": "Sampled mesh clearance and floor support only. No engine navigation, capacity or structural test."
+}
