@@ -1,0 +1,43 @@
+name: 2077 | Flight layer v2.1
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/Flight/v21/build.mjs','HK2077/Flight/v21/test.mjs','HK2077/Flight/v21/integrate.mjs','HK2077/Flight/v21/light.mjs','HK2077/Flight/v21/registry.mjs','HK2077/Flight/v21/actor.mjs','HK2077/Flight/v21/overlap.mjs','HK2077/Flight/v21/anchors.json','HK2077/Flight/v21/controls.mjs','HK2077/Flight/v21/panel.html','.github/workflows/hk2077-flight-layer.yml']
+permissions:
+  contents: write
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/2077' && github.repository == 'yufengsika/hk-island-assets'
+    name: Chromium | Central, layer switch, air, return and public URL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Compile for WebGL 2
+        run: |
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk || true
+          npm install --ignore-scripts --no-save --no-fund --no-audit esbuild@0.25.12 three@0.170.0 playwright-core@1.56.1
+          node HK2077/Flight/v21/build.mjs
+      - name: Test a clean browser on the GitHub runner
+        run: |
+          python3 -m http.server 8129 --bind 127.0.0.1 >/tmp/flight-log 2>&1 &
+          host=$!
+          trap 'kill "$host" || true' EXIT
+          node HK2077/Flight/v21/test.mjs
+      - name: Publish new Flight bundle, previews and evidence only
+        run: |
+          set -eu
+          dir=HK2077/Flight/web_v2.1
+          git add -f -- "$dir"/Flight_v2.1.html "$dir"/Three_v2.1.txt "$dir"/Flight_*_v2.1.jpg "$dir"/Check_v2.1.json "$dir"/Base_v2.1.json
+          git diff --cached --quiet && exit 0
+          test -z "$(git diff --cached --name-only --diff-filter=a)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "2077 · Flight v2.1 / playable browser build and checked viewpoints"
+          git push origin HEAD:refs/heads/2077
+      - name: Verify the new public play link
+        run: |
+          node HK2077/Flight/v21/test.mjs public "$(git rev-parse HEAD)"
