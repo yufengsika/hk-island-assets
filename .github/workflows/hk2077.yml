@@ -15,11 +15,11 @@ env:
   OMP_NUM_THREADS: '2'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  extract:
-    name: Check clearance between the rail legend and its dimension ticks
+  model:
+    name: Blender 5.2.1 | geometry and QA
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -27,44 +27,47 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Project archived models and verify dimensions
+          cache: 'pip'
+          cache-dependency-path: 'HK2077/src/requirements.txt'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Confirm source data and system
         run: |
-          set -euo pipefail
+          ls -lh Central/city/geo
+          ls Central/city/src
+          ls -lh HK2077/Sources/
+          df -h .
+      - name: Prepare the pinned modelling environment
+        run: |
+          # These packages are all from the runner's signed Ubuntu archive.
           source=/etc/apt/sources.list.d/ubuntu.sources
           test -s "$source" || source=/etc/apt/sources.list
           ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
           sudo apt-get "${ubuntu[@]}" update -qq
-          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-noto-cjk >/dev/null
-          python -m pip install --quiet pillow==11.3.0 numpy==2.2.6
-          python -u HK2077/src/profiles.py rail
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 2077-rail-v21
-          path: HK2077/Assets/Views/HK2077_Rail_v2.1.png
-          retention-days: 1
-          compression-level: 0
-          if-no-files-found: error
-  store:
-    name: Keep both drawing revisions
-    needs: extract
-    if: github.ref == 'refs/heads/2077'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: 2077-rail-v21
-          path: HK2077/Assets/Views
-      - name: Store the new files only
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-noto-cjk zstd >/dev/null
+          python -m pip install --quiet -r HK2077/src/requirements.txt
+          npm install --quiet --no-fund --no-audit --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
+      - name: Verify the archived master, all exports, the galleries and their source links
+        working-directory: HK2077
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git add -f HK2077/Assets/Views/HK2077_Rail_v2.1.png
-          test "$(git diff --cached --name-only | wc -l)" = 1
-          test -z "$(git diff --cached --name-only --diff-filter=a)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 · Correct the spacing on rail drawing v2.1 without changing v2.0 model geometry"
-          git push origin HEAD:refs/heads/2077
+          sha256sum --quiet -c Records/HK2077_Checksums_v2.0.sha256
+          python -u src/audit.py
+      - name: Cut terrain, roads and landmark foundations
+        working-directory: HK2077/src
+        run: |
+          python -m compileall -q .
+          python -u scenery.py
+          python -u prepare.py
+          python -u archive.py
+      - name: Assemble centreline-aligned geometry
+        working-directory: HK2077/src
+        run: |
+          python -u check.py
+          node --max-old-space-size=6200 validate.cjs ../Checks/*.glb
+
+          python -u publish.py
+          python -u audit.py compare
+          git diff --exit-code -- ../Models/ ../Records/ ../Assets/ ../Views/ ../Sources/
