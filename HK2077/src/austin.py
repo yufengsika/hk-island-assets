@@ -17,7 +17,7 @@ def area(n,x,y,z,w,d,p,tint=(1.,.8,.613)):
 def oct_b(n,x,y,z,w,d,h,c,mat):
     n.slab(octo(x,y,w,d,c),z,z+h,mat)
 def kiosk(n,number):
-    # Access drawer, backlit product locker, six shelves with individually
+    # Access drawer, backlit product locker, five shelves with individually
     # orientable facings and a recessed payment bar. Static pre-production asset.
     n.s.group('WK.02.Hall.Vending.'+str(number))
     tone=(JADE,CHERRY,DARK)[number]
@@ -256,7 +256,7 @@ def build(s,g):
         ('way','184965',.2,.387),('tin','b5c1ca',.66,.37),('iron','434a51',.616,.65),
         ('cherry','aa1926',.202,.331),('melon','c27066',.112,.39),('lime','a9bf58',.091,.447),
         ('citrus','e18937',.147,.418),('joint','2f3541',.044,.91)]:s.mat('au_'+key,colour,metal=metal,rough=rough)
-    s.mat('au_glass','afc7d2',metal=.151,rough=.147,alpha=.15)
+    s.mat('au_glass','415e66',metal=.048,rough=.115,alpha=.048)
     s.mat(LIGHT,'fff6e9',metal=.067,rough=.286,emit=.608)
     s.mat(WARM,'ffae5b',rough=.392,emit=.674)
     s.austin_trees=[]

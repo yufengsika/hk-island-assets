@@ -50,6 +50,11 @@ class Writer:
         if pos:acc.update(limits(arr))
         return self.push('accessors',acc)
     def node(self,section,obj):
+        refs=getattr(self.s,'parcel_refs',{})
+        if 'mesh' in obj:
+            extra=dict(part_id=obj['name'])
+            if obj['name'] in refs:extra['source_csuid']=refs[obj['name']]
+            obj['extras']=extra
         if section not in self.blocks:
             parent=self.push('nodes',dict(name=section,children=[]))
             self.blocks[section]=parent

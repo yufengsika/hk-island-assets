@@ -108,10 +108,13 @@ def build(s):
     s.camera('01.Harbour_Promenade',(457.,1020.,9.2),(321,2321,394),23.6)
     s.camera('01.WK09_Terrace',(419.,2160.76,330.16),(311,2153.9,345.23),22.3)
     s.camera('01.WK09_Diagonal',(-301.,1821.,528.),(487.,2327.,399.6),22.)
+    # Wider sight line from the east of the harbour. North Spine and the original
+    # ICC retain independent silhouettes. Allow headroom above the 1 km crown.
+    s.camera('01.WK09_KowloonEast',(2028.,806.,367.),(383.,2355.,484.),lens=34.)
     s.camera('01.WK09_South',(1360,1340,550),(370,2340,469),lens=21)
     s.camera('01.WK09_Freight',(444,2038,256),(348,2218,337),lens=27)
     s.camera('01.WK09_Platform',(567,2325,332.82),(508,2331,334.55),lens=28)
-    s.camera('02.Austin_Canyon',(803.12,1953.34,8.37),(705.2,1979.66,27.41),lens=18.6)
+    s.camera('02.Austin_Canyon',(807.328,1966.748,7.195),(697.81,1960.701,31.883),lens=18.6)
     s.camera('02.Austin_K9',(797.2,1952.8,7.3),(751.3,1987.9,22.6),lens=23)
     s.camera('03.Harbour_Airport',(-107,2103,284.2),(-129,2078,280.9),lens=23)
     s.camera('03.AirTaxi',(-135,2098,284),(-122.5,2089.5,281.4),lens=35)
@@ -1460,10 +1463,9 @@ def station_parts(s):
         for y in (2161.13,2201.34):
             B((x,y,328.98),(6.07,1.99,.96),'wk_frame')
             B((x,y,329.46),(5.63,1.66,.14),'wk_tiles')
-            s.rod((x,y,329.52),(x,y,332.49),.119,'wood',n=7)
-            for k in range(4):
-                a=k*2.4+i*.76
-                s.ball((x+cos(a)*.82,y+sin(a)*.75,332.26+.59*k),(.99,.9,1.12),'wk_leaves' if k%2 else 'green',n=6)
+            if not hasattr(s,'deck_trees'):s.deck_trees=[]
+            s.deck_trees.append((x,y,329.526,.659+.055*(i%4),i*2.38+y*.062))
+            low_plants(s,x,y,329.532,i)
 
 def apron_parts(s):
     B=s.box
@@ -1551,19 +1553,29 @@ def grove(s,x,y,z,k):
         B((x,y-1.1-.18*i,z+.49),(3.57,.15,.11),'wood')
     for i in (-1,1):
         B((x+1.42*i,y-1.26,z+.24),(.13,.52,.48),'wk_frame')
-    h=2.65+.21*(k%5)
-    p=(x+.13*sin(k),y,z+h)
-    s.rod((x,y,z+.72),p,.12,'wood',n=6)
-    for i in range(4):
-        a=k*1.4+i*2.39
-        xx=x+cos(a)*(.84-.14*i)
-        yy=y+sin(a)*(.96-.16*i)
-        zz=z+h+.24+i*.41
-        s.rod(interp((x,y,z+.72),p,.6),(xx,yy,zz),.065,'wood',n=5)
-        rad=1.19-.09*i
-        s.ball((xx,yy,zz),(rad,rad*.9,rad*.82),['wk_pine','wk_moss','wk_leaves','wk_grass'][i],n=7)
-    for m in (-1,1):
-        s.ball((x+1.63*m,y,z+1.05),(.86,.73,.56),'wk_moss' if k%2 else 'wk_grass',n=6)
+    if not hasattr(s,'deck_trees'):s.deck_trees=[]
+    s.deck_trees.append((x,y,z+.794,.594+.037*(k%5),k*1.399))
+    low_plants(s,x,y,z+.804,k)
+
+def low_plants(s,x,y,z,k):
+    # Open rosettes of folded foliage, sized to stay within the stone trough.
+    for side in (-1,1):
+        for j in range(5):
+            q=x+side*(1.423+.514*cos(j*2.4))
+            r=y+.33*sin(j*2.4)
+            for i in range(11):
+                a=i*2.399+k*.784+j+side*.33
+                d=.135+.053*(i%6)
+                up=.246+.193*((i+j)%4)/3
+                ca,sa=cos(a),sin(a)
+                start=(q,r,z)
+                mid=(q+d*.55*ca,r+d*.55*sa,z+up*.87)
+                end=(q+d*ca,r+d*sa,z+up*(.817+.42*cos(a)))
+                for sign in (-1,1):
+                    w=sign*.043
+                    m=(mid[0]-w*sa,mid[1]+w*ca,mid[2]-.03)
+                    s.face([start,mid,m] if sign>0 else [start,m,mid],'canopy_%02d'%((i+j)%10))
+                    s.face([m,mid,end] if sign>0 else [m,end,mid],'canopy_%02d'%((i+j+1)%10))
 
 def bistro(s,x,y,z,k):
     B=s.box

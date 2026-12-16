@@ -22,6 +22,13 @@ def xyz(v):return [round(float(q),5) for q in v]
 def srgb(x):
     return max(0.,min(1.,12.92*x if x<=.0031308 else 1.055*x**(1./2.4)-.055))
 def survey(s):
+    """Identify all the records contributing to each object, even inside a batched block."""
+    import waterfront
+    shore={getattr(waterfront,i):'WK.01.Shore.'+k for i,k in (
+        ('PALACE','Palace'),('FREESPACE','Freespace'),('PAVILION','Pavilion'),
+        ('MPLUS','Mplus'),('PODIUM','Mplus'))}
+    bespoke={'HSBC':'HK.06.HSBC','ICC':'WK.01.ICC','ICCTail':'WK.01.ICC.Lobby.DragonTail'}
+    byprefix=defaultdict(list)
     g=district.read_map()
     public={u:(group,n) for u,group,n in s.context_register}
     old={u:(k,n) for k,u,n in s.source_log}
@@ -34,17 +41,34 @@ def survey(s):
         elif uid in named:cat,link='landmark','LANDMARK.'+named[uid][0]
         elif uid in old:cat,link='survey+detail','SURVEY.'+old[uid][0]
         elif uid in blocks:cat,link='outline',blocks[uid]
-        elif uid in fabric.WATER:cat,link='waterfront reservation',''
-        elif k:cat,link='custom',k
+        elif uid in s.podium_register:cat,link='matched podium',s.podium_register[uid]
+        elif uid in fabric.WATER:cat,link='waterfront design',shore[uid]
+        elif k:cat,link='custom',bespoke.get(k,k)
         else:cat,link='reserved',''
-        if cat in ('custom','reserved','waterfront reservation'):print('SITE_NOTE',uid,k,name,cat,b,t,x,y,grade,flush=True)
+        if cat in ('custom','reserved','waterfront design'):print('SITE_NOTE',uid,k,name,cat,b,t,x,y,grade,flush=True)
+        if link:byprefix[link].append(uid)
         log.append((uid,k,safe(name),typ,cat,link,b,t,round(t-b,3),x,y,round(grade,3),len(parts),int(uid in adjusted)))
         tally[cat]+=1
+    s.parcel_refs={}
+    matched=set()
+    all_ids=set()
+    for part in s.groups:
+        key=part
+        while key:
+            if key in byprefix:
+                ids=sorted(set(byprefix[key]))
+                s.parcel_refs[part]='|'.join(ids)
+                matched.add(key)
+                all_ids.update(ids)
+                break
+            key=key.rpartition('.')[0]
+    gaps=set(byprefix)-matched
+    print('LOOKUPS',len(all_ids),'ids',len(s.parcel_refs),'groups',len(gaps),'unassigned',sorted(gaps)[:6],flush=True)
     csv_out('Survey','csuid key source_title source_type route lookup source_base_mPD source_top_mPD difference_m east_local_m north_local_m model_ground_mPD footprint_parts clipped',log)
     csv_out('Replanning','csuid condition',[(i,'future site or corridor') for i in g['replaced']]+[(i,'clipped footprint') for i in g['clipped']])
-    return dict(local_records=len(log),distinct_identifiers=len(set(r[0] for r in log)),
+    return dict(source_ids_linked=len(all_ids),unlinked_lookup_keys=sorted(gaps),local_records=len(log),distinct_identifiers=len(set(r[0] for r in log)),
                 counts=dict(tally),reserved_sites=len(g['replaced']),clipped_sites=len(g['clipped']),
-                augmented_frontages=s.fabric_stats,outer=s.terrain_credits)
+                augmented_frontages=s.fabric_stats,outer=s.terrain_credits,water_relief=s.swell)
 def views(cams,sc,report):
     rows=[];ref={}
     for c in sorted(cams,key=lambda c:c.name):
@@ -88,10 +112,10 @@ def write(sc,counts,report,geo,elapsed):
         norm=o.rotation_euler.to_quaternion()@Vector((1,0,0))
         assert np.isfinite(b).all() and min(o.scale)>0 and abs(max(o.scale)-min(o.scale))<1e-5,key
         rows.append((key,o.name,inst,m.name,variant,part,*xyz(o.location),round(o.rotation_euler.z,7),round(o.scale.x,7),
-                     *xyz(b.min(0)),*xyz(b.max(0)),stats['triangles'],stats['quads'],len(m.materials)))
+                     *xyz(b.min(0)),*xyz(b.max(0)),stats['triangles'],stats['quads'],len(m.materials),o.get('source_csuid','')))
         ref[key]=dict(file=variant,pos=xyz(o.location),east=xyz(norm),scale=o.scale.x,
-                      triangles=stats['triangles'],prototype=inst or key)
-    csv_out('Objects','part_id blender_object linked_prototype blender_mesh glb collection pivot_X_m pivot_Y_m pivot_Z_mPD yaw_rad scale min_X_m min_Y_m min_Z_mPD max_X_m max_Y_m max_Z_mPD triangle_equivalent planar_quads material_slots',rows)
+                      triangles=stats['triangles'],prototype=inst or key,csuid=o.get('source_csuid',''))
+    csv_out('Objects','part_id blender_object linked_prototype blender_mesh glb collection pivot_X_m pivot_Y_m pivot_Z_mPD yaw_rad scale min_X_m min_Y_m min_Z_mPD max_X_m max_Y_m max_Z_mPD triangle_equivalent planar_quads material_slots source_csuid',rows)
     csv_out('Materials','material unique_meshes base_srgb_hex metalness roughness alpha node_count',[
         (k,len(mats[k]),'#'+''.join('%02x'%int(255*srgb(q)+.5) for q in bpy.data.materials[k].diffuse_color[:3]),
          round(bpy.data.materials[k].metallic,3),round(bpy.data.materials[k].roughness,3),
@@ -107,7 +131,14 @@ def write(sc,counts,report,geo,elapsed):
     checks['by_kind']=dict(Counter(v['kind'] for v in report['paths'].values()))
     checks['by_prefix']=dict(Counter(k[:2] for k in report['paths']))
     checks['failed']=[k for k,v in report['paths'].items() if not v['passed']]
-    aspects=dict(cameras=len(cams),meshes=len(prototypes),objects=len(objects),lights=dict(lights),
+    checks['metres_by_kind']={kind:round(sum(v['length_m'] for v in report['paths'].values() if v['kind']==kind),2) for kind in checks['by_kind']}
+    checks['distance_basis']='Sum of test segments. Parallel checks and reused sections count individually.'
+    proto_counts=Counter(o.get('prototype','') for o in objects)
+    physical=dict(urban_taxis=proto_counts['WK.02.Taxi.Shell'],double_deckers=proto_counts['WK.02.DoubleDecker.Body'],
+                  linked_trees=sum(n for k,n in proto_counts.items() if k.startswith('WK.01.Ground.Arbor.Form')),
+                  tree_forms=sum(1 for k in proto_counts if k.startswith('WK.01.Ground.Arbor.Form')))
+    print('PHYSICAL',physical,flush=True)
+    aspects=dict(physical=physical,cameras=len(cams),meshes=len(prototypes),objects=len(objects),lights=dict(lights),
                  collections=len(sc.collection.children_recursive),materials=len(mats),
                  placement_types=dict(Counter(o['prototype'].split('.')[2] for o in objects if o.get('prototype'))),
                  image_textures=sum(1 for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='TEX_IMAGE'),
@@ -118,6 +149,14 @@ def write(sc,counts,report,geo,elapsed):
                processor=next((r.split(':')[-1].strip() for r in Path('/proc/cpuinfo').read_text().splitlines() if r.startswith('model name')),platform.machine()) if Path('/proc/cpuinfo').exists() else platform.machine(),
                cpus=os.cpu_count(),blender=bpy.app.version_string,engine=sc.render.engine,device=sc.cycles.device,
                build_and_reopen_seconds=round(elapsed,2),units='1 m',coordinates='EPSG:2326',origin_EN=[834450,816250],up='mPD')
+    from scenery import X0,Y0,X1,Y1,TERRAIN,CITY
+    from archive import ARCHIVE
+    build['source_sha256']={}
+    for p in (TERRAIN,CITY,ARCHIVE):
+        with p.open('rb') as f:build['source_sha256'][str(p.relative_to(ROOT))]=hashlib.file_digest(f,'sha256').hexdigest()
+    geo['inner_extent_local_m']=[X0,Y0,X1,Y1]
+    geo['inner_rectangle_including_sea_m2']=(X1-X0)*(Y1-Y0)
+    geo['areas_note']='Inner working extent, including the sea. Not developed or walkable area.'
     dump(versioned('Scene'),dict(build=build,geometry=aspects,source_records=geo,
                                   groups=dict(sorted(districts.items())),checks=checks,glb=counts['files']))
     print('INVENTORY',aspects,flush=True)

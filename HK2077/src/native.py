@@ -48,7 +48,7 @@ def mesh(name,parts,materials,collection):
     me.polygons.add(len(starts))
     me.polygons.foreach_set('loop_start',starts)
     me.polygons.foreach_set('material_index',slots)
-    terrain=name in ('MAP.03.Horizon.Terrarium','MAP.00.Terrain.ridge')
+    terrain=name in ('MAP.03.Horizon.Terrarium','MAP.00.Terrain.ridge') or name.startswith('MAP.00.Harbour.Swell.')
     smooth=terrain or not name.startswith(('MAP.','LANDMARK.','MEASURED.','BASES.'))
     if smooth:me.polygons.foreach_set('use_smooth',np.ones(len(starts),dtype=bool))
     me.update(calc_edges=True)
@@ -116,6 +116,7 @@ def native(s):
                 '01–03  西九換乘、柯士甸道、空中的士\n04–07  中環、半山、皇后像廣場、金鐘\n'
                 '08–10  七號碼頭、市集、海底通道\n'
                 '20–25  城市底層、測繪建築及室內。物件完整識別碼在 part_id，植栽共用網格在 prototype。\n'
+                'source_csuid 對應 Survey 表的完整分體編號。多項以 | 分隔。對應地塊包含設計推斷。\n'
                 '99  日光和區內固定燈具。Cycles 靜幀設定 3840 × 2160，AgX。\n'
                 '靜態設計研究。現有地形和建築有簡化，未來構築物及室內佈局屬創作，沒有工程或導航用途。\n'
                 'Sources and credits / https://github.com/yufengsika/hk-island-assets/tree/2077/HK2077/Sources\n'
@@ -132,6 +133,7 @@ def native(s):
         if not parts:continue
         ob=mesh(name,parts,mtl,col(prefix))
         if ob is None:continue
+        if name in getattr(s,'parcel_refs',{}):ob['source_csuid']=s.parcel_refs[name]
         if name in s.instances:
             pivot=ob.location.copy()
             for i,(label,base,yaw,scale) in enumerate(s.instances[name]):

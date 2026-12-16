@@ -24,9 +24,9 @@ def summarize():
     checks=json.loads(source('Trace','json').read_text())
     checks_ok=scene['checks']
     n=scene['geometry']
-    check(n['libraries']==0 and n['cameras']>=70,'Incomplete camera set or dependencies')
+    check(n['libraries']==0 and n['cameras']>=112,'Incomplete camera set or dependencies')
     check(n['objects']>=4500 and n['shared_geometry']['triangles']>=6750000,'Partial geometry export')
-    check(len(checks['paths'])>=214 and all(v['passed'] for v in checks['paths'].values()),'Unresolved physical clearance or landing')
+    check(len(checks['paths'])>=241 and all(v['passed'] for v in checks['paths'].values()),'Unresolved physical clearance or landing')
     check(checks_ok['paths']==checks_ok['full_pass'] and not checks_ok['failed'],'Pass count')
     check(all(k in checks_ok['by_kind'] for k in ['optical','clearance','pedestrian']),'Probe types')
     check(len(checks['views'])==n['cameras'],'Camera count changed')
@@ -35,6 +35,11 @@ def summarize():
         with source(k,'csv').open('rt',encoding='utf-8-sig') as f:
             rows=list(csv.reader(f))
             check(len(rows)==1+total and all(len(q)==len(rows[0]) for q in rows),'CSV shape '+k)
+    counts=n['physical']
+    check(counts['urban_taxis']>=14 and counts['double_deckers']>=6 and counts['linked_trees']>=1500,'Incomplete vehicle or tree set')
+    check(len(scene['source_records']['water_relief'])==2,'Missing water relief')
+    check(scene['source_records']['counts'].get('matched podium',0)>=2,'Podium links')
+    check(scene['source_records']['source_ids_linked']>=7800,'Parcel registry')
     exchanges=[]
     for path,tab in ((a,'Setting'),(b,'Districts')):
         validation=json.loads(Path(str(path)+'.json').read_text())

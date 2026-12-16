@@ -2,7 +2,7 @@
 from pathlib import Path
 from survey import Source,old,buildings
 import numpy as np
-from district import volume
+from district import volume,rim
 import east_towers
 import geometry_atlas
 import garden_road
@@ -37,6 +37,11 @@ def retrofit(s,g):
         registered.append((id,key,dest.nf))
     details=[]
     used={i[0] for i in registered}
+    # A podium and a tower can share a ten-digit prefix. Keep the full CSUID of
+    # every unmodelled podium, and use its own skirt instead of the tower's plan.
+    s.podium_register={}
+    seats={row[2][:10]:row for row in g['sites'] if row[1]=='Po' and not row[0]
+           and row[2] not in atlas.index and row[2][:10] not in g['measured']}
     for b in rows:
         uid=b['id']
         if uid=='3458318302T20090317' or uid not in atlas.index or uid in used:continue
@@ -48,7 +53,25 @@ def retrofit(s,g):
         # Keep the lidar profile in place. Close the gap to a sloped DTM independently.
         entry=by_id[uid]
         lo=e['min'][2]
-        if lo>entry[9]+.24:
+        pad=seats.get(uid[:10])
+        if pad and entry[1]=='To' and abs(pad[5]-entry[4])<.15 and lo>pad[4]+.8:
+            code='BASES.'+e['sheet']+'.'+pad[2]
+            z=min(pad[5],lo)-.008
+            start=max(pad[4],min(z-1.5,pad[9]))
+            rows0=max(1,round((z-start)/4.7))
+            s.group(code)
+            for p in pad[8]:
+                volume(s,p,min(pad[9],pad[4])-.23,z,'city_smoke','city_roofs')
+                rim(s,p[0][0],min(pad[9],pad[4])-.22,start+.29,'city_plinth',.038)
+                for i in range(rows0):
+                    head=start+(z-start)*(i+1)/rows0
+                    rim(s,p[0][0],head-.68,head-.12,'city_granite',.087)
+                    rim(s,p[0][0],head-.12,head,'city_alum',.141)
+            if lo>z+.018:
+                for p in entry[8]:volume(s,p,z+.001,lo-.004,'city_plinth')
+            s.podium_register[pad[2]]=code
+            print('PODIUM',uid,pad[2],len(pad[8]),z,lo,flush=True)
+        elif lo>entry[9]+.24:
             s.group('BASES.'+e['sheet']+'.'+uid)
             for p in entry[8]:volume(s,p,entry[9]-.4,lo,'city_plinth')
         details.append((uid,token,int(len(f))))

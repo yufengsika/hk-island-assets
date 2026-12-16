@@ -7,6 +7,7 @@ path=ROOT/'Checks';path.mkdir(exist_ok=True)
 def run():
     start=time.monotonic()
     s=assembly.create()
+    geo=inventory.survey(s)
     sc,cams=native.native(s)
     report=probe.inspect(sc,cams)
     (path/'HK2077_Trace_v2.0.json').write_text(json.dumps(report,ensure_ascii=False,indent=1))
@@ -20,7 +21,6 @@ def run():
     counts={key:sum(x[key] for x in glbs.values()) for key in ('groups','triangles','cameras','vertices')}
     counts['files']=glbs
     (path/'HK2077_Parts_v2.0.json').write_text(json.dumps(counts,indent=2))
-    geo=inventory.survey(s)
     del s
     gc.collect()
     verify(master,counts)

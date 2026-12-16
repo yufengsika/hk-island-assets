@@ -147,7 +147,22 @@ for i,g in enumerate(isles):
                 sub=pol.intersection(S.box(x,y,x+40,y+40))
                 if not sub.is_empty:groundpieces(sub,40,'ridge')
     else:groundpieces(pol,0,'kowloon' if i==4 else 'islet')
-sea=packed(extent.difference(land),.12)
+# Remove whole tiles from the background before inserting the modelled water.
+# Only use fully wet tiles and keep the sea polygon around the quay intact.
+water=S.set_precision(extent.difference(land),.01).simplify(.12)
+wet=[];patches=[]
+for name,oe,on,nx,ny,size,div in [('Pier07',162,198,27,23,6,9),('Western',-1416,666,33,19,12,10)]:
+    xx,yy=np.meshgrid(oe+np.arange(nx)*size,on+np.arange(ny)*size)
+    boxes=S.box(xx,yy,xx+size,yy+size)
+    mask=S.contains_properly(water,boxes)
+    assert mask.sum()>8,(name,mask.sum())
+    wet.extend(boxes[mask].tolist())
+    patches.append([name,oe,on,size,div,mask.astype('i1').tolist()])
+    print('TIDAL_PATCH',name,int(mask.sum())*(size**2),'m2',size/div,'m pitch',flush=True)
+wet_union=S.union_all(wet)
+rest=water.difference(wet_union)
+assert abs(rest.area+wet_union.area-water.area)<.1
+sea=packed(rest,0.)
 # Context roads; carve out modelled custom streets and stop before subway cut.
 roads=[];asphalt=[];used=0
 access=land.difference(hole.buffer(1.0)).difference(S.box(596,1932,849,1994))
@@ -170,6 +185,6 @@ for tile in S.get_parts(surface):
         for j,ring in enumerate(poly[0]):poly[0][j]=[(x,y,h(x,y)) for x,y in ring]
         roadmesh.append(poly)
 print('plates',len(plates),'road paths',used,'markings',len(roads),'sea islands',len(sea),'road mesh',len(roadmesh),flush=True)
-output=dict(measured=list(json.loads((GEO/'features_v1.0.json').read_text())),sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,paths=used,replaced=cuts,clipped=clipped,anchors=src['anchors'])
+output=dict(measured=list(json.loads((GEO/'features_v1.0.json').read_text())),sites=sites,plates=plates,edges=edges,roads=roads,roadmesh=roadmesh,sea=sea,patches=patches,paths=used,replaced=cuts,clipped=clipped,anchors=src['anchors'])
 with gzip.open(Path(__file__).with_name('chart.gz'),'wt',encoding='utf8',compresslevel=8) as f:json.dump(output,f,ensure_ascii=False,separators=(',',':'))
 

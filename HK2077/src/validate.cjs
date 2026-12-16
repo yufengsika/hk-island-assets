@@ -16,6 +16,7 @@ function compare(root,totals,file){
       const s=expected.objects[q.name];
       check(s&&s.file===part&&!names.has(q.name),'unmatched or duplicate '+q.name);
       names.add(q.name);
+      check(q.extras?.part_id===q.name && (q.extras.source_csuid||'')===s.csuid,'missing source data '+q.name);
       check(root.meshes[q.mesh].name===s.prototype&&s.triangles===totals[q.mesh],'mesh mismatch '+q.name);
       const [x,y,z,w]=q.rotation||[0,0,0,1];
       angle=Math.max(angle,error([1-2*y*y,2*w*y,0],s.east));

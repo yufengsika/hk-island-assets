@@ -71,6 +71,46 @@ def cham(x,y,w,h,r):
     return [(x+u,y+v) for u,v in ((-a+r,-b),(a-r,-b),(a,-b+r),(a,b-r),(a-r,b),(-a+r,b),(-a,b-r),(-a,-b+r))]
 def cover(s,poly,z,mat):
     s.mesh([(x,y,z) for x,y in flatten(poly)],poly[1],mat)
+def water_relief(s,wet):
+    """Static harbour surface, in metres. Support every edge on the same zero tide plane."""
+    import numpy as np
+    from scipy.ndimage import distance_transform_edt
+    name,oe,on,size,count,m0=wet
+    active=np.repeat(np.repeat(np.array(m0,dtype=bool),count,axis=0),count,axis=1)
+    h,w=active.shape
+    used=np.zeros((h+1,w+1),dtype='u1')
+    for j,i in ((0,0),(0,1),(1,1),(1,0)):
+        used[j:j+h,i:i+w]+=active
+    d=distance_transform_edt(used==4)*size/count
+    j,i=np.nonzero(used)
+    index=np.full_like(used,-1,dtype='i4')
+    index[j,i]=np.arange(len(i))
+    x=oe+i*size/count
+    y=on+j*size/count
+    along=x*.84-y*.542
+    across=x*.542+y*.84
+    edge=np.clip(d[j,i]/6.4,0.,1.)
+    edge=edge*edge*(3-2*edge)
+    # Superpose several non-aligned wave trains, then taper to the old planar mesh.
+    waves=[(.071,19.7,.08,2.805),(.038,12.43,-.29,1.266),(.027,7.32,.74,1.01),
+           (.018,6.61,-1.16,3.74),(.013,4.97,1.43,1.8)]
+    z=np.zeros_like(x)
+    for amp,L,ang,phase in waves:
+        axis=along*np.cos(ang)+across*np.sin(ang)
+        z+=amp*np.sin(axis*(2*np.pi/L)+phase+.428*np.sin(across*.097+phase))
+    z*=edge*(.673 if name=='Pier07' else 1.)
+    assert not np.any(z[used[j,i]!=4]) and max(abs(z))<.18
+    v=np.column_stack((x,y,z))
+    a,b=np.nonzero(active)
+    q=np.column_stack((index[a,b],index[a,b+1],index[a+1,b+1],index[a+1,b]))
+    assert q.min()>=0
+    tri=q[:,[0,1,2,0,2,3]].ravel()
+    s.group('MAP.00.Harbour.Swell.'+name)
+    s.mesh(v.tolist(),tri.tolist(),'city_sea')
+    data=dict(m2=round(float(active.sum())*(size/count)**2,3),spacing_m=size/count,
+              vertices=len(v),triangles=len(tri)//3,zmin_m=round(float(z.min()),4),zmax_m=round(float(z.max()),4))
+    print('TIDAL_MESH',name,data,flush=True)
+    return name,data
 def stationslope(x,y):
     return 4.1 if y<840 else 5.
 
@@ -114,6 +154,7 @@ def base(s,d):
     s.face([(-3420,-2130,-36.2),(3760,-2130,-36.2),(3760,3500,-36.2),(-3420,3500,-36.2)],'city_bed')
     s.group('MAP.00.Harbour.Tidal_surface')
     for poly in d['sea']:cover(s,poly,0,'city_sea')
+    s.swell=dict(water_relief(s,item) for item in d.get('patches',[]))
     s.group('MAP.00.Streets.Asphalt')
     for poly in d['roadmesh']:
         s.mesh([(x,y,z+.046) for x,y,z in flatten(poly)],poly[1],'city_tarmac')
