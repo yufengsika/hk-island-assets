@@ -16,14 +16,14 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
   review:
-    name: Cycles · individual GLB proof set ${{ matrix.block }}
+    name: Cycles · 1920 × 1080 · set ${{ matrix.block }}
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 52
     strategy:
       fail-fast: false
       matrix:
-        block: [0, 1, 2, 3]
+        block: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -43,21 +43,21 @@ jobs:
           sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends libegl1 libgl1-mesa-dri libgl1 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libxinerama1 libx11-6 fonts-dejavu-core imagemagick >/dev/null
           python -m pip install --quiet bpy==5.2.1 numpy==2.2.6
           python -c "import bpy; print('BLENDER',bpy.app.version_string); assert bpy.app.version[:3]==(5,2,1)"
-      - name: Photograph the standalone models in a separate studio
+      - name: Check the published assets and photograph the master
         working-directory: HK2077
         run: |
           set -euo pipefail
           sha256sum --quiet -c Records/HK2077_Checksums_v2.0.sha256
-          python -u src/studio.py ${{ matrix.block }} 2>&1 | grep -v '^Fra:'
+          python -u src/album.py ${{ matrix.block }} 2>&1 | grep -v '^Fra:'
       - uses: actions/upload-artifact@v4
         with:
-          name: 2077-studio-${{ matrix.block }}
-          path: HK2077/Assets/Views
+          name: 2077-views-${{ matrix.block }}
+          path: HK2077/Views
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
   proofs:
-    name: Check asset identities and store object photographs
+    name: Verify cameras, lighting triples and publish photography
     needs: review
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
@@ -78,18 +78,18 @@ jobs:
           sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-dejavu-core imagemagick >/dev/null
       - uses: actions/download-artifact@v5
         with:
-          pattern: 2077-studio-*
+          pattern: 2077-views-*
           merge-multiple: true
-          path: HK2077/Assets/Views
-      - name: Check the preview size, hash and source GLB identity
+          path: HK2077/Views
+      - name: Check all views against the 2077 camera register
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python -u HK2077/src/studio.py verify
-          git add -f HK2077/Assets/Views/HK2077_??_*_v2.0.jpg HK2077/Assets/Views/HK2077_AssetBoard_v2.0.jpg HK2077/Assets/Views/HK2077_Studio_v2.0.json
-          test "$(git diff --cached --name-only | wc -l)" = 14
+          python -u HK2077/src/album.py verify
+          git add -f HK2077/Views/HK2077_{01..36}_v2.0.jpg HK2077/Views/HK2077_{Light,Kowloon,Island}_v2.0.jpg HK2077/Views/HK2077_Photography_v2.0.json
+          test "$(git diff --cached --name-only | wc -l)" = 40
           test -z "$(git diff --cached --name-only --diff-filter=a)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 v2.0 · Individual photographs from the twelve GLBs"
+          git commit -m "2077 v2.0 · 36 photographs from the archived master and four registered lighting triples"
           git push origin HEAD:refs/heads/2077
