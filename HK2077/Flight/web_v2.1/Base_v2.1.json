@@ -1,0 +1,23 @@
+{
+  "source": "be368cc4794d5555fba6397cd80f9c69cf6fda84",
+  "root": "https://yufengsika.github.io/hk-island-assets/",
+  "hashes": {
+    "main.js": "6697f04d2a1813dc1ceafc3a3032ad7b4d7414866ced825fc211264d82df96dc",
+    "walk.js": "9e47463074278b24e305b168466c409d93f4ee5f0f115e49da8b2378bf7334c8",
+    "visibility.js": "8f082298aca30ab547663a649a62f6de0e5c78b3b1d2d121605c83f1532f0213",
+    "streetlife.js": "d7252b6e53dbe3c66ccd252ad7de0f6fcf6cdd799c7635c2e0b4650896d84f94",
+    "surfaces.js": "cfc6dfd13385a705cf5d3be3d9e7be837260d80f4fd1c98321d192f3a5c23abb",
+    "mesh.js": "fe5efde4669d25e288bf8b81ac855e59cf3a9d04cf8d38b756b08650c97d9248",
+    "ambient.js": "8654c7c74d946d281a9c8426de814e837277b60170976d98d22a3e13e0360db3",
+    "batch.js": "8b44537c4461927fd45d1486f7c335097ad93889422b988c3510331b05b66057",
+    "sound.js": "29eb4bbe20db13bbe5aab5bfa539e69d7d126d4259693afd9936d12d82e1512e",
+    "activities.js": "ca0c6331bcc69eacbbdf97f1f7028ea1fba9a617c01afcac7e6bed2728258984",
+    "ground.js": "2593540a08134a286faa12f873d632dd602e75fe260b9d2740336e653b8fae4e",
+    "nav.js": "9d1411128d242302cdc7cb808c01caf3a1a5e8847b55dc12d96148c102f2db48",
+    "hud.js": "0eb455562a6a529bcc20df485f2fa445dc4e501d48f75ae88b75839ce3ac0080",
+    "equipment.js": "13974b7bfa79572759665d81923f01fad8320478917c3bde9e601333d63253c7",
+    "computer.js": "16ec186fe16a29448e817d0bd9335d425752657279c4e1bcd5906d86acb13f01",
+    "actor.js": "9b6bbf56e0a3c39a5ed8fef7c73183e17cb0f532d168466a0551afcbbf557049",
+    "walkmesh.js": "0ea963aacb53c0cd47f17e9b4993a1d1c670f631731af0d2d6ec9da34847d567"
+  }
+}

@@ -1,0 +1,686 @@
+{
+  "url": "http://127.0.0.1:8129/HK2077/Flight/web_v2.1/Flight_v2.1.html",
+  "secondsOnSoftwareRenderer": 534,
+  "ground": {
+    "version": "2.1",
+    "active": false,
+    "enabled": true,
+    "complete": true,
+    "failed": "",
+    "frames": 6,
+    "draws": 1529,
+    "triangles": 5174378,
+    "mode": "ground",
+    "player": [
+      -105.13025754405697,
+      3.984,
+      -16.4441511720444
+    ],
+    "clock": 0.30609999999999676,
+    "originalVisible": true,
+    "original": "street",
+    "modal": "",
+    "cash": 168,
+    "ticket": 0,
+    "camera": [
+      -110.21481959642738,
+      5.575,
+      -17.931073407938005
+    ],
+    "overlayDraws": 84,
+    "legacyBatches": 5,
+    "legacyShown": 0,
+    "anchors": [
+      [
+        "WK09",
+        19,
+        [
+          "01_NorthRail",
+          "01_Platform"
+        ]
+      ],
+      [
+        "SOUTH",
+        1,
+        [
+          "01_ExpressWell",
+          "01_GroundCab"
+        ]
+      ],
+      [
+        "AIR",
+        5,
+        [
+          "03_Apron",
+          "03_Jetway"
+        ]
+      ],
+      [
+        "MID",
+        10,
+        [
+          "05.up_line_clearance",
+          "05.down_line_clearance",
+          "05.Central_platform",
+          "05.MidLevels_platform"
+        ]
+      ],
+      [
+        "SQUARE",
+        12,
+        [
+          "06_Platform_W",
+          "06_Platform_E"
+        ]
+      ],
+      [
+        "ADM",
+        6,
+        [
+          "07.glass_to_platform",
+          "07.B1"
+        ]
+      ],
+      [
+        "P7",
+        4,
+        [
+          "08_empty_track",
+          "08_concourse"
+        ]
+      ],
+      [
+        "B9",
+        4,
+        [
+          "10_north_bore",
+          "10_south_bore",
+          "10_B9_walk"
+        ]
+      ]
+    ],
+    "vehicles": 61,
+    "loaded": 19,
+    "packets": 19,
+    "air": {
+      "pt": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "third": true,
+      "spawn": "01.ICC_Outline",
+      "speed": 36,
+      "rig": true,
+      "shown": false,
+      "bones": 33
+    },
+    "geo": [
+      "geo_avenue",
+      "geo_central",
+      "geo_exchange_inside",
+      "geo_facades",
+      "geo_flora",
+      "geo_footbridges",
+      "geo_hongkong_station",
+      "geo_ifc_mall",
+      "geo_interior",
+      "geo_island",
+      "geo_jardine_inside",
+      "geo_one_inside",
+      "geo_pier_links",
+      "geo_roads",
+      "geo_skyline",
+      "geo_two_office"
+    ],
+    "pilot": false
+  },
+  "air": {
+    "version": "2.1",
+    "active": true,
+    "enabled": true,
+    "complete": true,
+    "failed": "",
+    "frames": 12,
+    "draws": 1562,
+    "triangles": 5216598,
+    "mode": "air",
+    "player": [
+      -105.04848401064731,
+      3.983,
+      -16.393861121003482
+    ],
+    "clock": 0.6427000000000026,
+    "originalVisible": false,
+    "original": "street",
+    "modal": "",
+    "cash": 168,
+    "ticket": 0,
+    "camera": [
+      -108.36388607411541,
+      5.652342240615927,
+      -17.939737075264635
+    ],
+    "overlayDraws": 84,
+    "legacyBatches": 5,
+    "legacyShown": 0,
+    "anchors": [
+      [
+        "WK09",
+        19,
+        [
+          "01_NorthRail",
+          "01_Platform"
+        ]
+      ],
+      [
+        "SOUTH",
+        1,
+        [
+          "01_ExpressWell",
+          "01_GroundCab"
+        ]
+      ],
+      [
+        "AIR",
+        5,
+        [
+          "03_Apron",
+          "03_Jetway"
+        ]
+      ],
+      [
+        "MID",
+        10,
+        [
+          "05.up_line_clearance",
+          "05.down_line_clearance",
+          "05.Central_platform",
+          "05.MidLevels_platform"
+        ]
+      ],
+      [
+        "SQUARE",
+        12,
+        [
+          "06_Platform_W",
+          "06_Platform_E"
+        ]
+      ],
+      [
+        "ADM",
+        6,
+        [
+          "07.glass_to_platform",
+          "07.B1"
+        ]
+      ],
+      [
+        "P7",
+        4,
+        [
+          "08_empty_track",
+          "08_concourse"
+        ]
+      ],
+      [
+        "B9",
+        4,
+        [
+          "10_north_bore",
+          "10_south_bore",
+          "10_B9_walk"
+        ]
+      ]
+    ],
+    "vehicles": 61,
+    "loaded": 19,
+    "packets": 19,
+    "air": {
+      "pt": [
+        -105.04848401064731,
+        5.713,
+        -16.393861121003482
+      ],
+      "yaw": 2.122166328788451,
+      "pitch": 0.05790536514548774,
+      "third": true,
+      "spawn": "Origin",
+      "speed": 11,
+      "rig": true,
+      "shown": true,
+      "bones": 33
+    },
+    "geo": [
+      "geo_avenue",
+      "geo_central",
+      "geo_exchange_inside",
+      "geo_facades",
+      "geo_flora",
+      "geo_footbridges",
+      "geo_hongkong_station",
+      "geo_ifc_mall",
+      "geo_interior",
+      "geo_island",
+      "geo_jardine_inside",
+      "geo_one_inside",
+      "geo_pier_links",
+      "geo_roads",
+      "geo_skyline",
+      "geo_two_office"
+    ],
+    "pilot": true
+  },
+  "west": {
+    "version": "2.1",
+    "active": true,
+    "enabled": true,
+    "complete": true,
+    "failed": "",
+    "frames": 15,
+    "draws": 278,
+    "triangles": 1780662,
+    "mode": "air",
+    "player": [
+      -105.04848401064731,
+      3.983,
+      -16.393861121003482
+    ],
+    "clock": 0.6427000000000026,
+    "originalVisible": false,
+    "original": "street",
+    "modal": "",
+    "cash": 168,
+    "ticket": 0,
+    "camera": [
+      -331.42918920288855,
+      201.9310217416678,
+      -1631.2655734899347
+    ],
+    "overlayDraws": 120,
+    "legacyBatches": 5,
+    "legacyShown": 0,
+    "anchors": [
+      [
+        "WK09",
+        19,
+        [
+          "01_NorthRail",
+          "01_Platform"
+        ]
+      ],
+      [
+        "SOUTH",
+        1,
+        [
+          "01_ExpressWell",
+          "01_GroundCab"
+        ]
+      ],
+      [
+        "AIR",
+        5,
+        [
+          "03_Apron",
+          "03_Jetway"
+        ]
+      ],
+      [
+        "MID",
+        10,
+        [
+          "05.up_line_clearance",
+          "05.down_line_clearance",
+          "05.Central_platform",
+          "05.MidLevels_platform"
+        ]
+      ],
+      [
+        "SQUARE",
+        12,
+        [
+          "06_Platform_W",
+          "06_Platform_E"
+        ]
+      ],
+      [
+        "ADM",
+        6,
+        [
+          "07.glass_to_platform",
+          "07.B1"
+        ]
+      ],
+      [
+        "P7",
+        4,
+        [
+          "08_empty_track",
+          "08_concourse"
+        ]
+      ],
+      [
+        "B9",
+        4,
+        [
+          "10_north_bore",
+          "10_south_bore",
+          "10_B9_walk"
+        ]
+      ]
+    ],
+    "vehicles": 61,
+    "loaded": 19,
+    "packets": 19,
+    "air": {
+      "pt": [
+        -329,
+        202,
+        -1634
+      ],
+      "yaw": 0.8414369900818707,
+      "pitch": 0.06019520811267899,
+      "third": true,
+      "spawn": "01.ICC_Outline",
+      "speed": 36,
+      "rig": true,
+      "shown": true,
+      "bones": 33
+    },
+    "geo": [
+      "geo_avenue",
+      "geo_central",
+      "geo_exchange_inside",
+      "geo_facades",
+      "geo_flora",
+      "geo_footbridges",
+      "geo_hongkong_station",
+      "geo_ifc_mall",
+      "geo_interior",
+      "geo_island",
+      "geo_jardine_inside",
+      "geo_one_inside",
+      "geo_pier_links",
+      "geo_roads",
+      "geo_skyline",
+      "geo_two_office"
+    ],
+    "pilot": true
+  },
+  "end": {
+    "version": "2.1",
+    "active": false,
+    "enabled": true,
+    "complete": true,
+    "failed": "",
+    "frames": 60,
+    "draws": 1509,
+    "triangles": 5040658,
+    "mode": "ground",
+    "player": [
+      -105.04848401064731,
+      3.983,
+      -16.393861121003482
+    ],
+    "clock": 0.8192999999999793,
+    "originalVisible": true,
+    "original": "street",
+    "modal": "",
+    "cash": 168,
+    "ticket": 0,
+    "camera": [
+      -110.13304606301772,
+      5.574679817996032,
+      -17.880783356897087
+    ],
+    "overlayDraws": 64,
+    "legacyBatches": 5,
+    "legacyShown": 0,
+    "anchors": [
+      [
+        "WK09",
+        19,
+        [
+          "01_NorthRail",
+          "01_Platform"
+        ]
+      ],
+      [
+        "SOUTH",
+        1,
+        [
+          "01_ExpressWell",
+          "01_GroundCab"
+        ]
+      ],
+      [
+        "AIR",
+        5,
+        [
+          "03_Apron",
+          "03_Jetway"
+        ]
+      ],
+      [
+        "MID",
+        10,
+        [
+          "05.up_line_clearance",
+          "05.down_line_clearance",
+          "05.Central_platform",
+          "05.MidLevels_platform"
+        ]
+      ],
+      [
+        "SQUARE",
+        12,
+        [
+          "06_Platform_W",
+          "06_Platform_E"
+        ]
+      ],
+      [
+        "ADM",
+        6,
+        [
+          "07.glass_to_platform",
+          "07.B1"
+        ]
+      ],
+      [
+        "P7",
+        4,
+        [
+          "08_empty_track",
+          "08_concourse"
+        ]
+      ],
+      [
+        "B9",
+        4,
+        [
+          "10_north_bore",
+          "10_south_bore",
+          "10_B9_walk"
+        ]
+      ]
+    ],
+    "vehicles": 61,
+    "loaded": 19,
+    "packets": 19,
+    "air": {
+      "pt": [
+        192.92,
+        5.72,
+        -189.37
+      ],
+      "yaw": 0.3939885248147426,
+      "pitch": 0,
+      "third": false,
+      "spawn": "08e.P7_Ticket_Hall",
+      "speed": 2,
+      "rig": true,
+      "shown": false,
+      "bones": 33
+    },
+    "geo": [
+      "geo_avenue",
+      "geo_central",
+      "geo_exchange_inside",
+      "geo_facades",
+      "geo_flora",
+      "geo_footbridges",
+      "geo_hongkong_station",
+      "geo_ifc_mall",
+      "geo_interior",
+      "geo_island",
+      "geo_jardine_inside",
+      "geo_one_inside",
+      "geo_pier_links",
+      "geo_roads",
+      "geo_skyline",
+      "geo_two_office"
+    ],
+    "pilot": false
+  },
+  "after": {
+    "version": "2.1",
+    "active": false,
+    "enabled": true,
+    "complete": true,
+    "failed": "",
+    "frames": 61,
+    "draws": 1509,
+    "triangles": 5040658,
+    "mode": "ground",
+    "player": [
+      -104.96671047723765,
+      3.983,
+      -16.343571069962564
+    ],
+    "clock": 0.8992999999999792,
+    "originalVisible": true,
+    "original": "street",
+    "modal": "",
+    "cash": 168,
+    "ticket": 0,
+    "camera": [
+      -110.06930102599742,
+      5.5795155303949375,
+      -17.841580682979405
+    ],
+    "overlayDraws": 64,
+    "legacyBatches": 5,
+    "legacyShown": 0,
+    "anchors": [
+      [
+        "WK09",
+        19,
+        [
+          "01_NorthRail",
+          "01_Platform"
+        ]
+      ],
+      [
+        "SOUTH",
+        1,
+        [
+          "01_ExpressWell",
+          "01_GroundCab"
+        ]
+      ],
+      [
+        "AIR",
+        5,
+        [
+          "03_Apron",
+          "03_Jetway"
+        ]
+      ],
+      [
+        "MID",
+        10,
+        [
+          "05.up_line_clearance",
+          "05.down_line_clearance",
+          "05.Central_platform",
+          "05.MidLevels_platform"
+        ]
+      ],
+      [
+        "SQUARE",
+        12,
+        [
+          "06_Platform_W",
+          "06_Platform_E"
+        ]
+      ],
+      [
+        "ADM",
+        6,
+        [
+          "07.glass_to_platform",
+          "07.B1"
+        ]
+      ],
+      [
+        "P7",
+        4,
+        [
+          "08_empty_track",
+          "08_concourse"
+        ]
+      ],
+      [
+        "B9",
+        4,
+        [
+          "10_north_bore",
+          "10_south_bore",
+          "10_B9_walk"
+        ]
+      ]
+    ],
+    "vehicles": 61,
+    "loaded": 19,
+    "packets": 19,
+    "air": {
+      "pt": [
+        192.92,
+        5.72,
+        -189.37
+      ],
+      "yaw": 0.3939885248147426,
+      "pitch": 0,
+      "third": false,
+      "spawn": "08e.P7_Ticket_Hall",
+      "speed": 2,
+      "rig": true,
+      "shown": false,
+      "bones": 33
+    },
+    "geo": [
+      "geo_avenue",
+      "geo_central",
+      "geo_exchange_inside",
+      "geo_facades",
+      "geo_flora",
+      "geo_footbridges",
+      "geo_hongkong_station",
+      "geo_ifc_mall",
+      "geo_interior",
+      "geo_island",
+      "geo_jardine_inside",
+      "geo_one_inside",
+      "geo_pier_links",
+      "geo_roads",
+      "geo_skyline",
+      "geo_two_office"
+    ],
+    "pilot": false
+  },
+  "issues": [],
+  "source": "be368cc4794d5555fba6397cd80f9c69cf6fda84"
+}
