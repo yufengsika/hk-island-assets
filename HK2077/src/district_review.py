@@ -11,7 +11,9 @@ def proof(sc,cameras,edition):
                         '04.Exchange.Gallery','04.Exchange.UpperGate','04.E2.112m.Link',
                         '01.WK09_StayView','01.WK09_HarbourStreet','01.WK09_Terrace',
                         '01.WK09_BingSutt','01.WK09_TeaWindow','01.WK09_Plaza']),
-        ('Curbs','day',['02.Austin_Crown','02.Austin_DoubleDecker','07.Admiralty.TransferCourt']),
+        ('Curbs','day',['02.Austin_Crown','02.Austin_DoubleDecker','07.Admiralty.TransferCourt',
+                        '02.AustinLanding','02.AustinPavement','02.AustinCrossing',
+                        '02.Austin_Crown_Front','02.AustinSoda','02.Austin_Lane']),
         ('Evening','blue',['01.Harbour_West','01.WK09_South','04.Exchange.EX32',
                            '05.Shelley.06','01.WK09_HarbourStreet','08e.P7_Ticket_Hall'])]
     for title,scenario,keys in charts:

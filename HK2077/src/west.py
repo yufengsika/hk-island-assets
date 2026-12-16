@@ -1068,14 +1068,32 @@ def canyon(s):
             B((x,22+8*k,17.58),(.28,6.2,.11),'wk_cream')
         B((x,59.61,7.79),(4.73,.98,14.44),'wk_warm' if i%2 else 'wk_jade')
     B((25,39,8.27),(40.8,9.2,1.41),'wk_frame')
-    B((25,34.45,8.59),(40.8,.57,.16),'wk_neon')
-    for i in range(21):
-        B((5.44+i*1.97,34.6,9.54),(.11,.16,1.21),'wk_rail')
-    B((25,34.6,10.13),(40.8,.12,.14),'wk_rail')
+    # The rail splits around the upper landing. Both ends of the 46-riser flight
+    # land on the finished floor rather than the underside of the mezzanine.
+    for a,b in [(4.84,8.54),(13.16,45.16)]:
+        B(((a+b)/2,34.45,8.59),(b-a,.57,.16),'wk_neon')
+        B(((a+b)/2,34.6,10.13),(b-a,.12,.14),'wk_rail')
+        B(((a+b)/2,34.6,9.517),(b-a,.056,1.096),'wk_lite')
+        pieces=round((b-a)/1.4)
+        for i in range(pieces+1):
+            B((a+(b-a)*i/pieces,34.6,9.54),(.11,.16,1.21),'wk_rail')
+    for y in [43.45]:
+        B((25,y,9.524),(40.31,.071,1.087),'wk_shop')
+        B((25,y,10.12),(40.43,.094,.106),'wk_rail')
+        for i in range(23):B((4.91+i*1.833,y,9.554),(.082,.1,1.187),'wk_rail')
     for i in range(46):
-        B((10,21+i*.31,.14+i*.19),(6,.32,.19),'wk_tiles')
+        z=.214+(i+1)*(8.975-.214)/46
+        y=20.6+i*.3
+        B((10.85,y+.15,z-.104),(4.71,.301,.208),'wk_tiles')
+        B((10.85,y+.027,z+.003),(4.675,.054,.006),'wk_paper')
+        if i%5==0:
+            for k in (-1,1):
+                B((10.85+k*2.31,y+.15,z+.528),(.082,.081,1.034),'wk_rail')
     for j in (-1,1):
-        s.beam((10+j*3,20.72,1.11),(10+j*3,35,9.87),.12,.13,'wk_rail')
+        x=10.85+j*2.31
+        s.beam((x,20.68,1.438),(x,34.47,10.09),.086,.083,'wk_rail')
+        s.beam((x,20.91,.146),(x,34.49,8.686),.184,.399,'wk_frame')
+        if j<0:s.beam((10.85,20.91,.146),(10.85,34.49,8.686),.184,.399,'wk_frame')
     s.group('WK.02.K9.Portals')
     for x,t in ((6,1),(45,-1)):
         s.beam((x,18.94,.39),(x+t*5,18.94,21.58),3.16,4.21,'wk_coral')
