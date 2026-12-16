@@ -1,0 +1,21 @@
+name: 2077 | Survey original game
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/Flight/work/survey.mjs','.github/workflows/hk2077-flight-survey.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: HK2077/Flight/work
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Compare the active Central game against potential extension areas
+        run: node HK2077/Flight/work/survey.mjs
