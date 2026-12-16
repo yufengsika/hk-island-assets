@@ -870,8 +870,8 @@ def _bed(f,x,y,rx,ry,alt):
         f.beam(rim(a,-.131,.581),rim(b,-.131,.581),.334,.069,'oak')
         f.beam(rim(a,.017,.314),rim(b,.017,.314),.088,.041,'warm' if j%3==0 else 'alum')
         if j%3!=1:
-        u,v,_=rim(a,-.923,.788)
-        f.slab(_ellipse(u,v,.493,.638,7),.751,.963,'lime')
+            u,v,_=rim(a,-.923,.788)
+            f.slab(_ellipse(u,v,.493,.638,7),.751,.963,'lime')
     for k in (-1,1):
         f.tree(x+k*rx*.254,y+k*ry*.503,.703,.714+.147*((k+alt)%3),alt*.343+k*2.113)
     if alt%2==0:
