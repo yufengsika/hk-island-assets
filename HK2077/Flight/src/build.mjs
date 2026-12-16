@@ -1,0 +1,11 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+const v='v2.0',dir='HK2077/Flight/',dist=dir+'web_'+v+'/';
+fs.mkdirSync(dist,{recursive:true});
+const b=await build({entryPoints:[dir+'src/main.mjs'],format:'iife',bundle:true,write:false,minify:true,target:'es2022',legalComments:'inline'});
+const app=b.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+const src=fs.readFileSync(dir+'src/view.html','utf8').replaceAll('__VERSION__',v).replace('/*__BUNDLE__*/',()=>app);
+const name='Flight_'+v+'.html';if(src.includes('__DATAREF__')||src.includes('__BUNDLE__'))throw Error('Incomplete build');
+fs.writeFileSync(dist+name,src);
+fs.writeFileSync(dist+'Three_'+v+'.txt',fs.readFileSync('node_modules/three/LICENSE'));
+console.log('[flight] bundle',name,Buffer.byteLength(src));
