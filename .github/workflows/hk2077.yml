@@ -65,7 +65,7 @@ jobs:
       - name: Assemble centreline-aligned geometry
         working-directory: HK2077/src
         run: |
-          python -u check.py
+          python -u audit.py replay
           node --max-old-space-size=6200 validate.cjs ../Checks/*.glb
 
           python -u publish.py

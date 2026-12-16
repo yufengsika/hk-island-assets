@@ -57,7 +57,25 @@ def inspect_release():
     assert len(survey)==scene['source_records']['local_records']==7831
     assert all(abs(float(r['source_top_mPD'])-float(r['source_base_mPD'])-float(r['difference_m']))<.003 for r in survey.values())
     linked={s for row in objects.values() for s in row['source_csuid'].split('|') if s}
-    assert linked==set(survey)
+    # Group metadata precedes the ground-height filter in the v2.0 model.
+    # Distinguish the declared group, an existing mesh, and actual triangles.
+    exception=unique('OutlineAudit','csuid')
+    skipped={k for k,r in survey.items() if r['route']=='outline'
+             and float(r['source_top_mPD'])<float(r['model_ground_mPD'])+.08}
+    assert skipped==set(exception) and len(skipped)==130
+    assert all(abs(float(v['source_top_mPD'])-float(v['model_ground_mPD'])-float(v['top_minus_ground_m']))<1.e-5 for v in exception.values())
+    assert all(all(float(v[k])==float(survey[i][k]) for k in ('source_base_mPD','source_top_mPD','east_local_m','north_local_m','model_ground_mPD')) for i,v in exception.items())
+    assert all(v['exported_outline_triangles']=='0' for v in exception.values())
+    unbatched={k for k,q in exception.items() if q['batch_link_only']=='0'}
+    assert len(unbatched)==26 and linked==set(survey)-unbatched
+    assert set(exception)-unbatched=={k for k,q in exception.items() if q['batch_link_only']=='1'}
+    assert len(linked-skipped)==7701
+    for k,q in survey.items():
+        if q['route']=='outline':
+            group=q['lookup']
+            if k in unbatched:assert group not in objects,k
+            else:assert k in objects[group]['source_csuid'].split('|'),k
+    print('AUDIT parcel ledger',len(survey),'registered',len(linked),'IDs on populated groups',len(skipped),'outline exceptions. Geometry is verified during replay.',flush=True)
     assert len(objects)==geo['objects']==6541 and len(cameras)==geo['cameras']==112
     assert len(unique('Materials','material'))==geo['materials']==1105
     assert sum(int(v['triangle_equivalent']) for v in objects.values())==geo['evaluated_triangles']
@@ -137,6 +155,7 @@ def links():
     count=0
     paths=[root/'README.md',root/(name('Atlas')+'.md'),assets/(name('Assets')+'.md'),
            imgs/(name('Plates')+'.md'),root/'Sources'/(name('Sources')+'.md')]
+    paths.append(root/'HK2077_Atlas_v2.1.md')
     for md in paths:
         size(md)
         s=md.read_text(encoding='utf-8')
@@ -151,7 +170,74 @@ def links():
                 count+=1
     print('AUDIT',len(paths),'readers,',count,'relative references verified',flush=True)
 
+def replay():
+    # Observe an unchanged build. Record each footprint's own triangle contribution
+    # before merging by tile, even if it shares a tile with other parcels.
+    import district,check,numpy as np
+    from collections import Counter
+    survey=unique('Survey','csuid')
+    source={k:v for k,v in survey.items() if v['route']=='outline'}
+    ledger=unique('OutlineAudit','csuid')
+    original=district.infill
+    seen={};grouped=Counter()
+    def observe(scene,row,registry,plan):
+        uid=row[2]
+        assert uid not in seen and uid in source,uid
+        group=source[uid]['lookup']
+        before={k:len(v.i)//3 for k,v in scene.groups.get(group,{}).items()}
+        original(scene,row,registry,plan)
+        assert registry[-1][0:2]==(uid,group),(registry[-1],uid,group)
+        count=0
+        for k,batch in scene.groups[group].items():
+            if len(batch.i)//3==before.get(k,0):continue
+            v,t=batch.arr()
+            tris=v[t[before.get(k,0):]]
+            normals=np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0])
+            count+=int((np.linalg.norm(normals,axis=1)>1e-7).sum())
+        seen[uid]=count
+        if count:grouped[group]+=count
+        else:
+            assert row[5]<row[-1]+.08,(uid,row[5],row[-1])
+    district.infill=observe
+    try:check.run()
+    finally:district.infill=original
+    assert set(seen)==set(source) and len(seen)==7131
+    assert {k for k,n in seen.items() if n==0}==set(ledger)
+    ref={k:int(v['triangle_equivalent']) for k,v in unique('Objects','part_id').items() if k.startswith(('MAP.01.','MAP.02.'))}
+    assert dict(grouped)==ref,(len(grouped),len(ref),[(key,n,ref.get(key)) for key,n in grouped.items() if ref.get(key)!=n][:8])
+    print('FOOTPRINTS',len(seen),'tested',sum(bool(n) for n in seen.values()),'nonempty',
+          len(ledger),'without geometry',len(ref),'published meshes',sum(ref.values()),'triangles',flush=True)
+
+def compare_buffers():
+    # Verify every accessor of each outline against the published GLB, independent
+    # of global buffer offsets. A matching object count alone is insufficient.
+    def capture(p):
+        doc=parseglb(p)
+        nodes={n['name']:n for n in doc['nodes'] if 'mesh' in n and n['name'].startswith(('MAP.01.','MAP.02.'))}
+        result={}
+        with p.open('rb') as f:
+            f.seek(12);start=28+struct.unpack('<I',f.read(4))[0]
+            def data(idx):
+                a=doc['accessors'][idx];b=doc['bufferViews'][a['bufferView']]
+                assert a.get('byteOffset',0)==0
+                f.seek(start+b.get('byteOffset',0))
+                buf=f.read(b['byteLength'])
+                assert len(buf)==b['byteLength']
+                return a['count'],a['componentType'],hashlib.sha256(buf).digest()
+            for key,n in nodes.items():
+                mesh=doc['meshes'][n['mesh']]
+                ps=mesh['primitives']
+                point=ps[0]['attributes']['POSITION']
+                assert all(q['attributes']['POSITION']==point for q in ps)
+                result[key]=(n['translation'],data(point),[(doc['materials'][q['material']]['name'],data(q['indices'])) for q in ps])
+        return result
+    fn=name('Setting')+'.glb'
+    x=capture(root/'Models'/fn);y=capture(root/'Checks'/fn)
+    assert x==y and len(x)==1323
+    print('BUFFERS',len(x),'matching outline mesh positions, indices, material slots and translations in the archived GLB',flush=True)
+
 def compare():
+    compare_buffers()
     a=load(rec,'Scene');b=load(root/'Checks','Scene')
     assert a['geometry']==b['geometry']
     assert a['build']['source_sha256']==b['build']['source_sha256']
@@ -165,6 +251,7 @@ def compare():
 
 if __name__=='__main__':
     if sys.argv[1:]==['compare']:compare()
+    elif sys.argv[1:]==['replay']:replay()
     else:
         inspect_release()
         links()
