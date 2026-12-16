@@ -16,7 +16,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
   extract:
-    name: Verify two elevations at a common scale
+    name: Check clearance between the rail legend and its dimension ticks
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -36,16 +36,16 @@ jobs:
           sudo apt-get "${ubuntu[@]}" update -qq
           sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-noto-cjk >/dev/null
           python -m pip install --quiet pillow==11.3.0 numpy==2.2.6
-          python -u HK2077/src/profiles.py
+          python -u HK2077/src/profiles.py rail
       - uses: actions/upload-artifact@v4
         with:
-          name: 2077-sections-v20
-          path: HK2077/Assets/Views/HK2077_*_v2.0.png
+          name: 2077-rail-v21
+          path: HK2077/Assets/Views/HK2077_Rail_v2.1.png
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
   store:
-    name: Publish two dimension checks for the archived fleet
+    name: Keep both drawing revisions
     needs: extract
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
@@ -55,16 +55,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
-          name: 2077-sections-v20
+          name: 2077-rail-v21
           path: HK2077/Assets/Views
       - name: Store the new files only
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git add -f HK2077/Assets/Views/HK2077_{Rail,Fleet}_v2.0.png
-          test "$(git diff --cached --name-only | wc -l)" = 2
+          git add -f HK2077/Assets/Views/HK2077_Rail_v2.1.png
+          test "$(git diff --cached --name-only | wc -l)" = 1
           test -z "$(git diff --cached --name-only --diff-filter=a)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 v2.0 · Side elevations measured directly on the rolling stock and ferry meshes"
+          git commit -m "2077 · Correct the spacing on rail drawing v2.1 without changing v2.0 model geometry"
           git push origin HEAD:refs/heads/2077

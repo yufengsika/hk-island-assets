@@ -3,7 +3,7 @@ The buffers and node transforms are read at their delivered precision. Only the
 fixed drawing view changes. Solid colours distinguish glazing and structure.
 """
 from pathlib import Path
-import hashlib,struct,json,io,os,math
+import hashlib,struct,json,math,sys
 from math import sin,cos,pi
 from functools import lru_cache
 from PIL import Image,ImageDraw,ImageFont
@@ -23,7 +23,7 @@ def sheet(title,english,page):
     d.rectangle((73,58,93,132),fill=RUST)
     text(d,126,88,title,57,INK,True)
     text(d,940,100,english,26,DIM,True)
-    text(d,2485,69,'逆 潮     /     H K   2 0 7 7     +     V 2 . 0',26,INK,True,'rm')
+    text(d,2485,69,'逆 潮     /     H K   2 0 7 7     +     V 2 . '+('1' if page=='01' else '0'),26,INK,True,'rm')
     text(d,2485,121,'比例核查    /    '+page+'   —   02',24,DIM,True,'rm')
     d.line((72,163,2486,163),fill=INK,width=3)
     d.line((72,1709,2486,1709),fill=INK,width=3)
@@ -145,7 +145,8 @@ def length(d,x,y,extent):
     text(d,x,y,'全長   %.2f m      /      全高   %.2f m'%tuple(extent),26,DIM,True,'rm')
 
 def save(canvas,slug):
-    path=OUT/('HK2077_'+slug+'_v2.0.png')
+    path=OUT/('HK2077_'+slug+('_v2.1.png' if slug=='Rail' else '_v2.0.png'))
+    if path.exists():raise FileExistsError(path)
     canvas.save(path,compress_level=8)
     print('SAVED',path.name,canvas.size,hashlib.sha256(path.read_bytes()).hexdigest(),flush=True)
 
@@ -163,9 +164,13 @@ def rail():
         d.line((end,ys-84,end,ys+14),fill=RUST,width=2)
         d.line((98,ys+4,98+30*18.4,ys+4),fill=RUST,width=4)
     d.line((72,744,2486,744),fill=INK,width=2)
-    for no,ys,labeltext in [(1,1182,'09 線　／　月台側窗帶與車間連接'),(6,1617,'B5 層　／　車門、貫通道與轉向架')]:
-        label(d,77,ys-385,'%02d'%no,labeltext)
-        text(d,2485,ys-385,'左端 30 m 局部    /    紅線範圍',25,RUST,True,'rm')
+    # Keep the following caption below the preceding ruler and its numbers.
+    prior=744
+    for no,ys,ty,labeltext in [(1,1167,794,'09 線　／　月台側窗帶與車間連接'),(6,1624,1259,'B5 層　／　車門、貫通道與轉向架')]:
+        assert ty-20>prior+10 and ty+20<ys-profile(no)[2][1]*76-14
+        label(d,77,ty,'%02d'%no,labeltext)
+        text(d,2485,ty,'左端 30 m 局部    /    紅線範圍',25,RUST,True,'rm')
+        prior=ys+54
         portrait(canvas,no,98,ys,76,30.)
         ruler(d,98,ys+6,76,30,1,5)
     save(canvas,'Rail')
@@ -202,5 +207,5 @@ def fleet():
 
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True)
-    rail()
-    fleet()
+    if 'fleet' not in sys.argv[1:]:rail()
+    if 'rail' not in sys.argv[1:]:fleet()
