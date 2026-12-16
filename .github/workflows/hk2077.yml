@@ -15,42 +15,56 @@ env:
   OMP_NUM_THREADS: '2'
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
-  proofs:
-    name: Match camera precision and publish the 36 existing images
+  extract:
+    name: Verify two elevations at a common scale
     if: github.ref == 'refs/heads/2077'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Prepare gallery tools
+      - name: Project archived models and verify dimensions
         run: |
-          python -m pip install --quiet pillow==11.3.0
+          set -euo pipefail
           source=/etc/apt/sources.list.d/ubuntu.sources
           test -s "$source" || source=/etc/apt/sources.list
           ubuntu=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o Acquire::Retries=3)
           sudo apt-get "${ubuntu[@]}" update -qq
-          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-dejavu-core imagemagick >/dev/null
+          sudo apt-get "${ubuntu[@]}" install -qq -y --no-install-recommends fonts-noto-cjk >/dev/null
+          python -m pip install --quiet pillow==11.3.0 numpy==2.2.6
+          python -u HK2077/src/profiles.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2077-sections-v20
+          path: HK2077/Assets/Views/HK2077_*_v2.0.png
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  store:
+    name: Publish two dimension checks for the archived fleet
+    needs: extract
+    if: github.ref == 'refs/heads/2077'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
-          github-token: ${{ github.token }}
-          run-id: 49685991789
-          pattern: 2077-views-*
-          merge-multiple: true
-          path: HK2077/Views
-      - name: Check all views against the 2077 camera register
+          name: 2077-sections-v20
+          path: HK2077/Assets/Views
+      - name: Store the new files only
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python -u HK2077/src/album.py verify
-          git add -f HK2077/Views/HK2077_{01..36}_v2.0.jpg HK2077/Views/HK2077_{Light,Kowloon,Island}_v2.0.jpg HK2077/Views/HK2077_Photography_v2.0.json
-          test "$(git diff --cached --name-only | wc -l)" = 40
+          git add -f HK2077/Assets/Views/HK2077_{Rail,Fleet}_v2.0.png
+          test "$(git diff --cached --name-only | wc -l)" = 2
           test -z "$(git diff --cached --name-only --diff-filter=a)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "2077 v2.0 · 36 photographs from the archived master and four registered lighting triples"
+          git commit -m "2077 v2.0 · Side elevations measured directly on the rolling stock and ferry meshes"
           git push origin HEAD:refs/heads/2077
