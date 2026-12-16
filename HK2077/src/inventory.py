@@ -37,6 +37,7 @@ def survey(s):
         elif uid in fabric.WATER:cat,link='waterfront reservation',''
         elif k:cat,link='custom',k
         else:cat,link='reserved',''
+        if cat in ('custom','reserved','waterfront reservation'):print('SITE_NOTE',uid,k,name,cat,b,t,x,y,grade,flush=True)
         log.append((uid,k,safe(name),typ,cat,link,b,t,round(t-b,3),x,y,round(grade,3),len(parts),int(uid in adjusted)))
         tally[cat]+=1
     csv_out('Survey','csuid key source_title source_type route lookup source_base_mPD source_top_mPD difference_m east_local_m north_local_m model_ground_mPD footprint_parts clipped',log)

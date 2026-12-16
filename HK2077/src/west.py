@@ -428,7 +428,9 @@ def shops(s,tag,x0,x1,y,z0,count,nstories=2,depth=22):
             B((X,y,z+3.1),(.62,.89,6.22),'wk_rivet')
             if i==count: continue
             mat=['wk_warm','wk_hotel','wk_warm3','wk_warm2','wk_warm'][i%5]
-            B((X+bay/2,y+min(depth-1.56,5.94),z+3.1),(bay-.69,.24,5.3),mat)
+            ice_house=tag=='WK.01.Plaza.Shops' and not levelno and i==18
+            if not ice_house:
+                B((X+bay/2,y+min(depth-1.56,5.94),z+3.1),(bay-.69,.24,5.3),mat)
             if levelno:
                 B((X+bay/2,y+.32,z+3.24),(bay-.64,.083,5.21),'wk_shop')
             else:
@@ -457,14 +459,15 @@ def shops(s,tag,x0,x1,y,z0,count,nstories=2,depth=22):
                         B((xx,y-2.69+e*1.18,z+.51+e*.50),(.068,.068,.921),'wk_anod')
             B((X+.21,y+2.83,z+3.1),(.36,5.57,5.32),'wk_umber')
             B((X+bay/2,y+2.66,z+4.73),(.78*bay,.176,.087),'wk_low')
-            B((X+bay/2,y+2.71,z+1.12),(bay*.66,.91,1.14),'wk_blindC')
-            B((X+bay/2,y+2.71,z+1.74),(bay*.69,1.07,.096),'wk_sand')
-            for m in range(3):
-                B((X+bay*(.244+.229*m),y+2.81,z+2.04),(.17*bay,.58,.51),['wk_titan','wk_bronze','wk_ox'][(i+m)%3])
+            if not ice_house:
+                B((X+bay/2,y+2.71,z+1.12),(bay*.66,.91,1.14),'wk_blindC')
+                B((X+bay/2,y+2.71,z+1.74),(bay*.69,1.07,.096),'wk_sand')
+                for m in range(3):
+                    B((X+bay*(.244+.229*m),y+2.81,z+2.04),(.17*bay,.58,.51),['wk_titan','wk_bronze','wk_ox'][(i+m)%3])
             for k in (0,1):
                 B((X+bay*(.387+.226*k),y+.201,z+2.32),(.098,.164,3.54),'wk_frame')
             B((X+bay/2,y-.08,z+5.44),(bay-.43,1.3,1.23),['wk_ox','wk_rubine','wk_spand'][i%3])
-            for letter_i in range(3+i%3):
+            for letter_i in range(0 if ice_house else 3+i%3):
                 B((X+bay*.5+(letter_i-(2+i%3)/2)*.72,y-.8,z+5.45),(.44,.13,.326),'wk_low' if levelno else 'wk_warm2')
             for j in (1,2):
                 B((X+bay*j/3.,y+.17,z+2.69),(.14,.21,4.29),'wk_frame')
@@ -1192,6 +1195,8 @@ def austin_shops(s):
             B((xx+bay/2,-22.02,2.9),(.53,7.03,5.54),'wk_anod')
             B((xx,-19.43,4.53),(bay-.16,.61,1.52),['wk_jade','wk_paper','wk_rubine','wk_coral'][(i+n)%4])
             B((xx,-19,4.63),(bay*.71,.36,.32),'wk_warm' if i%2 else 'wk_cream')
+            if (i+n)%5!=0 and i%2==0:
+                s.s.austin_lights.append(('02.Austin.Window.%d.%d'%(i,n),s.pt((xx,-18.84,3.378)),s.pt((xx,-11.976,.642)),(bay-.67,1.35),134.,(1.,.718,.464)))
             if (i+n)%5==0:
                 B((xx,-19.3,2.02),(bay-.21,.42,3.69),'wk_anod')
                 for k in range(16):
@@ -1319,13 +1324,14 @@ def street_edges(s):
                 B((x+1.69,yy,z),(3.52,.108,.098),'wk_anod')
             for u in range(1,11):
                 B((x+.31*u,yy,.855),(.051,.055,.787),'wk_rivet')
-        for x in (-77,-16,31,68):
+        for x in (-77,-49,-24,-2,31,55,78):
             s.rod((x,yy,.2),(x,yy,8.88),.104,'wk_anod',n=10)
             s.rod((x,yy,.2),(x,yy,1.28),.186,'wk_frame',n=10)
             s.rod((x,yy,8.47),(x,yy-1.32*j,9.03),.093,'wk_rivet',n=8)
             s.rod((x,yy-1.32*j,9.03),(x,yy-3.14*j,9.03),.082,'wk_rivet',n=8)
             B((x,yy-3.1*j,9.01),(.45,1.59,.19),'wk_frame')
             B((x,yy-3.1*j,8.913),(.377,1.28,.053),'wk_cream')
+            s.s.austin_lights.append(('02.Austin.LED.%d.%d'%(x,j),s.pt((x,yy-3.1*j,8.845)),s.pt((x-1.78,yy-5.1*j,.056)),(.366,1.213),378.,(.853,.929,1.)))
         for x in (9.6,39.2):
             s.rod((x,yy,.2),(x,yy,4.54),.083,'wk_anod',n=8)
             B((x,yy,3.98),(.39,.49,1.39),'wk_graph')
@@ -1345,6 +1351,7 @@ def street_edges(s):
     bus(s,-26,-10.27)
 
 def austin(scene):
+    scene.austin_lights=[]
     s=RoadFrame(scene)
     canyon(s)
     austin_shops(s)

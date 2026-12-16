@@ -67,15 +67,15 @@ jobs:
         working-directory: HK2077/src
         run: |
           set -o pipefail
-          python -u insight.py Pass06 2>&1 | grep -v "^Fra:"
+          python -u district_review.py Pass07 2>&1 | grep -v "^Fra:"
       - uses: actions/upload-artifact@v4
         with:
-          name: 2077-pass06
-          path: HK2077/Studies/Pass06/*.jpg
+          name: 2077-pass07
+          path: HK2077/Studies/Pass07/
           if-no-files-found: error
           retention-days: 2
   proofs:
-    name: Save Pass06 views to 2077
+    name: Save Pass07 views to 2077
     if: github.ref == 'refs/heads/2077'
     needs: model
     runs-on: ubuntu-24.04
@@ -85,12 +85,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
-          name: 2077-pass06
-          path: HK2077/Studies/Pass06
+          name: 2077-pass07
+          path: HK2077/Studies/Pass07
       - name: Commit only the branch's model views
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add HK2077/Studies/Pass06/HK2077_*_v2.0.jpg
-          git commit -m "2077 v2.0 · Review Pass06 from the reopened master"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git add HK2077/Studies/Pass07/HK2077_*_v2.0.{jpg,png}
+          git commit -m "2077 v2.0 · Review Pass07 from the reopened master"
           git push origin HEAD:refs/heads/2077

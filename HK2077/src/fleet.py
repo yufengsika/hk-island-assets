@@ -20,7 +20,7 @@ def register(f,kind,x,y,tag,heading=0.):
     h.fleet.append((kind,*p,f.angle+pi+heading,ident+tag))
 def palette(s):
     for tag,color,metal,rough in [
-        ('red','b40d20',.268,.214),('edge','7b1417',.32,.226),('silver','c6c8c6',.53,.255),
+        ('red','cd1423',.162,.207),('edge','7b1417',.32,.226),('silver','c6c8c6',.53,.255),
         ('seal','222225',.026,.546),('dark','1b2429',.085,.36),('chrome','c0cbce',.859,.158),
         ('tyre','151619',.023,.753),('liner','363c42',.017,.614),('wool','6d7779',.023,.798),
         ('trim','3f464a',.06,.66),('amber','e17c0e',.286,.205),('yellow','f4b809',.078,.311),
@@ -28,10 +28,11 @@ def palette(s):
         ('brake','641718',.236,.317),('asphalt','252d32',.12,.611),('bus','bf2030',.285,.275),
         ('fairing','baa582',.413,.318),('grille','4a535a',.682,.312),('cloud','949da2',.677,.295)]:
         s.mat('cab_'+tag,color,metal,rough)
-    s.mat(GLASS,'648392',.19,.123,alpha=.27)
-    s.mat(TINT,'405a6e',.23,.149,alpha=.467)
+    s.mat(GLASS,'7995a3',.143,.112,alpha=.211)
+    s.mat(TINT,'5c707d',.142,.146,alpha=.283)
     s.mat(RED,'ce0f1d',.25,.19,emit=.293)
-    s.mat('cab_read','fff5d1',.1,.34,emit=.507)
+    s.mat('cab_read','f2efdd',.06,.4)
+    s.mat('cab_capsule','fff5d1',.1,.34,emit=.245)
     s.mat('cab_head','fdf2cf',.18,.213,emit=1.254)
     s.mat('bus_pixel','ffae43',.126,.44,emit=1.629)
 def panel(s,rows,m,reverse=False):
@@ -204,7 +205,7 @@ def cab(s,font):
         roof.append([(x,w*t,h-.044*t*t) for t in (-1,-.891,-.753,-.337,0,.337,.753,.891,1)])
     panel(s,roof,SILVER)
     B((-.205,0,1.508),(.226,.592,.066),BLACK)
-    s.loft([[(x,y,z) for x,y in octagon(-.205,0,.202,w,.037)] for z,w in [(1.533,.558),(1.671,.461),(1.682,.428)]],'cab_read')
+    s.loft([[(x,y,z) for x,y in octagon(-.205,0,.202,w,.037)] for z,w in [(1.533,.558),(1.671,.461),(1.682,.428)]],'cab_capsule')
     for k in (-1,1):
         sign(s,font,'TAXI',(-.205+.104*k,0,1.606),(0,k),.406,.097,COACH,.004)
     # Right-hand steering, seat backs, headrests and grab straps behind the glass.
@@ -392,11 +393,11 @@ def build(s,g):
             id_plates(s,f,n,x,y,z,yaw,kind,plate)
             if i==0:
                 c=Frame(s,x,y,z,yaw)
-                s.camera('02.Austin_Crown',c.p(-5.29,2.47,1.287),c.p(-.35,.04,.993),44.)
-                s.camera('02.Austin_Crown_Front',c.p(5.264,2.742,1.227),c.p(.79,.05,.797),42.)
+                s.camera('02.Austin_Crown',c.p(-5.29,2.47,1.287),c.p(-.35,.04,.932),37.)
+                s.camera('02.Austin_Crown_Front',c.p(5.264,2.742,1.227),c.p(.79,.05,.854),36.)
                 s.camera('02.Austin_Lane',c.p(-6.85,-.114,2.263),c.p(26.,2.4,3.923),24.)
             if i==3:
                 r=Frame(s,x,y,z,yaw)
-                s.camera('02.Austin_DoubleDecker',r.p(11.331,-5.14,1.688),r.p(2.04,.22,2.696),26.)
+                s.camera('02.Austin_DoubleDecker',r.p(12.641,-5.14,1.688),r.p(2.04,.22,2.481),27.)
         print('FLEET',sum(k[0]=='taxi' for k in pool),'cabs',sum(k[0]=='bus' for k in pool),'buses',flush=True)
     finally:f.close()

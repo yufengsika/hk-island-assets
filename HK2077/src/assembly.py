@@ -4,7 +4,7 @@ from pathlib import Path
 import geom as geo
 import skyaccess,green
 import district,west,kowloon,island,harbour,icc,survey,lobbies,square_edge,square,fabric,restore,waterfront,surround,interfaces
-import fixtures,seabed,elements,line09,skyterrace,passage,fleet,admiralty,pierhall
+import fixtures,seabed,elements,line09,skyterrace,passage,fleet,admiralty,pierhall,squaregarden,decklife
 from collections import Counter
 def stage(scene,name,fn):
     before=set(scene.groups)
@@ -52,6 +52,8 @@ def create():
     stage(obj,'Room light fittings',fixtures.build)
     stage(obj,'Exchange passenger approaches',passage.build)
     stage(obj,'Admiralty kerbs and interchange',lambda s:admiralty.build(s,g))
+    stage(obj,'Statue Square garden',lambda s:squaregarden.build(s,g))
+    stage(obj,'West Kowloon street and tea room',lambda s:decklife.build(s,g))
     stage(obj,'Street planting',lambda s:green.build(s,g))
     stage(obj,'Street vehicles',lambda s:fleet.build(s,g))
     obj.summary()

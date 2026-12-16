@@ -9,11 +9,11 @@ def practicals(sc,col,s):
         light.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
         col.objects.link(light)
         return light
-    for key,origin,target,size,power,rgb in list(getattr(s,'seabed_lights',[]))+list(getattr(s,'pierhall_lights',[])):
+    for key,origin,target,size,power,rgb in list(getattr(s,'seabed_lights',[]))+list(getattr(s,'pierhall_lights',[]))+list(getattr(s,'austin_lights',[])):
         lamp(key,origin,target,size,power,rgb)
-    for name,(x,y,z),size,power,rgb in getattr(s,'line09_lights',[]):
+    for name,(x,y,z),size,power,rgb in list(getattr(s,'line09_lights',[]))+list(getattr(s,'deck_lights',[])):
         lamp(name,(x,y,z),(x,y,z-2),size,power,rgb)
-    for key,(x,y,z),size,power,rgb,rotation in list(getattr(s,'rooms',[]))+list(getattr(s,'admiralty_lights',[])):
+    for key,(x,y,z),size,power,rgb,rotation in list(getattr(s,'rooms',[]))+list(getattr(s,'admiralty_lights',[]))+list(getattr(s,'square_lights',[])):
         light=lamp(key,(x,y,z),(x,y,z-2),size,power,rgb)
         light.rotation_euler[2]=rotation
     for name,(x,y,z),size,power,rgb in getattr(s,'station_lights',[]):

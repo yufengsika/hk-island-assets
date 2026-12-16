@@ -27,12 +27,11 @@ def build(s,g):
         if name in s.groups:continue
         s.group(name)
         plant_form(s,variant)
-    public=list(getattr(s,'admiralty_trees',[]))+list(getattr(s,'public_trees',[]))
-    for j,(x,y,z,h,yaw) in enumerate(public):
+    public=[(zone,v) for zone,field in [('HK.07.Admiralty','admiralty_trees'),('HK.06.Greenbelt','square_trees'),('WK.01.SkyGarden','deck_trees'),('HK.04.Greenbelt','public_trees')] for v in getattr(s,field,[])]
+    for j,(key,(x,y,z,h,yaw)) in enumerate(public):
         variant=(j*13+5)%10
         name='WK.01.Ground.Arbor.Form%02d'%variant
         assert name in s.groups
-        key='HK.07.Admiralty' if j<len(s.admiralty_trees) else 'HK.06.Greenbelt' if x>0 else 'HK.04.Greenbelt'
         s.instances[name].append((key+'.Tree%04d'%j,(x,y,z),yaw,h))
     print('PLANTING',len(s.trees)+len(public),'physical trees',sum(k.startswith('WK.01.Ground.Arbor') for k in s.instances),'linked forms',flush=True)
 

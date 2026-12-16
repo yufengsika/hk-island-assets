@@ -1212,10 +1212,10 @@ def _street_furniture(c):
 
 def _overview(c):
     # Look north along the open gap between the west and east podiums.
-    for eye in ((514.042,-686.174,45.126),(520.8,-671.36,36.18),(519.66,-664.2,31.514)):
+    for eye in ((496.95,-663.07,28.35),(498.241,-660.75,29.27),(502.78,-655.03,24.85),(514.042,-686.174,49.126)):
         p=Point(eye[0],eye[1])
         if not c.buildings.intersects(p):
-            c.s.camera('07.Admiralty.TransferCourt',eye,(525.38,-642.67,5.13),lens=30)
+            c.s.camera('07.Admiralty.TransferCourt',eye,(509.68,-646.29,5.13),lens=26)
             break
     print('ADMIRALTY street',len(c.s.admiralty_trees),'trees',c.s.admiralty_fleet,
           'vehicles',len(c.crossings),'crossings',len(c.s.admiralty_lights),'lights',flush=True)
