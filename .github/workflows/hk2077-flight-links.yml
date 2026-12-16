@@ -1,0 +1,26 @@
+name: 2077 | Flight live routes
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/Flight/work/public.mjs','.github/workflows/hk2077-flight-links.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        endpoint: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: HK2077/Flight/work
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-save --no-fund --no-audit playwright-core@1.56.1
+      - name: Test the public version from an independent browser
+        run: node HK2077/Flight/work/public.mjs ${{ matrix.endpoint }}
