@@ -1,0 +1,276 @@
+{
+  "plates": [
+    {
+      "source": "HK2077_01_Line09_v2.0.glb",
+      "source_sha256": "cab7dd492b9af305abeff24310855bcc66fa041a747005e70032e5e48e4ae9c2",
+      "key": "01_Line09",
+      "triangles": 75556,
+      "objects": 50,
+      "jpeg": "HK2077_01_Line09_v2.0.jpg",
+      "sha256": "1b04ff753c75207bce8ebef28e1fdb5244543e49a9bc3e76e4fb2327c8f8f7b6",
+      "seconds": 27.83,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        69.70753397303376,
+        -2.04323892870028,
+        3.6563652079644875
+      ],
+      "target_m": [
+        5.388339991122735,
+        14.872710019707775,
+        -6.891983391743183
+      ],
+      "lens_mm": 47.0
+    },
+    {
+      "source": "HK2077_02_Crown_v2.0.glb",
+      "source_sha256": "50083d06d6904d91c4218475e4f07b4cb3f0d3f118298b5b9216e0da24af57fd",
+      "key": "02_Crown",
+      "triangles": 29872,
+      "objects": 9,
+      "jpeg": "HK2077_02_Crown_v2.0.jpg",
+      "sha256": "0d8071236ba8286ed310d9cc888a60d0f6ca5d60a5a0ba75caa02acae967d851",
+      "seconds": 45.67,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        -5.576599728380211,
+        -6.238997381248146,
+        3.151863074898929
+      ],
+      "target_m": [
+        -0.2703565632932417,
+        0.11453058504882713,
+        0.5685603929579721
+      ],
+      "lens_mm": 64.0
+    },
+    {
+      "source": "HK2077_03_Pearl_v2.0.glb",
+      "source_sha256": "46753ae191a22914d82a09d45d9d6138381500f3d1df0ed2c31000c7b9d7725f",
+      "key": "03_Pearl",
+      "triangles": 65948,
+      "objects": 40,
+      "jpeg": "HK2077_03_Pearl_v2.0.jpg",
+      "sha256": "3618ca6524c6594d215b4b6a0fca0d74862427e88b04f3aa2d97d7408068ffd8",
+      "seconds": 33.31,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        12.57611269945262,
+        -12.735966459599137,
+        12.007828909232403
+      ],
+      "target_m": [
+        0.12104543615683638,
+        -0.15509084341650892,
+        1.6663490622989243
+      ],
+      "lens_mm": 57.0
+    },
+    {
+      "source": "HK2077_04_Transfer_v2.0.glb",
+      "source_sha256": "b49a97b25824fa184751e0b4ef2d7010d65e0c5b94b111d4796e5262d9b4e558",
+      "key": "04_Transfer",
+      "triangles": 1098,
+      "objects": 1,
+      "jpeg": "HK2077_04_Transfer_v2.0.jpg",
+      "sha256": "0d5fd37aa718beb960b7884e78b4b1cbdbf9b9ef316d2e1d1a6d0ab81490c818",
+      "seconds": 32.63,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        5.608836396494729,
+        -13.16553888341939,
+        6.9708129354933845
+      ],
+      "target_m": [
+        -0.028038730787319034,
+        -0.056527629539234736,
+        2.015606886807612
+      ],
+      "lens_mm": 58.0
+    },
+    {
+      "source": "HK2077_05_Cable_v2.0.glb",
+      "source_sha256": "b0917a09df45fb873c97cdcd14582bed022279faf1b82a1b0b8a1ee23dfca700",
+      "key": "05_Cable",
+      "triangles": 11888,
+      "objects": 8,
+      "jpeg": "HK2077_05_Cable_v2.0.jpg",
+      "sha256": "e5e1f5b9ff4ca1e0bba83b0dc3964073135b9cfe1161574a8c88469a08614b71",
+      "seconds": 25.9,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        2.3129154711615194,
+        -24.018502830481506,
+        13.53664501403673
+      ],
+      "target_m": [
+        -0.17482491534431954,
+        -0.09792235502767005,
+        3.609604333833354
+      ],
+      "lens_mm": 60.0
+    },
+    {
+      "source": "HK2077_06_B5_v2.0.glb",
+      "source_sha256": "103b2f721ef67689886f1002b2814b55a9408dd8978c8965996aa0a9883f4ac4",
+      "key": "06_B5",
+      "triangles": 63064,
+      "objects": 30,
+      "jpeg": "HK2077_06_B5_v2.0.jpg",
+      "sha256": "acb2e308cdb957ac5c2387202985527452cd8f8df57244e8feb9194610c6c629",
+      "seconds": 44.67,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        -3.826088349638839,
+        62.38104055171285,
+        3.4079016419036536
+      ],
+      "target_m": [
+        14.553917469246416,
+        5.652627707556276,
+        -4.590804726913369
+      ],
+      "lens_mm": 51.0
+    },
+    {
+      "source": "HK2077_07_Bus_v2.0.glb",
+      "source_sha256": "614ba2a340f26c849d4a19d2c9ea2f6eed7e8b154791f4311e67899643e2856f",
+      "key": "07_Bus",
+      "triangles": 36762,
+      "objects": 10,
+      "jpeg": "HK2077_07_Bus_v2.0.jpg",
+      "sha256": "27c6c010b074c9cdba5e392a484b1cf605ea7c6c9f2eac3a556c9965d3f4d060",
+      "seconds": 40.13,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        -19.82815263502662,
+        -4.741675255265042,
+        7.517072572631237
+      ],
+      "target_m": [
+        -0.38842106864901305,
+        0.7208887870641553,
+        1.6268340622283657
+      ],
+      "lens_mm": 60.0
+    },
+    {
+      "source": "HK2077_08_Ferry_v2.0.glb",
+      "source_sha256": "aab8855ac9bf782b3d285d1aaa1c1b3fe4e392a699251b47844dd7a82940b03b",
+      "key": "08_Ferry",
+      "triangles": 35708,
+      "objects": 4,
+      "jpeg": "HK2077_08_Ferry_v2.0.jpg",
+      "sha256": "95b0c02572e384927e931132ef46fee53d2e5bc5d4d1dabbbcab0381537f4855",
+      "seconds": 32.37,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        41.61203702805769,
+        51.91623786193464,
+        32.21676858767904
+      ],
+      "target_m": [
+        0.3205111671178835,
+        -0.19766571013817158,
+        5.410575103447171
+      ],
+      "lens_mm": 65.0
+    },
+    {
+      "source": "HK2077_09_Wave_v2.0.glb",
+      "source_sha256": "687adce6b33a2eed8cf1082abe5305553090e45bd388a58bc5a79abdd8130788",
+      "key": "09_Wave",
+      "triangles": 3072,
+      "objects": 1,
+      "jpeg": "HK2077_09_Wave_v2.0.jpg",
+      "sha256": "9be7dc256acf0fd7c9320b5160e1dec89e2cbdfb729b7277ec81dbcd55203ed0",
+      "seconds": 26.56,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        9.101711285622795,
+        -50.718780598778196,
+        23.265384991447633
+      ],
+      "target_m": [
+        -1.959651013106723,
+        -2.2040340828978033,
+        -1.9622816006595123
+      ],
+      "lens_mm": 49.0
+    },
+    {
+      "source": "HK2077_10_ROV_v2.0.glb",
+      "source_sha256": "57a0537dc0394a6d310929fc50a0fa4ca57de73abc74c18cc92696720c072515",
+      "key": "10_ROV",
+      "triangles": 800,
+      "objects": 1,
+      "jpeg": "HK2077_10_ROV_v2.0.jpg",
+      "sha256": "1f81b6d94e86bc92245d9dcb5e776db2416c1c6dd81268f233c38268269ba819",
+      "seconds": 40.73,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        -3.484359407382261,
+        -2.57162934438544,
+        2.78745927970124
+      ],
+      "target_m": [
+        -0.03878583637822397,
+        0.0038499585413695947,
+        0.8732516934805569
+      ],
+      "lens_mm": 55.0
+    },
+    {
+      "source": "HK2077_11_Vending_v2.0.glb",
+      "source_sha256": "724248dbacf6258389521e68083fa844a4f5df6531a5840fc87a95cb4537b240",
+      "key": "11_Vending",
+      "triangles": 5142,
+      "objects": 1,
+      "jpeg": "HK2077_11_Vending_v2.0.jpg",
+      "sha256": "e8e4b960d36fc706146a8238b692094d78b85fdcd665be31c9ee66ba9e4c3519",
+      "seconds": 32.07,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        -6.678660033745909,
+        -3.4137510899088213,
+        2.387570838928929
+      ],
+      "target_m": [
+        -0.013863876048642526,
+        0.011954204180429666,
+        1.007958067893696
+      ],
+      "lens_mm": 68.0
+    },
+    {
+      "source": "HK2077_12_Gate_v2.0.glb",
+      "source_sha256": "7114023968b9feede00d754c36b8992ee27bc3f90666d2bbf939a9456f7b2a31",
+      "key": "12_Gate",
+      "triangles": 252,
+      "objects": 1,
+      "jpeg": "HK2077_12_Gate_v2.0.jpg",
+      "sha256": "940010b973bd0662fe0331e97dd5a3c2d4b0c94263e4492f18f530f8b648a90a",
+      "seconds": 25.4,
+      "blender": "5.2.1 LTS",
+      "camera_m": [
+        2.3743474073767064,
+        -4.721297628298471,
+        3.21404882359736
+      ],
+      "target_m": [
+        -0.1051199280332527,
+        -0.11262228107624192,
+        0.5917125168357107
+      ],
+      "lens_mm": 62.0
+    }
+  ],
+  "board": "f3a6c56e1731ef8c5177e8fe6ef122bcde2e728c34d749540936a92fc8b96bf7",
+  "size_px": [
+    1200,
+    800
+  ],
+  "sample_limit": 28,
+  "engine": "Cycles CPU",
+  "method": "Standalone GLB, PBR base, smooth shading with creases, neutral studio. Studio is excluded from source files."
+}
