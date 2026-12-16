@@ -1,0 +1,31 @@
+name: 2077 | Flight layer data v2.1
+on:
+  push:
+    branches: ['2077']
+    paths: ['HK2077/Flight/v21/pack.mjs','HK2077/Flight/v21/parts.mjs','HK2077/Flight/v21/icc.mjs','HK2077/Flight/v21/igc.mjs','HK2077/Flight/v21/elements.mjs','.github/workflows/hk2077-flight-layer-data.yml']
+permissions:
+  contents: write
+jobs:
+  dist:
+    if: github.ref == 'refs/heads/2077' && github.repository == 'yufengsika/hk-island-assets'
+    name: Split static architecture and independent vehicle nodes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Assemble the district overlay and verify the compressed geometry
+        run: node --max-old-space-size=8300 HK2077/Flight/v21/pack.mjs
+      - name: Publish new geometry only
+        run: |
+          set -eu
+          dir=HK2077/Flight/data_v2.1
+          git add -f -- "$dir"/*.bin "$dir"/Harbour_v2.1.json
+          git diff --cached --quiet && exit 0
+          test -z "$(git diff --cached --name-only --diff-filter=a)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "2077 · Flight v2.1 / West Kowloon additions and independently addressable parked units"
+          git push origin HEAD:refs/heads/2077
