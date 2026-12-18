@@ -15,6 +15,19 @@ for(const mode of ['legacy','base','materials','finish','full']){
   assert.equal(pod.take('interior',match),false);
   assert.equal(pod.stat.replaced,active?match.nf:0);
 }
+// The full door leaf must have cleared the wall before moving sideways.
+const movement=entranceDetail({mode:'full'});
+const theta=-Math.atan2(.52385,.8518),c=Math.cos(theta),s=Math.sin(theta);
+for(const side of [-1,1])for(let step=0;step<=200;step++){
+  movement.leaf((x,y,z)=>{
+    const along=(x*c-z*s)*side,back=-x*s-z*c;
+    assert.equal(y,0);
+    assert(along>=-1e-7&&along<1.38101);
+    assert(along<.008||.173-back<-.0965,'door occupies the new cladding');
+    if(step===0)assert(Math.hypot(x,z)<1e-7);
+    if(step===200)assert(Math.abs(along-1.381)<1e-6);
+  },side,step/200,theta);
+}
 const b=bakeSill();
 assert.deepEqual(b,bakeSill());
 const pixel=(x,y,c)=>b[(y*96+x)*4+c];
@@ -35,4 +48,4 @@ const html=await readFile(new URL('Flight_Facade_v1.1.html',import.meta.url),'ut
 for(const key of ['hk_portico:','hk_close:','hk_gate:','hk_window:','hk_under:','hk_inside:','hk_mall:','hk_tower:','hk_pier:','hkPodium.install(Rn,Xe,Sd)','hkPodium.refresh(i)']){
   assert.equal(html.split(key).length,2,key);
 }
-console.log('Gate selection, baked field, geometry, normals and camera hooks passed.');
+console.log('Gate selection, baked field, geometry, sliding clearance, normals and camera hooks passed.');

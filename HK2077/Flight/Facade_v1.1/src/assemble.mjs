@@ -8,6 +8,9 @@ export function assembleGate(html,source,b64){
   if(html.split('v2.1 · 立面 v1.0').length!==3)throw Error('Unexpected base title');
   html=html.replaceAll('v2.1 · 立面 v1.0','v2.1 · 立面 v1.1');
   patch('if(d.native||d.blenderOnly)continue;', 'if(d.native||d.blenderOnly||hkPodium.take(e,d))continue;');
+  // The retained doors now run inside the stone pocket instead of through the new post.
+  patch('Me("lobbyGlass",Qe(H)*1.381),',
+    'hkPodium.stat.installed?hkPodium.leaf(v["lobbyGlass"+Pe],ae,H,Ye):Me("lobbyGlass",Qe(H)*1.381),');
   patch('Ed=Lf(Xe,Ot);','Ed=Lf(Xe,Ot);hkPodium.install(Rn,Xe,Sd);');
   patch('Ed?.(Ct),Ct.updateMatrixWorld(!0),Td?.(Ct),lr?.cull();','Ed?.(Ct),Ct.updateMatrixWorld(!0),Td?.(Ct),lr?.cull(),hkPodium.refresh(i);');
   patch('(mall|gallery|south|tower|pier|pier7|street)','(gate|window|under|inside|close|portico|mall|gallery|south|tower|pier|pier7|street)');

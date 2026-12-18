@@ -114,5 +114,15 @@ export function entranceDetail(lib,build,baked,shader) {
       u.pavementMirror.value=wet.texture;u.wetReady.value=1;stat.reflections++;last=t;
     };
   }
-  return {stat,take,install,refresh(force){update?.(force);}};
+  function leaf(apply,side,progress,yaw){
+    // Measured closed extents, including brass frames: x <= 1.390 m,
+    // z <= .173 m. Rear of stone shoe at -.0665 m. Run behind by >= 30 mm.
+    function ease(t){t=Math.min(1,Math.max(0,t));return t*t*t*(t*(6*t-15)+10);}
+    const depth=.274*ease(progress/.295);
+    const slide=side*1.381*ease((progress-.295)/.705);
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    apply(slide*c-depth*s,0,-slide*s-depth*c);
+    if(side>0){stat.doorOffset=slide;stat.doorInset=depth;}
+  }
+  return {stat,take,install,leaf,refresh(force){update?.(force);}};
 }
