@@ -1,0 +1,239 @@
+{
+  "commit": "005f70e14c415e0717361dacd15d8e71263c3790",
+  "sourceFileBlob": "467684fa58fb62b56bd78b0124153447b00bb490",
+  "gameSha256": "de6d34c9a0492eb54a22226d8f7dff5d6531c6708b878c38b577ba995cc2729b",
+  "captureCommit": "d318b4a539ef06083f46cdbbca82fd79c30a09b5",
+  "captureBlob": "ed2e2d93e3a46a1c5a059ce49a26f8418e057560",
+  "coordinates": "Man Cheung; Y increases into the lobby. Metres.",
+  "doorY": 21.744,
+  "traceColumns": [
+    "step",
+    "avatarY",
+    "leafTravel",
+    "pocketDepth"
+  ],
+  "trace": [
+    [
+      "street",
+      18.233,
+      0,
+      0
+    ],
+    [
+      "recess",
+      18.596,
+      0.001,
+      0.274
+    ],
+    [
+      "open",
+      19.904,
+      1.381,
+      0.274
+    ],
+    [
+      "threshold",
+      21.779,
+      1.381,
+      0.274
+    ],
+    [
+      "inside",
+      27.441,
+      0,
+      0
+    ],
+    [
+      "back",
+      18.062,
+      0,
+      0
+    ]
+  ],
+  "steps": [
+    "tour.jump(\"lobby\")",
+    "tour.tick(2)",
+    "tour.walk([\"W\"],.28)",
+    "tour.walk([\"W\"],.92)",
+    "tour.walk([\"W\"],1.32)",
+    "tour.walk([\"W\"],3.98)",
+    "tour.tick(2)",
+    "tour.walk([\"S\"],6.62)",
+    "tour.tick(2)"
+  ],
+  "verifiedClosedImages": {
+    "portico": "78abfb2022dc56b083a57056b32bafda346fe925bf2aa8bfee0993ab93af024e",
+    "close": "f123dbb8d01cd24f3557d0d4bae32c7ca7039ef794aa205d042d49db7271681c"
+  },
+  "renderer": "Chromium / Mesa llvmpipe · 1920 × 864",
+  "viewerChecks": 13,
+  "viewerGitBlob": "48fefe93c0a21520051ea83f11e7f41e78c00bfc",
+  "cameras": {
+    "portico": [
+      [
+        64.39,
+        12.83,
+        5.748
+      ],
+      [
+        62.467,
+        21.88,
+        6.912
+      ],
+      45.75
+    ],
+    "close": [
+      [
+        64.93,
+        18.78,
+        5.74
+      ],
+      [
+        65.83,
+        21.88,
+        6.09
+      ],
+      58.4
+    ],
+    "gate": [
+      [
+        67,
+        9.61,
+        5.73
+      ],
+      [
+        62.88,
+        21.88,
+        7.56
+      ],
+      43.8
+    ],
+    "under": [
+      [
+        53.81,
+        16.76,
+        5.755
+      ],
+      [
+        62.05,
+        21.85,
+        6.5
+      ],
+      54
+    ],
+    "inside": [
+      [
+        64.21,
+        26.23,
+        5.76
+      ],
+      [
+        61.6,
+        21.74,
+        5.958
+      ],
+      61
+    ]
+  },
+  "frames": [
+    {
+      "file": "portico_full_4_v1.1.png",
+      "grade": 4,
+      "view": "portico",
+      "mode": "full",
+      "sha256": "78abfb2022dc56b083a57056b32bafda346fe925bf2aa8bfee0993ab93af024e",
+      "draws": 377,
+      "triangles": 4188119
+    },
+    {
+      "file": "portico_legacy_4_v1.1.png",
+      "grade": 4,
+      "view": "portico",
+      "mode": "legacy",
+      "sha256": "66d4902a7ce5a5fcba7bb0d3aeacd018ccc51a8d137d0222f119278c0d9e1078",
+      "draws": 375,
+      "triangles": 4196947
+    },
+    {
+      "file": "portico_finish_4_v1.1.png",
+      "grade": 4,
+      "view": "portico",
+      "mode": "finish",
+      "sha256": "632f5f183f2f375c203852a03157993b9fa8b2073ade49d9c136944a0e93edae",
+      "draws": 377,
+      "triangles": 4188119
+    },
+    {
+      "file": "close_full_4_v1.1.png",
+      "grade": 4,
+      "view": "close",
+      "mode": "full",
+      "sha256": "f123dbb8d01cd24f3557d0d4bae32c7ca7039ef794aa205d042d49db7271681c",
+      "draws": 458,
+      "triangles": 4809586
+    },
+    {
+      "file": "close_legacy_4_v1.1.png",
+      "grade": 4,
+      "view": "close",
+      "mode": "legacy",
+      "sha256": "aac6e3bf84b69993e4bc5a194e13f0211cf4f7bf6bdded6b1e9a8a5de4186ad7",
+      "draws": 456,
+      "triangles": 4818414
+    },
+    {
+      "file": "close_finish_4_v1.1.png",
+      "grade": 4,
+      "view": "close",
+      "mode": "finish",
+      "sha256": "da69db218300829ab4b9b4459913dfa42a870837ecaf69761ccc4d55b6cefb88",
+      "draws": 458,
+      "triangles": 4809586
+    },
+    {
+      "file": "gate_full_4_v1.1.png",
+      "grade": 4,
+      "view": "gate",
+      "mode": "full",
+      "sha256": "1549cba83e32d4554bcf8c3b281b9d9190170157db3b734077ca8f4650568010",
+      "draws": 367,
+      "triangles": 4042977
+    },
+    {
+      "file": "under_full_4_v1.1.png",
+      "grade": 4,
+      "view": "under",
+      "mode": "full",
+      "sha256": "0cc6cb1d420fa5f1f2d52bd052a6ec275c1a94c9a4bfce4029cffe71de7d4554",
+      "draws": 531,
+      "triangles": 5040816
+    },
+    {
+      "file": "inside_full_4_v1.1.png",
+      "grade": 4,
+      "view": "inside",
+      "mode": "full",
+      "sha256": "e04277238a35e6f03375121e973a0e5545c2b7a1ef648b41d06a08f2643b7275",
+      "draws": 1145,
+      "triangles": 6686590
+    },
+    {
+      "file": "gate_full_3_v1.1.png",
+      "grade": 3,
+      "view": "gate",
+      "mode": "full",
+      "sha256": "f024daa029db41dc8f580e61da94d8bed6d9d0bb60b25475923d88a724ae600e",
+      "draws": 367,
+      "triangles": 4042977
+    },
+    {
+      "file": "gate_full_0_v1.1.png",
+      "grade": 0,
+      "view": "gate",
+      "mode": "full",
+      "sha256": "8ef74a50333e6f51a0824695d8a6c913e6dd929f5959fa338559b18215f9a5d4",
+      "draws": 367,
+      "triangles": 4042977
+    }
+  ]
+}
