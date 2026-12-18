@@ -1,0 +1,38 @@
+{
+  "checks": 1190,
+  "groups": {
+    "finance": {
+      "runs": 34,
+      "before": 8568,
+      "after": 884
+    },
+    "manCheung": {
+      "runs": 24,
+      "before": 4032,
+      "after": 624
+    },
+    "drains": {
+      "runs": 28,
+      "before": 3696,
+      "after": 56
+    },
+    "quayside": {
+      "runs": 1,
+      "before": 36,
+      "after": 10
+    },
+    "transoms": {
+      "runs": 1,
+      "before": 4,
+      "after": 2
+    },
+    "registers": {
+      "runs": 1,
+      "before": 10,
+      "after": 2
+    }
+  },
+  "textureBytes": 412600,
+  "assetBytes": 126016,
+  "districtMaterials": 75
+}

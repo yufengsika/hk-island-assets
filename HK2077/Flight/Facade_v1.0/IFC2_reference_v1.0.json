@@ -1,0 +1,59 @@
+{
+  "description": "IFC2 v1.0 reference mesh reconstructed from source, before city portal cuts. Original GLB skin plus generated facades in a JS replay of the v2.1 town loader. Counts refer to geometry, with simplified material labels for the replay. No WebGL device or deployed tile measurement.",
+  "base": "dbc0f7fe2725bc674cc8ad44823b7af4303004ac",
+  "sources": [
+    {
+      "path": "Central/Buildings/IFC2_v1.0.glb",
+      "blob": "80d101e4605ede2f847edfacf1a931fa0e260cac"
+    },
+    {
+      "path": "Central/city/src/buildings.py",
+      "blob": "2f9f57af2f8d6664fabdf0da5dd7882e9ef5d972"
+    },
+    {
+      "path": "Central/city/src/central_elevations.py",
+      "blob": "7b2bc5a732acc2450eca2262da00dc8fcfdc71d5"
+    }
+  ],
+  "before": 161007,
+  "after": 128239,
+  "removed": 32768,
+  "objects": [
+    {
+      "name": "Two IFC · F2",
+      "before": 53663,
+      "after": 53663,
+      "draws": 1
+    },
+    {
+      "name": "F2 · Transom and spandrel bands",
+      "before": 60128,
+      "after": 35296,
+      "draws": 1
+    },
+    {
+      "name": "F2 · Vertical fins",
+      "before": 37296,
+      "after": 37296,
+      "draws": 1
+    },
+    {
+      "name": "CE | F2 | surveyed bay returns",
+      "before": 9920,
+      "after": 1984,
+      "draws": 1
+    }
+  ],
+  "matched": {
+    "transoms": {
+      "runs": 12416,
+      "before": 49664,
+      "after": 24832
+    },
+    "registers": {
+      "runs": 992,
+      "before": 9920,
+      "after": 1984
+    }
+  }
+}
