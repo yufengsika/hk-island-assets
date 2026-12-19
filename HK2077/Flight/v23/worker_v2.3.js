@@ -12,8 +12,9 @@ function packageDistricts(send) {
  const darkMatte=new Set(['rubber','asphalt','strapInk','strapEdge','dark','dim']);
  const stoneTile=new Set(['tile','stone','concrete','white','roof']);
  const organic=new Set(['handSkin','handWarm','handPad','handFold','handNail','handTip','handMoon','coatNight','coatStorm','coatRib','coatSeam','handStitch']);
- const uvScale={0:.32,3:.6,4:.25,5:.5,6:.55,7:.35,8:1.4,9:.18};
- const glassRx=/Platform|Brow|Ferry|Cabin|Railing|Lift|Car$|Stair|Through|Gates|Vestibule|Station|Shuttle|F2.Near|B9.Glass|Saloon|Apron|Screen|Concourse|Entry|Podium|Door/;
+ const uvScale={0:.28,3:.55,4:.2,5:.42,6:.5,7:.3,8:1.6,9:.16,10:.35};
+ const glassRx=/Platform|Brow|Ferry|Cabin|Railing|Lift|Car$|Stair|Through|Gates|Vestibule|Station|Shuttle|F2.Near|B9.Glass|Saloon|Apron|Screen|Concourse|Entry|Podium|Door|Pearl|Fuselage|Gullwing|Shafts/i;
+ const smoothGlassRx=/Pearl|Aircraft|Gullwing|Cabin|Shuttle|Train|Car$|Ferry|Waterbus|Lift|Shafts|Rail|Hand|07|09|IS|NB/i;
  function point(k,p) {
   let [x,y,z]=p, org=off[k];
   if(org){x-=org[0];y-=org[1];z-=org[2];let s=Math.sin(org[3]),c=Math.cos(org[3]);[x,y]=[x*c+y*s,y*c-x*s]}
@@ -26,30 +27,31 @@ function packageDistricts(send) {
   if(m==='clear'||m==='wind'||m==='glass'||m==='ice')rgb=[191,209,207];
   return attrs[m]=rgb.map(c=>Math.round(Math.pow((c/255+.055)/1.055,2.4)*255))
  }
- function classify(m,windowed,actor){
+ function classify(m,windowed,actor,smoothGlass){
   if(neutral.has(m)&&(windowed||m==='clear'))return 1;
   if(warm.has(m))return 2;
   if(metal.has(m))return 3;
   if(m==='office')return 9;
-  if(/glass|reflect|lowE|frit|petrol|smoke|wind|icc/i.test(m))return 4;
+  if(/glass|reflect|lowE|frit|petrol|smoke|wind|icc/i.test(m))return (actor||smoothGlass)?10:4;
   if(organic.has(m))return 8;
-  if(coach.has(m)&&actor)return 5;
+  if(coach.has(m))return 5;
   if(darkMatte.has(m))return 6;
   if(stoneTile.has(m))return 7;
   return actor?5:0
  }
  function add(kit,choose){
-  let prev,k,windowed,zone,rotCS;
+  let prev,k,windowed,smoothGlass,zone,rotCS;
   evaluateKit(kit,(node,m,a,b,c,n,t,u)=>{
    if(node!==prev){
     prev=node;k=choose(node.name);windowed=k!==''||glassRx.test(node.name);
+    smoothGlass=k!==''||smoothGlassRx.test(node.name);
     if(k==null)return;
     const phi=off[k]?.[3]||0;rotCS=[Math.cos(phi),Math.sin(phi)];
     zone=k||(/HK\.F2\./.test(node.name)?'IFC':'WORLD');
     for(const L of node.labels)if(L.t.trim()&&L.h>=.055)labels.push({...L,k,p:point(k,L.p),a:L.a-phi});
    }
    if(k==null)return;
-   let style=classify(m,windowed,k!==''),key=zone+'|'+style;
+   let style=classify(m,windowed,k!=='',smoothGlass),key=zone+'|'+style;
    if(!k)key+='|'+Math.floor(a[0]/240)+'|'+Math.floor(a[1]/240)+'|'+Math.floor(a[2]/120);
    let row=rows.get(key);
    if(!row){row={k,style,parts:[],len:0,zone};rows.set(key,row)}
