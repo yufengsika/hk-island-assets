@@ -124,18 +124,41 @@ function makeDistrict(T,ctx,data) {
   c.fillStyle='#e2e4e6';c.fillRect(0,0,s,s);
   for(let y=0;y<s;y+=4)for(let x=0;x<s;x+=4){const v=((x+y)&4)?215:238;c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,4,4)}
  },true);
+ const pbr=ctx.stage?.props||{};
+ const usePbr=(k)=>{const t=pbr[k]?.value;if(t){t.wrapS=1000;t.wrapT=1000;}return t||null};
+ const realGranite=usePbr('hkGranite');
+ const realMinNorm=usePbr('hkMineralNormal');
+ const realMinRough=usePbr('hkMineralRough');
+ const realStoneNorm=usePbr('hkStoneNormal');
+ const realStoneRough=usePbr('hkStoneRough');
+ const realPaver=usePbr('hkPaver');
+ const realAsphalt=usePbr('hkAsphalt');
+ const realRoadNorm=usePbr('hkNormal');
+ const realRoadRough=usePbr('hkRough');
+ const realSteel=usePbr('hkSteel');
  const materials=[
-  std({map:concMap,roughnessMap:stoneRough,bumpMap:concMap,bumpScale:.038,roughness:1,metalness:.03,envMapIntensity:.45}),
-  std({side:2,transparent:true,opacity:.18,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),
+  // 0: Concrete / architectural matte — reuse v2.1 real paver + mineral normal/roughness
+  std({map:realPaver||concMap,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||stoneRough,bumpMap:realMinNorm?undefined:concMap,bumpScale:.03,roughness:.92,metalness:.02,envMapIntensity:.45}),
+  // 1: Clear transparent glass — clean low-roughness architectural glazing
+  std({side:2,transparent:true,opacity:.2,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),
+  // 2: Emissive lamps / screens / dials
   basic({side:2,vertexColors:true,toneMapped:false}),
-  std({map:metalMap,roughnessMap:metalBrush,bumpMap:metalBrush,bumpScale:.034,metalness:.78,roughness:.78,envMapIntensity:1.1}),
-  std({map:curtainMap,roughnessMap:curtainRough,bumpMap:curtainRough,bumpScale:.042,metalness:.5,roughness:.64,envMapIntensity:1.3}),
-  std({map:coachMap,roughnessMap:flakeRough,bumpMap:coachMap,bumpScale:.024,metalness:.26,roughness:.88,envMapIntensity:.85}),
-  std({map:asphaltMap,bumpMap:asphaltMap,bumpScale:.042,roughness:.94,metalness:0,envMapIntensity:.3}),
-  std({map:stoneMap,roughnessMap:stoneRough,bumpMap:stoneMap,bumpScale:.045,roughness:.9,metalness:.02,envMapIntensity:.48}),
-  std({map:fabricMap,roughnessMap:concMap,roughness:.88,metalness:0,envMapIntensity:.4}),
-  std({map:officeMap,roughnessMap:curtainRough,roughness:.8,metalness:.18,envMapIntensity:1.05}),
-  std({side:2,roughness:.09,metalness:.25,envMapIntensity:1.35})
+  // 3: Brushed / machined metal — reuse v2.1 real hkSteel
+  std({map:realSteel||metalMap,roughnessMap:realSteel||metalBrush,bumpMap:realSteel||metalBrush,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.15}),
+  // 4: Building curtain wall spandrels — crisp mullion grid + mineral normal
+  std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.02,metalness:.52,roughness:.6,envMapIntensity:1.3}),
+  // 5: Vehicle coachwork / lift painted panels — sleek satin finish with subtle real steel micro-roughness
+  std({roughnessMap:realSteel||flakeRough,metalness:.26,roughness:.52,envMapIntensity:.92}),
+  // 6: Asphalt / rubber / dark matte — reuse v2.1 real asphalt + road normal/roughness
+  std({map:realAsphalt||asphaltMap,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,bumpMap:realRoadNorm?undefined:asphaltMap,bumpScale:.03,roughness:.94,metalness:0,envMapIntensity:.3}),
+  // 7: Stone / tile / IFC & station cladding — reuse v2.1 real granite + stone normal/roughness
+  std({map:realGranite||stoneMap,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||stoneRough,bumpMap:(realStoneNorm||realMinNorm)?undefined:stoneMap,bumpScale:.03,roughness:.88,metalness:.02,envMapIntensity:.5}),
+  // 8: Organic / fabric / POV arm
+  std({roughnessMap:realMinRough||concMap,roughness:.88,metalness:0,envMapIntensity:.38}),
+  // 9: Warm illuminated office towers
+  std({map:officeMap,roughnessMap:curtainRough,roughness:.78,metalness:.2,envMapIntensity:1.05}),
+  // 10: Smooth reflective vehicle / aircraft / lift glass (no skyscraper mullions)
+  std({side:2,roughness:.07,metalness:.3,envMapIntensity:1.45})
  ];
  const baseEnvIntensity=materials.map(m=>m.envMapIntensity??1);
  function group(k){
