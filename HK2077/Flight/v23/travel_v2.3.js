@@ -68,6 +68,8 @@ function makeService(data){
   }
  }
  function tick(dt,input){
+  if(!Number.isFinite(dt)||dt<0)return;
+  if(!Number.isFinite(t))t=0;
   const i=Math.floor(t),mode=P[i*8+6];
   let delta=dt*24*speed,walk=mode>=1&&mode<=3;
   if(ended||paused)return;
@@ -91,7 +93,7 @@ function makeService(data){
   if(t>=last){ended=true;auto=false}
  }
  return {tick,seek,act,starts,stops,dist,chap,departures,N,
-   get t(){return t},get i(){return Math.floor(t)},get ch(){return P[Math.floor(t)*8+7]},get mode(){return P[Math.floor(t)*8+6]},
+   get t(){return t},get i(){return Math.min(last,Math.max(0,Math.floor(Number.isFinite(t)?t:0)))},get ch(){return P[Math.min(last,Math.max(0,Math.floor(Number.isFinite(t)?t:0)))*8+7]||0},get mode(){return P[Math.min(last,Math.max(0,Math.floor(Number.isFinite(t)?t:0)))*8+6]||0},
    get hold(){return hold},get ride(){return ride},get ended(){return ended},
    get auto(){return auto},toggle(){if(ended)seek(0);auto=!auto;paused=false;return auto},
    get paused(){return paused},pause(){paused=!paused},

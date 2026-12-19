@@ -31,7 +31,7 @@ function transitDisplay(service,actions){
  <div class="hint" id="hint"></div>
  <div class="telemetry"><div class="loc" id="district"></div><div id="metric" class="metric"></div></div></section>
  <section class="menu" id="menu" hidden><header><h2>維港環線</h2><button id="close" aria-label="關閉">×</button></header>
- <div class="meta">HONG KONG　 /　 TRANSIT　 2.2</div>
+ <div class="meta">HONG KONG　 /　 TRANSIT　 2.3</div>
  <p>選擇上車點或街區切換章節。按 X 可自動走完全程，按 G 離開路線自由飛行。</p>
  <div class="list" id="list"></div><footer><button id="fx">環境聲　開</button><button id="rate">速度　1×</button><button id="restart">回起點</button><button id="back">自由行　T</button></footer></section>`;
  const $=s=>root.getElementById(s),ui=root.querySelector('.hud'),pad=x=>String(x).padStart(2,'0'),s=service;
@@ -45,7 +45,7 @@ function transitDisplay(service,actions){
  function update(e){
    let ch=s.chap[s.ch],m=s.hold,head=e.flight?'fly':s.auto?'auto':s.ride?'ride':'move',key=[s.ch,m?.at,s.ride?.at,head,s.paused,s.ended,s.speed,e.outside].join('/');
    if(last!==key){
-    last=key;$('route').textContent='逆潮　 /　 2.2　　'+pad(s.ch+1)+'　/　57';$('chapter').textContent=e.flight?'自由飛行':s.ride?s.ride.label:ch.cn;
+    last=key;$('route').textContent='逆潮　 /　 2.3　　'+pad(s.ch+1)+'　/　57';$('chapter').textContent=e.flight?'自由飛行':s.ride?s.ride.label:ch.cn;
     $('district').textContent=e.flight?'維港空域':regions[ch.zone]||ch.zone;
     $('mode').textContent=(e.flight?'飛行巡覽':s.ended?'已完成全程':s.paused?'已暫停':s.auto?'全程自動':s.ride?'乘搭中':m?'等候操作':'沿線步行')+'　·　'+s.speed+'×';
     $('hint').innerHTML=tips[head];

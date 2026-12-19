@@ -100,6 +100,8 @@ function bootTransit22(workerSource){
   }
   const has=k=>+keys.has(k);
   function tick(dt){
+    if(!Number.isFinite(dt)||dt<0)dt=0;
+    dt=Math.min(dt,.08);
     const before=S.t,idx=S.i,forward=has('KeyW'),back=has('KeyS'),fast=!!(has('ShiftLeft')||has('ShiftRight')),right=has('KeyD')-has('KeyA');
     if(!ui.opened){
       look((has('ArrowRight')-has('ArrowLeft'))*dt*1.7,(has('ArrowDown')-has('ArrowUp'))*dt*1.2);
