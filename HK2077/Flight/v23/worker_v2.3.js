@@ -6,7 +6,13 @@ function packageDistricts(send) {
  const off={Star:[229.8838208376,219.5036377,0,-.3940655174],Waterbus:[-1066.5,742.8,0,0],Shuttle04:[-95.900869693,-105.393219505,98,.89495769017]};
  const rows=new Map(),attrs={},labels=[],all=[], transfers=[];
  const neutral=new Set(['clear','wind','glass','ice','smoke']);
- const warm=new Set(['amber','screen','lamp','cyan','dialLume']);
+ const warm=new Set(['amber','screen','lamp','cyan','dialLume','dialSecond']);
+ const metal=new Set(['steel','silver','rail','titanium','chrome','brushed','brass','metalBevel','metalSatin','titaniumGraphite']);
+ const coach=new Set(['pearl','ruby','red','blue','green','yellow','paint','teal']);
+ const darkMatte=new Set(['rubber','asphalt','strapInk','strapEdge','dark','dim']);
+ const stoneTile=new Set(['tile','stone','concrete','white','roof']);
+ const organic=new Set(['handSkin','handWarm','handPad','handFold','handNail','handTip','handMoon','coatNight','coatStorm','coatRib','coatSeam','handStitch']);
+ const uvScale={0:.32,3:.6,4:.25,5:.5,6:.55,7:.35,8:1.4,9:.18};
  const glassRx=/Platform|Brow|Ferry|Cabin|Railing|Lift|Car$|Stair|Through|Gates|Vestibule|Station|Shuttle|F2.Near|B9.Glass|Saloon|Apron|Screen|Concourse|Entry|Podium|Door/;
  function point(k,p) {
   let [x,y,z]=p, org=off[k];
@@ -20,11 +26,17 @@ function packageDistricts(send) {
   if(m==='clear'||m==='wind'||m==='glass'||m==='ice')rgb=[191,209,207];
   return attrs[m]=rgb.map(c=>Math.round(Math.pow((c/255+.055)/1.055,2.4)*255))
  }
- function classify(m,windowed){
+ function classify(m,windowed,actor){
   if(neutral.has(m)&&(windowed||m==='clear'))return 1;
   if(warm.has(m))return 2;
-  if(m==='steel'||m==='silver'||m==='rail'||m==='titanium'||m==='chrome'||m==='brushed'||m==='brass')return 3;
-  if(/glass|reflect|lowE|frit|petrol|smoke|wind/i.test(m))return 4;return 0
+  if(metal.has(m))return 3;
+  if(m==='office')return 9;
+  if(/glass|reflect|lowE|frit|petrol|smoke|wind|icc/i.test(m))return 4;
+  if(organic.has(m))return 8;
+  if(coach.has(m)&&actor)return 5;
+  if(darkMatte.has(m))return 6;
+  if(stoneTile.has(m))return 7;
+  return actor?5:0
  }
  function add(kit,choose){
   let prev,k,windowed,zone,rotCS;
@@ -37,7 +49,7 @@ function packageDistricts(send) {
     for(const L of node.labels)if(L.t.trim()&&L.h>=.055)labels.push({...L,k,p:point(k,L.p),a:L.a-phi});
    }
    if(k==null)return;
-   let style=classify(m,windowed),key=zone+'|'+style;
+   let style=classify(m,windowed,k!==''),key=zone+'|'+style;
    if(!k)key+='|'+Math.floor(a[0]/240)+'|'+Math.floor(a[1]/240)+'|'+Math.floor(a[2]/120);
    let row=rows.get(key);
    if(!row){row={k,style,parts:[],len:0,zone};rows.set(key,row)}
@@ -68,12 +80,23 @@ function packageDistricts(send) {
  }
  for(const row of rows.values()){
   let {k,style,len,zone}=row, p=new Float32Array(3*len),n=new Int8Array(3*len),c=new Uint8Array(3*len);
+  let scale=uvScale[style]||0, uv=scale?new Float32Array(2*len):null;
   for(let i=0;i<len;i++){
    const b=row.parts[Math.floor(i/2304)],w=(i%2304)*5,f=b.floats;
    for(let j=0;j<3;j++){p[3*i+j]=f[w+j];n[3*i+j]=b[w*4+12+j];c[3*i+j]=b[w*4+16+j]}
+   if(uv){
+    const px=p[3*i],py=p[3*i+1],pz=p[3*i+2];
+    const ax=Math.abs(n[3*i]),ay=Math.abs(n[3*i+1]),az=Math.abs(n[3*i+2]);
+    if(ay>=ax&&ay>=az){uv[2*i]=px*scale;uv[2*i+1]=pz*scale}
+    else if(ax>=az){uv[2*i]=pz*scale;uv[2*i+1]=py*scale}
+    else{uv[2*i]=px*scale;uv[2*i+1]=py*scale}
+   }
   }
   row.parts.length=0;
-  all.push({k,style,p,n,c,zone});transfers.push(p.buffer,n.buffer,c.buffer)
+  const item={k,style,p,n,c,zone};
+  transfers.push(p.buffer,n.buffer,c.buffer);
+  if(uv){item.uv=uv;transfers.push(uv.buffer)}
+  all.push(item)
  }
  const {camera,tracks,chap,effects,departures}=trip;
  const poses=new Float32Array(camera.length*8);
