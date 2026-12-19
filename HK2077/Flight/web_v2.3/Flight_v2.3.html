@@ -667,7 +667,6 @@ function makeDistrict(T,ctx,data) {
          /^(?:near_|local_)/.test(o.name)&&camera.y<0&&o.geometry?.boundingBox?.distanceToPoint(camera)<15))add(o)
     }
     if(underground){add(items.geo_roads);add(items.geo_avenue);add(items.geo_flora)}
-    if(ch>=3&&ch<=4)add(items.geo_flora);
     if(ch>4&&(ch<34||ch>38))add(base);
    }
    for(let o of list)o.visible=false;
