@@ -136,23 +136,55 @@ function makeDistrict(T,ctx,data) {
  const realRoadNorm=usePbr('hkNormal');
  const realRoadRough=usePbr('hkRough');
  const realSteel=usePbr('hkSteel');
+ // Baked metric-space AO & bounce lightmap (same formula as Facade_v1.1/src/bake.mjs)
+ function makeBakedAO(w,h,pitch,height,depth){
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d'),img=cx.createImageData(w,h),d=img.data;
+  let at=0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const x=((i+.5)/w-.5)*pitch,y=((j+.5)/h)*height;
+   let bounce=0,open=0;
+   for(let a=-1;a<=1;a++){
+    const u=Math.abs(x-a*pitch),v=Math.max(.04,height-y);
+    const side=a===0?1:.08;
+    bounce+=side*(.045/(.3+u*u+.35*v*v)+.018/(.5+u*u+y*y));
+   }
+   for(let k=0;k<16;k++){
+    const ang=2*Math.PI*k*.61803398875,r=Math.sqrt((k+.5)/16),z=Math.sqrt(1-r*r);
+    const dx=Math.cos(ang)*r/z,dy=Math.sin(ang)*r/z;
+    const side=(pitch*.5-.08-Math.sign(dx)*x)/Math.max(.0001,Math.abs(dx));
+    let vis=side<.32?.22:1;
+    if(dy>0&&y+dy*4.2>height)vis*=.32;
+    if(dy<0&&y+dy*2.4<0)vis*=.42;
+    open+=vis;
+   }
+   const edgeY=Math.min(y/.45,(height-y)/.45,1);
+   const ao=Math.min(255,Math.max(90,Math.round((open/16)*(.62+.38*edgeY)*255)));
+   const lm=Math.min(255,Math.max(40,Math.round(Math.sqrt(bounce*3.2)*255)));
+   d[at++]=ao;d[at++]=lm;d[at++]=ao;d[at++]=255;
+  }
+  cx.putImageData(img,0,0);
+  const tx=new T.Canvas(cv);tx.wrapS=1000;tx.wrapT=1000;tx.channel=0;
+  return tx;
+ }
+ const bakedAO=makeBakedAO(64,128,2.2,4.1,.54);
  const materials=[
-  // 0: Concrete / architectural matte — reuse v2.1 real paver + mineral normal/roughness
-  std({map:realPaver||concMap,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||stoneRough,bumpMap:realMinNorm?undefined:concMap,bumpScale:.03,roughness:.92,metalness:.02,envMapIntensity:.45}),
+  // 0: Concrete / architectural matte — 4-map PBR (hkPaver + hkMineralNormal + hkMineralRough + baked AO)
+  std({map:realPaver||concMap,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||stoneRough,aoMap:bakedAO,aoMapIntensity:.65,bumpMap:realMinNorm?undefined:concMap,bumpScale:.03,roughness:.92,metalness:.02,envMapIntensity:.45}),
   // 1: Clear transparent glass — clean low-roughness architectural glazing
   std({side:2,transparent:true,opacity:.2,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),
   // 2: Emissive lamps / screens / dials
   basic({side:2,vertexColors:true,toneMapped:false}),
-  // 3: Brushed / machined metal — reuse v2.1 real hkSteel
-  std({map:realSteel||metalMap,roughnessMap:realSteel||metalBrush,bumpMap:realSteel||metalBrush,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.15}),
+  // 3: Brushed / machined metal — hkSteel + baked AO
+  std({map:realSteel||metalMap,roughnessMap:realSteel||metalBrush,aoMap:bakedAO,aoMapIntensity:.45,bumpMap:realSteel||metalBrush,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.15}),
   // 4: Building curtain wall spandrels — crisp mullion grid + mineral normal
   std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.02,metalness:.52,roughness:.6,envMapIntensity:1.3}),
-  // 5: Vehicle coachwork / lift painted panels — sleek satin finish with subtle real steel micro-roughness
-  std({roughnessMap:realSteel||flakeRough,metalness:.26,roughness:.52,envMapIntensity:.92}),
-  // 6: Asphalt / rubber / dark matte — reuse v2.1 real asphalt + road normal/roughness
-  std({map:realAsphalt||asphaltMap,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,bumpMap:realRoadNorm?undefined:asphaltMap,bumpScale:.03,roughness:.94,metalness:0,envMapIntensity:.3}),
-  // 7: Stone / tile / IFC & station cladding — reuse v2.1 real granite + stone normal/roughness
-  std({map:realGranite||stoneMap,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||stoneRough,bumpMap:(realStoneNorm||realMinNorm)?undefined:stoneMap,bumpScale:.03,roughness:.88,metalness:.02,envMapIntensity:.5}),
+  // 5: Vehicle coachwork / lift painted panels — sleek satin finish + subtle real steel micro-roughness + AO
+  std({roughnessMap:realSteel||flakeRough,aoMap:bakedAO,aoMapIntensity:.4,metalness:.26,roughness:.52,envMapIntensity:.92}),
+  // 6: Asphalt / rubber / dark matte — 4-map PBR (hkAsphalt + hkNormal + hkRough + AO)
+  std({map:realAsphalt||asphaltMap,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,aoMap:bakedAO,aoMapIntensity:.55,bumpMap:realRoadNorm?undefined:asphaltMap,bumpScale:.03,roughness:.94,metalness:0,envMapIntensity:.3}),
+  // 7: Stone / tile / IFC & station cladding — 4-map PBR (hkGranite + hkStoneNormal + hkStoneRough + baked AO)
+  std({map:realGranite||stoneMap,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||stoneRough,aoMap:bakedAO,aoMapIntensity:.7,bumpMap:(realStoneNorm||realMinNorm)?undefined:stoneMap,bumpScale:.03,roughness:.88,metalness:.02,envMapIntensity:.5}),
   // 8: Organic / fabric / POV arm
   std({roughnessMap:realMinRough||concMap,roughness:.88,metalness:0,envMapIntensity:.38}),
   // 9: Warm illuminated office towers
@@ -305,7 +337,6 @@ function makeDistrict(T,ctx,data) {
  const heroAssetBase='https://raw.githubusercontent.com/yufengsika/hk-island-assets/2077/HK2077/Assets/';
  const heroGLBs={},heroLoaded=new Set();
  const defaultHeroURLs={
-  Shuttle04:heroAssetBase+'HK2077_04_Transfer_v2.0.glb',
   Pearl:heroAssetBase+'HK2077_03_Pearl_v2.0.glb',
   Pearl2:heroAssetBase+'HK2077_03_Pearl_v2.0.glb',
   Star:heroAssetBase+'HK2077_08_Ferry_v2.0.glb'
