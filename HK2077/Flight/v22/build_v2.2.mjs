@@ -15,7 +15,7 @@ function bundle(read){
  patch('window.justView=','window.transit22.attach(d,g,lr,{V:B,Group:gt,Geo:Rt,Attr:pt,Mesh:je,Std:gn,Basic:Ft,Canvas:js}),window.justView=');
  patch('lr?.active?lr.tick(y):g?g.tick(y)','window.transit22.active?window.transit22.tick(y):lr?.active?lr.tick(y):g?g.tick(y)');
  patch('lr?.cull();let','lr?.cull();window.transit22.before();let');
- patch('Ch.reflect(Ct,lr?.active||ot.cpu?0:r,i),ot.render(Ot,Ct)','Ch.reflect(Ct,lr?.active||ot.cpu||window.transit22.active&&Ct.position.y<2?0:r,i),ot.render(Ot,Ct),window.transit22.after()');
+ patch('Ch.reflect(Ct,lr?.active||ot.cpu?0:r,i),ot.render(Ot,Ct)','Ch.reflect(Ct,lr?.active||ot.cpu||window.transit22.active&&(Ct.position.y<2||Ct.position.y>160)?0:r,i),ot.render(Ot,Ct),window.transit22.after()');
  patch('version:"2.1",active:', 'version:"2.2",active:');
  patch('<script>(()=>{','<script>'+run.replace(/<\/script/gi,'<\\/script')+'(()=>{');
  return app

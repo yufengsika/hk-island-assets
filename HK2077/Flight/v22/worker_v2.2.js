@@ -38,7 +38,7 @@ function packageDistricts(send) {
    }
    if(k==null)return;
    let style=classify(m,windowed),key=zone+'|'+style;
-   if(!k)key+='|'+Math.floor(a[0]/105)+'|'+Math.floor(a[1]/105)+'|'+Math.floor(a[2]/84);
+   if(!k)key+='|'+Math.floor(a[0]/240)+'|'+Math.floor(a[1]/240)+'|'+Math.floor(a[2]/120);
    let row=rows.get(key);
    if(!row){row={k,style,parts:[],len:0,zone};rows.set(key,row)}
    if(row.len%2304===0)row.parts.push(new Uint8Array(2304*20));

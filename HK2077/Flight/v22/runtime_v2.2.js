@@ -27,7 +27,8 @@ function bootTransit22(workerSource){
   const flightPosition=new T.V(),hud=document.getElementById('hud');
   let model,ui;
   try{model=makeDistrict(T,ctx,kit)}catch(e){fail(e);return}
-  let enabled=false,flight=false,drag=null,yaw=0,tilt=0,spareYaw=0,spareTilt=0,side=0,outside=false,muted=false,lastSpeed=0,lastTime=0,prior=null,effectAt=0,conceal=false,first=true;
+  let enabled=false,flight=false,drag=null,yaw=0,tilt=0,spareYaw=0,spareTilt=0,side=0,outside=false,muted=false,lastSpeed=0,lastTime=0,prior=null,effectAt=0,conceal=false,first=true,lastShadowHigh=false;
+  const lastShadowPos=new T.V();
   const fx=kit.effects.map(([k,t])=>[k,t*24]).sort((a,b)=>a[1]-b[1]);
   const cue={bell:'arrival',tap:'tap',meter:'tap',shut:'close',open:'open',avionics:'takeoff',ship:'horn',latch:'latch'};
   const clear=()=>{keys.clear();drag=null};
@@ -145,8 +146,9 @@ function bootTransit22(workerSource){
     sound.tick(dt,{kind,speed:lastSpeed,enabled:run&&!muted,inside:kind!=='walk'||cam.position.y<0,volume:.58});
     stage.props.uClock.value+=dt;
     ctx.streetlife?.update(dt);ctx.mixers.forEach(m=>m.update(dt));
-    if(first||performance.now()-lastTime>(ctx.renderer.cpu?1600:320)){
-      stage.shadow(cam.position,cam.position.y>120,first);lastTime=performance.now();first=false
+    const shadowHigh=cam.position.y>120,now=performance.now();
+    if(first||shadowHigh!==lastShadowHigh||cam.position.distanceToSquared(lastShadowPos)>36&&now-lastTime>(ctx.renderer.cpu?2000:600)){
+      stage.shadow(cam.position,shadowHigh,first);lastShadowPos.copy(cam.position);lastShadowHigh=shadowHigh;lastTime=now;first=false
     }
     ui.update({flight,z:cam.position.y,speed:lastSpeed,outside});
     ctx.render()

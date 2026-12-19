@@ -3,8 +3,8 @@
 function makeDistrict(T,ctx,data) {
  const {scene,items,renderer}=ctx, world=new T.Group(), docks=new Map(),blocks=[], hidden=new Set();
  world.name='2077 / TRANSIT 2.2';world.visible=false;scene.add(world);
- const basic=o=>new T.Basic({side:2,...o}),std=o=>new T.Std({side:2,vertexColors:true,roughness:.61,metalness:.035,...o});
- const materials=[std({}),std({transparent:true,opacity:.16,depthWrite:false,roughness:.14,metalness:.14,forceSinglePass:true}),basic({vertexColors:true,toneMapped:false}),std({metalness:.59,roughness:.31}),std({metalness:.41,roughness:.235})];
+ const basic=o=>new T.Basic({side:0,...o}),std=o=>new T.Std({side:0,vertexColors:true,roughness:.61,metalness:.035,...o});
+ const materials=[std({}),std({side:2,transparent:true,opacity:.16,depthWrite:false,roughness:.14,metalness:.14,forceSinglePass:true}),basic({side:2,vertexColors:true,toneMapped:false}),std({metalness:.59,roughness:.31}),std({metalness:.41,roughness:.235})];
  function group(k){
   if(!k)return world;
   if(!docks.has(k)){
@@ -17,29 +17,30 @@ function makeDistrict(T,ctx,data) {
  function mesh(row){
    let b=new T.Geo();b.setAttribute('position',new T.Attr(row.p,3));
    b.setAttribute('normal',new T.Attr(row.n,3,true));b.setAttribute('color',new T.Attr(row.c,3,true));b.computeBoundingSphere();
-   const o=new T.Mesh(b,materials[row.style]);o.name=row.k||row.zone;o.receiveShadow=row.style!==1;
-   o.castShadow=row.style!==1&&row.style!==2&&row.k!=='Hand';
+   const o=new T.Mesh(b,materials[row.style]);o.name=row.k||row.zone;o.receiveShadow=row.style!==1&&row.style!==2;
+   o.castShadow=(row.style===0||row.style===3)&&row.k!=='Hand'&&(!!row.k||row.zone==='IFC');
    o.matrixAutoUpdate=false;
-   if(!row.k)blocks.push([o,b.boundingSphere]);group(row.k).add(o)
+   if(!row.k)blocks.push([o,b.boundingSphere,row.style]);group(row.k).add(o)
  }
  for(let a of data.all)mesh(a);
  // A shared atlas with bilingual signs at their authored positions.
  const labels=data.labels.filter(l=>l.w>0&&l.h>.065&&l.t.trim());
  for(let start=0;start<labels.length;start+=256){
-  const sheet=document.createElement('canvas');sheet.width=4096;sheet.height=1024;
+  const batchCount=Math.min(256,labels.length-start),rows=Math.max(1,Math.ceil(batchCount/16));
+  const sheet=document.createElement('canvas');sheet.width=2048;sheet.height=rows*48;
   const c=sheet.getContext('2d'),quads=new Map();
   c.textAlign='center';c.textBaseline='middle';
-  for(let q=0;q<256&&start+q<labels.length;q++){
+  for(let q=0;q<batchCount;q++){
     const l=labels[start+q],x=q%16,y=q>>4;
-    c.font='bold 43px system-ui,sans-serif';c.fillStyle=l.m==='yellow'||l.m==='amber'?'#ffd67f':l.m==='dark'||l.m==='black'?'#1b2429':'#f7f7ed';c.fillText(l.t,128+256*x,32+y*64,247);
+    c.font='bold 28px system-ui,sans-serif';c.fillStyle=l.m==='yellow'||l.m==='amber'?'#ffd67f':l.m==='dark'||l.m==='black'?'#1b2429':'#f7f7ed';c.fillText(l.t,64+128*x,24+y*48,122);
     let a=quads.get(l.k);if(!a){a={p:[],uv:[]};quads.set(l.k,a)}
     const u=Math.cos(l.a),v=Math.sin(l.a);
     for(let [f,h] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
-      a.p.push(l.p[0]+(f-.5)*l.w*u+v*.009,l.p[1]+(h-.5)*l.h,l.p[2]-(f-.5)*l.w*v+u*.009);a.uv.push((x+f)/16,1-(y+1-h)/16)
+      a.p.push(l.p[0]+(f-.5)*l.w*u+v*.009,l.p[1]+(h-.5)*l.h,l.p[2]-(f-.5)*l.w*v+u*.009);a.uv.push((x+f)/16,1-(y+1-h)/rows)
     }
   }
   const tex=new T.Canvas(sheet);tex.colorSpace='srgb';tex.anisotropy=2;
-  const mat=basic({map:tex,transparent:true,alphaTest:.13,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,forceSinglePass:true});
+  const mat=basic({side:2,map:tex,alphaTest:.13,polygonOffset:true,polygonOffsetFactor:-2});
   for(let [k,parts] of quads){
    const geom=new T.Geo();geom.setAttribute('position',new T.Attr(new Float32Array(parts.p),3));geom.setAttribute('uv',new T.Attr(new Float32Array(parts.uv),2));
    group(k).add(new T.Mesh(geom,mat))
@@ -59,31 +60,37 @@ function makeDistrict(T,ctx,data) {
  let old=null,overlay=null;
  function show(){
    old={p:base.position.clone(),q:base.quaternion.clone(),v:base.visible,driver:items.driver?.visible,door:door.rotation.y,w:wheels.map(x=>x.rotation.z)};
-   world.visible=true
+   maskKey='';cullX=1e9;world.visible=true
  }
  function hide(){
-   world.visible=false;if(!old)return;
+   unmask();list.length=0;maskKey='';world.visible=false;if(!old)return;
    base.position.copy(old.p);base.quaternion.copy(old.q);base.visible=old.v;door.rotation.y=old.door;
    if(items.driver)items.driver.visible=old.driver;
    wheels.forEach((x,i)=>x.rotation.z=old.w[i]);base.updateMatrixWorld(true);old=null
  }
  const stationary=['pier','vendor','office','hero','geo_interior','geo_ifc_mall','geo_hongkong_station','geo_two_office','geo_one_inside','geo_exchange_inside'];
- const list=[],seen=new Set();
- function mask(o){if(!o?.visible||seen.has(o))return;list.push(o);seen.add(o);o.visible=false}
- function unmask(){for(let o of list)o.visible=true;list.length=0;seen.clear()}
+ const list=[];
+ let maskKey='',maskX=0,maskY=0,maskZ=0,cullX=1e9,cullY=1e9,cullZ=1e9;
+ function unmask(){for(let o of list)o.visible=true}
  function maskBase(camera,ch){
    if(!world.visible)return;
-   for(let id of stationary)mask(items[id]);
-   if(ch>=4&&ch<=8||ch>=41&&ch<=44||ch>=54)mask(items.geo_avenue);
-   let district=scene.getObjectByName('2077 / District additions');
-   if(district){
-    for(const o of district.children)if(o.visible&&(/^unit\/(WK\.01\.Line09\.Inbound|WK\.03\.Taxi\.A|WK\.01\.SouthExpress\.Car|HK\.07\.Train\.)/.test(o.name)||
-        /^(?:Elements|ELM)/i.test(o.name)&&ch>=21&&ch<=24||
-        /^(?:near_|local_)/.test(o.name)&&camera.y<0&&o.geometry?.boundingBox?.distanceToPoint(camera)<15))mask(o)
-   }
    let underground=camera.y<1.1;
-   if(underground){mask(items.geo_roads);mask(items.geo_avenue);mask(items.geo_flora)}
-   if(ch>4&&(ch<34||ch>38))mask(base);
+   let key=ch+'|'+(underground?1:0),moved=(camera.x-maskX)**2+(camera.y-maskY)**2+(camera.z-maskZ)**2>16;
+   if(key!==maskKey||(underground&&moved)){
+    unmask();list.length=0;maskKey=key;maskX=camera.x;maskY=camera.y;maskZ=camera.z;
+    const seen=new Set(),add=o=>{if(!o?.visible||seen.has(o))return;seen.add(o);list.push(o)};
+    for(let id of stationary)add(items[id]);
+    if(ch>=4&&ch<=8||ch>=41&&ch<=44||ch>=54)add(items.geo_avenue);
+    let district=scene.getObjectByName('2077 / District additions');
+    if(district){
+     for(const o of district.children)if(o.visible&&(/^unit\/(WK\.01\.Line09\.Inbound|WK\.03\.Taxi\.A|WK\.01\.SouthExpress\.Car|HK\.07\.Train\.)/.test(o.name)||
+         /^(?:Elements|ELM)/i.test(o.name)&&ch>=21&&ch<=24||
+         /^(?:near_|local_)/.test(o.name)&&camera.y<0&&o.geometry?.boundingBox?.distanceToPoint(camera)<15))add(o)
+    }
+    if(underground){add(items.geo_roads);add(items.geo_avenue);add(items.geo_flora)}
+    if(ch>4&&(ch<34||ch>38))add(base);
+   }
+   for(let o of list)o.visible=false;
    if(ch>=34&&ch<=38||ch<=4)base.visible=true
  }
  function setTime(s){
@@ -108,9 +115,13 @@ function makeDistrict(T,ctx,data) {
    let www=(s.dist[Math.min(Math.floor(t),tr.at(-1)[0])]-s.dist[Math.min(Math.floor(t),tr[0][0])])/.311;
    wheels.forEach((w,i)=>w.rotation.z=old.w[i]-www);
    base.updateMatrixWorld(true);
-   for(let [o,b] of blocks){
-     let range=(o.name==='IFC'?2000:1470)+b.radius;
-     o.visible=ctx.cam.position.distanceToSquared(b.center)<range*range
+   const cp=ctx.cam.position;
+   if((cp.x-cullX)**2+(cp.y-cullY)**2+(cp.z-cullZ)**2>64){
+    cullX=cp.x;cullY=cp.y;cullZ=cp.z;
+    for(let [o,b,style] of blocks){
+     let range=(style===1?450:o.name==='IFC'?1300:900)+b.radius;
+     o.visible=cp.distanceToSquared(b.center)<range*range
+    }
    }
  }
  return {world,docks,show,hide,maskBase,unmask,setTime}
