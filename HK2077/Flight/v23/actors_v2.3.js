@@ -264,5 +264,106 @@ function makeDistrict(T,ctx,data) {
     }
    }
  }
- return {world,docks,show,hide,maskBase,unmask,setTime}
+ // Optional drop-in GLB replacement for hero actors (Route B).
+ // Reuses verified assets in HK2077/Assets/, aligning scale/center to each procedural dock group.
+ const heroAssetBase='https://raw.githubusercontent.com/yufengsika/hk-island-assets/2077/HK2077/Assets/';
+ const heroGLBs={},heroLoaded=new Set();
+ const defaultHeroURLs={
+  Shuttle04:heroAssetBase+'HK2077_04_Transfer_v2.0.glb',
+  Pearl:heroAssetBase+'HK2077_03_Pearl_v2.0.glb',
+  Pearl2:heroAssetBase+'HK2077_03_Pearl_v2.0.glb',
+  Star:heroAssetBase+'HK2077_08_Ferry_v2.0.glb'
+ };
+ function localBounds(root,skip){
+  let min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9],found=false;
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{
+   if(!o.isMesh||!o.geometry?.attributes?.position)return;
+   if(skip&&skip(o))return;
+   const p=o.geometry.attributes.position,m=o.matrixWorld.elements;
+   for(let i=0;i<p.count;i++){
+    const lx=p.getX(i),ly=p.getY(i),lz=p.getZ(i);
+    const x=m[0]*lx+m[4]*ly+m[8]*lz+m[12];
+    const y=m[1]*lx+m[5]*ly+m[9]*lz+m[13];
+    const z=m[2]*lx+m[6]*ly+m[10]*lz+m[14];
+    if(x<min[0])min[0]=x;if(x>max[0])max[0]=x;
+    if(y<min[1])min[1]=y;if(y>max[1])max[1]=y;
+    if(z<min[2])min[2]=z;if(z>max[2])max[2]=z;
+    found=true;
+   }
+  });
+  if(!found)return null;
+  return {min,max,cx:(min[0]+max[0])/2,cy:(min[1]+max[1])/2,cz:(min[2]+max[2])/2,sx:max[0]-min[0],sy:max[1]-min[1],sz:max[2]-min[2]};
+ }
+ function tuneGLBMaterials(root,isShuttle){
+  root.traverse(o=>{
+   if(!o.isMesh||!o.material)return;
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   for(const mat of mats){
+    if(!mat.isMeshStandardMaterial)continue;
+    const nm=(mat.name||'').toLowerCase();
+    if(mat.transparent||/glass|wind|clear|smoke|ice/.test(nm)){
+     mat.envMapIntensity=Math.max(mat.envMapIntensity||1,1.9);
+     mat.roughness=Math.min(mat.roughness??.2,.1);
+     if(mat.transparent){mat.depthWrite=false;mat.opacity=Math.max(mat.opacity??.25,.24)}
+    }else if(/metal|steel|chrome|silver|titanium|brass|rail|alum/.test(nm)){
+     mat.metalness=Math.max(mat.metalness??0,.78);
+     mat.roughness=Math.min(mat.roughness??.5,.3);
+     mat.envMapIntensity=Math.max(mat.envMapIntensity||1,1.5);
+    }else if(/lamp|emiss|light|led|cyan|amber/.test(nm)){
+     mat.envMapIntensity=1;
+    }else{
+     mat.envMapIntensity=Math.max(mat.envMapIntensity||1,isShuttle?1.25:1.35);
+    }
+   }
+   o.castShadow=!isShuttle||!o.material?.transparent;
+   o.receiveShadow=true;
+  });
+ }
+ async function loadHeroGLB(key,url){
+  if(!T.GLTF||!docks.has(key)||heroLoaded.has(key))return false;
+  heroLoaded.add(key);heroGLBs[key]='loading';
+  try{
+   const gltf=await T.GLTF.loadAsync(url);
+   const host=docks.get(key);
+   const fallbackMeshes=host.children.filter(c=>c.isMesh);
+   const savedPos=host.position.clone(),savedRot=host.rotation.clone();
+   host.position.set(0,0,0);host.rotation.set(0,0,0);
+   const target=localBounds(host,o=>!o.isMesh||o.parent!==host);
+   const wrap=new T.Group();wrap.name=key+'.GLB';wrap.add(gltf.scene);
+   tuneGLBMaterials(gltf.scene,key==='Shuttle04');
+   const src=localBounds(wrap);
+   if(target&&src&&src.sx>0&&src.sy>0&&src.sz>0){
+    const s=Math.min(target.sx/Math.max(src.sx,.01),target.sy/Math.max(src.sy,.01),target.sz/Math.max(src.sz,.01));
+    // If rotated ~90deg on XZ relative to target, orient to match length axis
+    if((target.sx>target.sz*1.35&&src.sz>src.sx*1.35)||(target.sz>target.sx*1.35&&src.sx>src.sz*1.35)){
+     gltf.scene.rotation.y=Math.PI/2;
+     const srcR=localBounds(wrap);
+     if(srcR){
+      const sr=Math.min(target.sx/Math.max(srcR.sx,.01),target.sy/Math.max(srcR.sy,.01),target.sz/Math.max(srcR.sz,.01));
+      wrap.scale.setScalar(sr);
+      const aligned=localBounds(wrap);
+      if(aligned)wrap.position.set(target.cx-aligned.cx,target.min[1]-aligned.min[1],target.cz-aligned.cz);
+     }
+    }else{
+     wrap.scale.setScalar(s);
+     const aligned=localBounds(wrap);
+     if(aligned)wrap.position.set(target.cx-aligned.cx,target.min[1]-aligned.min[1],target.cz-aligned.cz);
+    }
+   }
+   host.position.copy(savedPos);host.rotation.copy(savedRot);
+   for(const m of fallbackMeshes)m.visible=false;
+   host.add(wrap);
+   heroGLBs[key]='ready';
+   return true;
+  }catch(err){
+   heroGLBs[key]='fallback';
+   console.warn('[v2.3 GLB fallback]',key,err?.message||err);
+   return false;
+  }
+ }
+ function preloadHeroes(){
+  for(const [k,u] of Object.entries(defaultHeroURLs))loadHeroGLB(k,u);
+ }
+ return {world,docks,show,hide,maskBase,unmask,setTime,loadHeroGLB,preloadHeroes,heroGLBs}
 }

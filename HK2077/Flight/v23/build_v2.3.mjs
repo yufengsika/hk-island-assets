@@ -12,7 +12,7 @@ function bundle(read){
  function patch(a,b){if(app.split(a).length!==2)throw Error('Base contract mismatch: '+a);app=app.replace(a,()=>b)}
  patch('v2.1</title>','v2.3　維港環線（優化版）</title>');
  patch('v2.1</b><progress','v2.3　/　維港環線</b><progress');
- patch('window.justView=','window.transit22.attach(d,g,lr,{V:B,Group:gt,Geo:Rt,Attr:pt,Mesh:je,Std:gn,Basic:Ft,Canvas:js}),window.justView=');
+ patch('window.justView=','window.transit22.attach(d,g,lr,{V:B,Group:gt,Geo:Rt,Attr:pt,Mesh:je,Std:gn,Basic:Ft,Canvas:js,GLTF:Qx}),window.justView=');
  patch('lr?.active?lr.tick(y):g?g.tick(y)','window.transit22.active?window.transit22.tick(y):lr?.active?lr.tick(y):g?g.tick(y)');
  patch('lr?.cull();let','lr?.cull();window.transit22.before();let');
  patch('Ch.reflect(Ct,lr?.active||ot.cpu?0:r,i),ot.render(Ot,Ct)','Ch.reflect(Ct,lr?.active||ot.cpu||window.transit22.active&&(Ct.position.y<2||Ct.position.y>160)?0:r,i),ot.render(Ot,Ct),window.transit22.after()');

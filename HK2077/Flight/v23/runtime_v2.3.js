@@ -27,6 +27,7 @@ function bootTransit22(workerSource){
   const flightPosition=new T.V(),hud=document.getElementById('hud');
   let model,ui;
   try{model=makeDistrict(T,ctx,kit)}catch(e){fail(e);return}
+  if(!query.has('noglb'))model.preloadHeroes?.();
   let enabled=false,flight=false,drag=null,yaw=0,tilt=0,spareYaw=0,spareTilt=0,side=0,outside=false,muted=false,lastSpeed=0,lastTime=0,prior=null,effectAt=0,conceal=false,first=true,lastShadowHigh=false;
   const lastShadowPos=new T.V();
   const fx=kit.effects.map(([k,t])=>[k,t*24]).sort((a,b)=>a[1]-b[1]);
@@ -155,9 +156,9 @@ function bootTransit22(workerSource){
     ui.update({flight,z:cam.position.y,speed:lastSpeed,outside});
     ctx.render()
   }
-  function snapshot(){return {version:'2.3',active:enabled,chapter:S.ch+1,title:S.chap[S.ch].cn,flight,hold:S.hold?.action||'',riding:S.ride?.label||'',auto:S.auto,paused:S.paused,km:S.dist[S.i]/1000,stops:S.stops.length,departures:S.departures.length,objects:model.docks.size,pose:cam.position.toArray(),finished:S.ended}}
+  function snapshot(){return {version:'2.3',active:enabled,chapter:S.ch+1,title:S.chap[S.ch].cn,flight,hold:S.hold?.action||'',riding:S.ride?.label||'',auto:S.auto,paused:S.paused,km:S.dist[S.i]/1000,stops:S.stops.length,departures:S.departures.length,objects:model.docks.size,heroGLBs:model.heroGLBs,pose:cam.position.toArray(),finished:S.ended}}
   host.disabled=false;host.textContent='T　維港環線';host.onclick=toggle;
-  game.live={event,tick,toggle,snapshot,get active(){return enabled},before:()=>model.maskBase(cam.position,S.ch),after:()=>model.unmask()};
+  game.live={event,tick,toggle,snapshot,loadHeroGLB:(k,u)=>model.loadHeroGLB(k,u),get active(){return enabled},before:()=>model.maskBase(cam.position,S.ch),after:()=>model.unmask()};
   let firstChapter=Number(query.get('stop')||entry.match(/^stop-(\d+)$/)?.[1]||1);
   if(Number.isInteger(firstChapter)&&firstChapter>1)seek(firstChapter-1);
   if(query.has('tour')||entry==='tour')S.toggle();
@@ -170,5 +171,5 @@ function bootTransit22(workerSource){
   load();install()
  }
  if(!query.has('view'))load();
- return {attach,get active(){return !!game?.live?.active},get state(){return game?.live?.snapshot()||{version:'2.3',loaded,failed}},tick(d){game.live.tick(d)},before(){if(game?.live?.active)game.live.before()},after(){if(game?.live?.active)game.live.after()}}
+ return {attach,loadHeroGLB:(k,u)=>game?.live?.loadHeroGLB?.(k,u),get active(){return !!game?.live?.active},get state(){return game?.live?.snapshot()||{version:'2.3',loaded,failed}},tick(d){game.live.tick(d)},before(){if(game?.live?.active)game.live.before()},after(){if(game?.live?.active)game.live.after()}}
 }
