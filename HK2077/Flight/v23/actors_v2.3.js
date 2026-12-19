@@ -14,18 +14,18 @@ function makeDistrict(T,ctx,data) {
  }
  const hash=(x,y)=>{let h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
  const stoneMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#e8e6e0';c.fillRect(0,0,s,s);
+  c.fillStyle='#bebcb6';c.fillRect(0,0,s,s);
   const rows=4,cols=2,rh=s/rows,cw=s/cols;
   for(let r=0;r<rows;r++){
    const off=(r%2)*cw*.5;
    for(let col=-1;col<=cols;col++){
-    const x=col*cw+off,y=r*rh,tone=206+Math.floor(hash(col+r*7,r*3)*38);
+    const x=col*cw+off,y=r*rh,tone=168+Math.floor(hash(col+r*7,r*3)*34);
     c.fillStyle=`rgb(${tone},${tone-1},${tone-4})`;c.fillRect(x+3,y+3,cw-6,rh-6);
-    c.strokeStyle='rgba(255,255,255,0.28)';c.lineWidth=2;c.strokeRect(x+4,y+4,cw-8,rh-8);
+    c.strokeStyle='rgba(255,255,255,0.16)';c.lineWidth=2;c.strokeRect(x+4,y+4,cw-8,rh-8);
    }
   }
-  for(let i=0;i<1800;i++){const x=hash(i,1)*s,y=hash(i,2)*s,v=175+Math.floor(hash(i,3)*70);c.fillStyle=`rgba(${v},${v},${v-3},0.22)`;c.fillRect(x,y,3,2)}
-  c.strokeStyle='rgba(58,60,62,0.55)';c.lineWidth=4;
+  for(let i=0;i<1800;i++){const x=hash(i,1)*s,y=hash(i,2)*s,v=140+Math.floor(hash(i,3)*60);c.fillStyle=`rgba(${v},${v},${v-3},0.22)`;c.fillRect(x,y,3,2)}
+  c.strokeStyle='rgba(46,48,50,0.62)';c.lineWidth=4;
   for(let r=0;r<=rows;r++){c.beginPath();c.moveTo(0,r*rh);c.lineTo(s,r*rh);c.stroke()}
   for(let r=0;r<rows;r++){const off=(r%2)*cw*.5;for(let col=0;col<=cols;col++){const x=col*cw+off;c.beginPath();c.moveTo(x,r*rh);c.lineTo(x,(r+1)*rh);c.stroke()}}
  },true);
@@ -68,11 +68,11 @@ function makeDistrict(T,ctx,data) {
   c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
  });
  const coachMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#f5f6f7';c.fillRect(0,0,s,s);
-  for(let i=0;i<1600;i++){const x=hash(i,9)*s,y=hash(i,10)*s,v=230+Math.floor(hash(i,11)*25);c.fillStyle=`rgba(${v},${v},${v},0.3)`;c.fillRect(x,y,2,2)}
-  c.strokeStyle='rgba(32,38,44,0.34)';c.lineWidth=3;
+  c.fillStyle='#cfd3d6';c.fillRect(0,0,s,s);
+  for(let i=0;i<1600;i++){const x=hash(i,9)*s,y=hash(i,10)*s,v=190+Math.floor(hash(i,11)*30);c.fillStyle=`rgba(${v},${v},${v},0.26)`;c.fillRect(x,y,2,2)}
+  c.strokeStyle='rgba(28,34,40,0.46)';c.lineWidth=3;
   c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
-  c.strokeStyle='rgba(255,255,255,0.28)';c.lineWidth=1.5;
+  c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=1.5;
   c.strokeRect(5,5,246,246);c.strokeRect(261,5,246,246);c.strokeRect(5,261,246,246);c.strokeRect(261,261,246,246);
  },true);
  const curtainMap=makeTex(512,(c,s)=>{
@@ -125,18 +125,19 @@ function makeDistrict(T,ctx,data) {
   for(let y=0;y<s;y+=4)for(let x=0;x<s;x+=4){const v=((x+y)&4)?215:238;c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,4,4)}
  },true);
  const materials=[
-  std({map:concMap,roughnessMap:stoneRough,bumpMap:concMap,bumpScale:.038,roughness:1,metalness:.03,envMapIntensity:.7}),
-  std({side:2,transparent:true,opacity:.28,depthWrite:false,roughness:.06,metalness:.25,envMapIntensity:2,forceSinglePass:true}),
+  std({map:concMap,roughnessMap:stoneRough,bumpMap:concMap,bumpScale:.038,roughness:1,metalness:.03,envMapIntensity:.45}),
+  std({side:2,transparent:true,opacity:.18,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),
   basic({side:2,vertexColors:true,toneMapped:false}),
-  std({map:metalMap,roughnessMap:metalBrush,bumpMap:metalBrush,bumpScale:.034,metalness:.85,roughness:.74,envMapIntensity:1.55}),
-  std({map:curtainMap,roughnessMap:curtainRough,bumpMap:curtainRough,bumpScale:.042,metalness:.58,roughness:.62,envMapIntensity:1.65}),
-  std({map:coachMap,roughnessMap:flakeRough,bumpMap:coachMap,bumpScale:.024,metalness:.36,roughness:.82,envMapIntensity:1.5}),
-  std({map:asphaltMap,bumpMap:asphaltMap,bumpScale:.042,roughness:.94,metalness:0,envMapIntensity:.38}),
-  std({map:stoneMap,roughnessMap:stoneRough,bumpMap:stoneMap,bumpScale:.045,roughness:.86,metalness:.02,envMapIntensity:.85}),
-  std({map:fabricMap,roughnessMap:concMap,roughness:.84,metalness:0,envMapIntensity:.6}),
-  std({map:officeMap,roughnessMap:curtainRough,roughness:.78,metalness:.2,envMapIntensity:1.2}),
-  std({side:2,roughness:.07,metalness:.4,envMapIntensity:1.95})
+  std({map:metalMap,roughnessMap:metalBrush,bumpMap:metalBrush,bumpScale:.034,metalness:.78,roughness:.78,envMapIntensity:1.1}),
+  std({map:curtainMap,roughnessMap:curtainRough,bumpMap:curtainRough,bumpScale:.042,metalness:.5,roughness:.64,envMapIntensity:1.3}),
+  std({map:coachMap,roughnessMap:flakeRough,bumpMap:coachMap,bumpScale:.024,metalness:.26,roughness:.88,envMapIntensity:.85}),
+  std({map:asphaltMap,bumpMap:asphaltMap,bumpScale:.042,roughness:.94,metalness:0,envMapIntensity:.3}),
+  std({map:stoneMap,roughnessMap:stoneRough,bumpMap:stoneMap,bumpScale:.045,roughness:.9,metalness:.02,envMapIntensity:.48}),
+  std({map:fabricMap,roughnessMap:concMap,roughness:.88,metalness:0,envMapIntensity:.4}),
+  std({map:officeMap,roughnessMap:curtainRough,roughness:.8,metalness:.18,envMapIntensity:1.05}),
+  std({side:2,roughness:.09,metalness:.25,envMapIntensity:1.35})
  ];
+ const baseEnvIntensity=materials.map(m=>m.envMapIntensity??1);
  function group(k){
   if(!k)return world;
   if(!docks.has(k)){
@@ -175,7 +176,7 @@ function makeDistrict(T,ctx,data) {
     }
   }
   const tex=new T.Canvas(sheet);tex.colorSpace='srgb';tex.anisotropy=2;
-  const mat=basic({side:2,map:tex,alphaTest:.13,polygonOffset:true,polygonOffsetFactor:-2});
+  const mat=basic({side:2,map:tex,alphaTest:.13,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
   for(let [k,parts] of quads){
    const geom=new T.Geo();geom.setAttribute('position',new T.Attr(new Float32Array(parts.p),3));geom.setAttribute('uv',new T.Attr(new Float32Array(parts.uv),2));
    group(k).add(new T.Mesh(geom,mat))
@@ -228,18 +229,31 @@ function makeDistrict(T,ctx,data) {
          /^(?:near_|local_)/.test(o.name)&&camera.y<0&&o.geometry?.boundingBox?.distanceToPoint(camera)<15))add(o)
     }
     if(underground){add(items.geo_roads);add(items.geo_avenue);add(items.geo_flora)}
+    if(ch>=3&&ch<=4)add(items.geo_flora);
     if(ch>4&&(ch<34||ch>38))add(base);
    }
    for(let o of list)o.visible=false;
    if(ch>=34&&ch<=38||ch<=4)base.visible=true
  }
+ const showHand=typeof location!=='undefined'&&location.search.includes('hand=1');
+ const indoorCh=new Set([4,5,6,7,8,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,39,40,41,42,50,51,52,53,54,55]);
+ let lastIndoor=null;
  function setTime(s){
    let t=s.t,C=s.ch,tracks=data.tracks;
+   const indoor=indoorCh.has(C)||ctx.cam.position.y<1.1;
+   if(indoor!==lastIndoor){
+    lastIndoor=indoor;
+    const k=indoor?.42:1;
+    for(let i=0;i<materials.length;i++)if(materials[i].isMeshStandardMaterial)materials[i].envMapIntensity=baseEnvIntensity[i]*k;
+   }
    for(let [k,o] of docks){
+    if(k==='Hand'&&!showHand){o.visible=false;continue}
     if(k.endsWith('.Stair')){
+      if(heroGLBs[k.split('.')[0]]==='ready'){o.visible=false;continue}
       let pre=k==='Pearl.Stair',v=tracks[pre?'Pearl':'Pearl2'][0];
       o.visible=pre||t<=37010;pose(o,v.slice(1));continue
     }
+    if(k.endsWith('.Hatch')&&heroGLBs[k.split('.')[0]]==='ready'){o.visible=false;continue}
     let track=tracks[k],bounds=span[k];
     if(bounds){o.visible=C>=bounds[0]&&C<=bounds[1]&&(k!=='Hand'||t<=112);if(!o.visible)continue}
     if(!track)continue;
@@ -353,6 +367,8 @@ function makeDistrict(T,ctx,data) {
    }
    host.position.copy(savedPos);host.rotation.copy(savedRot);
    for(const m of fallbackMeshes)m.visible=false;
+   if(docks.has(key+'.Hatch'))docks.get(key+'.Hatch').visible=false;
+   if(docks.has(key+'.Stair'))docks.get(key+'.Stair').visible=false;
    host.add(wrap);
    heroGLBs[key]='ready';
    return true;

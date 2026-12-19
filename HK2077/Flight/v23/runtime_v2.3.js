@@ -149,8 +149,8 @@ function bootTransit22(workerSource){
     sound.tick(dt,{kind,speed:lastSpeed,enabled:run&&!muted,inside:kind!=='walk'||cam.position.y<0,volume:.58});
     stage.props.uClock.value+=dt;
     ctx.streetlife?.update(dt);ctx.mixers.forEach(m=>m.update(dt));
-    const shadowHigh=cam.position.y>120,now=performance.now();
-    if(first||shadowHigh!==lastShadowHigh||cam.position.distanceToSquared(lastShadowPos)>36&&now-lastTime>(ctx.renderer.cpu?2000:600)){
+    const shadowHigh=lastShadowHigh?cam.position.y>110:cam.position.y>130,now=performance.now();
+    if(first||shadowHigh!==lastShadowHigh||cam.position.distanceToSquared(lastShadowPos)>144&&now-lastTime>(ctx.renderer.cpu?2400:800)){
       stage.shadow(cam.position,shadowHigh,first);lastShadowPos.copy(cam.position);lastShadowHigh=shadowHigh;lastTime=now;first=false
     }
     ui.update({flight,z:cam.position.y,speed:lastSpeed,outside});
