@@ -81,23 +81,38 @@ function packageDistricts(send) {
   add(plane,n=>n.endsWith('Gullwing')?id+'.Hatch':n.endsWith('ApronStair')?id+'.Stair':id);
  }
  for(const row of rows.values()){
-  let {k,style,len,zone}=row, p=new Float32Array(3*len),n=new Int8Array(3*len),c=new Uint8Array(3*len);
-  let scale=uvScale[style]||0, uv=scale?new Float32Array(2*len):null;
+  let {k,style,len,zone}=row;
+  let scale=uvScale[style]||0;
+  // Deduplicate shared vertices (position + normal + color + UV) into an indexed BufferGeometry.
+  const map=new Map(),up=[],un=[],uc=[],uuv=scale?[]:null,idx=new Uint32Array(len);
+  let uCount=0;
   for(let i=0;i<len;i++){
-   const b=row.parts[Math.floor(i/2304)],w=(i%2304)*5,f=b.floats;
-   for(let j=0;j<3;j++){p[3*i+j]=f[w+j];n[3*i+j]=b[w*4+12+j];c[3*i+j]=b[w*4+16+j]}
-   if(uv){
-    const px=p[3*i],py=p[3*i+1],pz=p[3*i+2];
-    const ax=Math.abs(n[3*i]),ay=Math.abs(n[3*i+1]),az=Math.abs(n[3*i+2]);
-    if(ay>=ax&&ay>=az){uv[2*i]=px*scale;uv[2*i+1]=pz*scale}
-    else if(ax>=az){uv[2*i]=pz*scale;uv[2*i+1]=py*scale}
-    else{uv[2*i]=px*scale;uv[2*i+1]=py*scale}
+   const b=row.parts[Math.floor(i/2304)],w=(i%2304)*5,f=b.floats,o=w*4;
+   const px=f[w],py=f[w+1],pz=f[w+2];
+   const nx=b[o+12]>127?b[o+12]-256:b[o+12],ny=b[o+13]>127?b[o+13]-256:b[o+13],nz=b[o+14]>127?b[o+14]-256:b[o+14];
+   const cr=b[o+16],cg=b[o+17],cb=b[o+18];
+   let su=0,sv=0;
+   if(scale){
+    const ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz);
+    if(ay>=ax&&ay>=az){su=px*scale;sv=pz*scale}
+    else if(ax>=az){su=pz*scale;sv=py*scale}
+    else{su=px*scale;sv=py*scale}
    }
+   const key=`${Math.round(px*1000)},${Math.round(py*1000)},${Math.round(pz*1000)},${nx},${ny},${nz},${cr},${cg},${cb}`;
+   let vi=map.get(key);
+   if(vi===undefined){
+    vi=uCount++;map.set(key,vi);
+    up.push(px,py,pz);un.push(nx,ny,nz);uc.push(cr,cg,cb);
+    if(uuv)uuv.push(su,sv);
+   }
+   idx[i]=vi;
   }
   row.parts.length=0;
-  const item={k,style,p,n,c,zone};
-  transfers.push(p.buffer,n.buffer,c.buffer);
-  if(uv){item.uv=uv;transfers.push(uv.buffer)}
+  const p=new Float32Array(up),n=new Int8Array(un),c=new Uint8Array(uc);
+  const index=uCount<=65535?new Uint16Array(idx):idx;
+  const item={k,style,p,n,c,idx:index,zone};
+  transfers.push(p.buffer,n.buffer,c.buffer,index.buffer);
+  if(uuv){const uv=new Float32Array(uuv);item.uv=uv;transfers.push(uv.buffer)}
   all.push(item)
  }
  const {camera,tracks,chap,effects,departures}=trip;

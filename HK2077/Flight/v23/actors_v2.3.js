@@ -150,6 +150,7 @@ function makeDistrict(T,ctx,data) {
    let b=new T.Geo();b.setAttribute('position',new T.Attr(row.p,3));
    b.setAttribute('normal',new T.Attr(row.n,3,true));b.setAttribute('color',new T.Attr(row.c,3,true));
    if(row.uv)b.setAttribute('uv',new T.Attr(row.uv,2));
+   if(row.idx)b.setIndex(new T.Attr(row.idx,1));
    b.computeBoundingSphere();
    const s=row.style,o=new T.Mesh(b,materials[s]);o.name=row.k||row.zone;o.receiveShadow=s!==1&&s!==2;
    o.castShadow=s!==1&&s!==2&&s!==4&&s!==9&&s!==10&&row.k!=='Hand'&&(!!row.k||row.zone==='IFC');
