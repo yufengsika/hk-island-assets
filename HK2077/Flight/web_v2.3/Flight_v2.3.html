@@ -547,7 +547,7 @@ float archRand(vec2 a){vec3 m=fract(vec3(a.xyx)*vec3(.1031,.11369,.13787));m+=do
 float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smoothstep(w-.45*a,w+.55*a,abs(x));}`;
    let fx='';
    if(mode==='stone'){
-    // Two IFC granite joints (2.165m x 1.15m), bevel catchlight, per-slab tone, contact AO
+    // Two IFC granite joints (2.165m x 1.15m), rich bevel catchlight, per-slab tone, deep contact AO
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
@@ -556,14 +556,15 @@ float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smooths
  vec2 lf=fract(sg/sp)-.5;
  vec2 lm=lf*sp;
  float rc=archRand(cell*1.61);
- float gap=max(archStripe(lm.x,.009),archStripe(lm.y,.008));
- float bev=max(archStripe(lm.x-.016,.006),archStripe(lm.y+.016,.006));
- float aoH=mix(1.,1.-.36*exp(-abs(fract(vArchWPos.y/4.1)*4.1)*2.4),.85);
- diffuseColor.rgb*=(.86+.22*rc)*aoH;
- diffuseColor.rgb*=1.+bev*.26-gap*.62;
+ float gap=max(archStripe(lm.x,.011),archStripe(lm.y,.010));
+ float bev=max(archStripe(lm.x-.018,.007),archStripe(lm.y+.018,.007));
+ float aoH=1.-.46*exp(-abs(fract(vArchWPos.y/4.1)*4.1)*2.4);
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.48))*.82;
+ diffuseColor.rgb*=(.82+.28*rc)*aoH;
+ diffuseColor.rgb*=1.+bev*.34-gap*.72;
 }`;
    }else if(mode==='conc'){
-    // Precast architectural concrete module seams (2.4m x 1.6m) + vertical contact shadow
+    // Precast architectural concrete module seams (2.4m x 1.6m) + rich contrast + contact shadow
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
@@ -571,9 +572,10 @@ float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smooths
  vec2 cell=floor(sg/sp);
  vec2 lm=(fract(sg/sp)-.5)*sp;
  float rc=archRand(cell*2.17);
- float gap=max(archStripe(lm.x,.008),archStripe(lm.y,.008));
- float aoH=1.-.32*exp(-abs(fract(vArchWPos.y/4.0)*4.0)*2.2);
- diffuseColor.rgb*=(.88+.18*rc)*aoH*(1.-gap*.46);
+ float gap=max(archStripe(lm.x,.010),archStripe(lm.y,.010));
+ float aoH=1.-.42*exp(-abs(fract(vArchWPos.y/4.0)*4.0)*2.2);
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.45))*.78;
+ diffuseColor.rgb*=(.84+.24*rc)*aoH*(1.-gap*.62);
 }`;
    }else if(mode==='steel'){
     // Brushed anisotropic flutes + recessed panel seam (gate.frag metal lobe)
@@ -582,17 +584,18 @@ float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smooths
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
  float flute=.5+.5*sin(sg.x*42.+sg.y*12.);
  vec2 lm=(fract(sg/vec2(1.8,2.2))-.5)*vec2(1.8,2.2);
- float seam=max(archStripe(lm.x,.007),archStripe(lm.y,.007));
- diffuseColor.rgb*=(.86+.2*flute)*(1.-seam*.42);
+ float seam=max(archStripe(lm.x,.009),archStripe(lm.y,.009));
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.25))*.88;
+ diffuseColor.rgb*=(.78+.32*flute)*(1.-seam*.52);
 }`;
    }else if(mode==='coach'){
-    // Subtle vehicle/lift panel seam + indoor bright white clamping
+    // Rich storefront/vehicle/lift panels (kill pastel washout) + panel seam
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
  vec2 lm=(fract(sg/vec2(2.1,1.6))-.5)*vec2(2.1,1.6);
- float seam=max(archStripe(lm.x,.006),archStripe(lm.y,.006));
- diffuseColor.rgb*=(1.-seam*.28);
+ float seam=max(archStripe(lm.x,.008),archStripe(lm.y,.008));
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.45))*.84*(1.-seam*.42);
 }`;
    }
    // Indoor blowout suppression + architectural floor/wall/ceiling separation
@@ -612,9 +615,9 @@ if(uIndoor>0.01){
    if(mode==='glass'){
     sh.fragmentShader=sh.fragmentShader.replace(
      '#include <opaque_fragment>',
-     `float fres=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);
-      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.55,.8,1.)+vec3(.04,.09,.15),fres*.65);
-      outgoingLight*=mix(1.,.48,uIndoor);
+     `float fres=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.2);
+      outgoingLight=outgoingLight*vec3(.52,.68,.82)*(0.72+0.68*fres);
+      outgoingLight*=mix(1.,.52,uIndoor);
       #include <opaque_fragment>`
     );
    }
@@ -623,27 +626,27 @@ if(uIndoor>0.01){
  }
  const materials=[
   // 0: Concrete / corridors / platforms — 4-map PBR + precast seams + polygonOffset against v2.1 street
-  patchArchMaterial(std({map:realPaver||undefined,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.72,roughness:.92,metalness:.02,envMapIntensity:.42,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
-  // 1: Clear transparent glass — crisp Fresnel glazing (no skyscraper mullions)
-  patchArchMaterial(std({side:2,transparent:true,opacity:.2,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),'glass'),
+  patchArchMaterial(std({map:realPaver||undefined,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.82,roughness:.92,metalness:.02,envMapIntensity:.32,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
+  // 1: Clear transparent glass — deep architectural tint, crisp Fresnel, zero milky haze
+  patchArchMaterial(std({side:2,transparent:true,opacity:.14,depthWrite:false,color:0x1b303d,roughness:.05,metalness:.2,envMapIntensity:.95,forceSinglePass:true}),'glass'),
   // 2: Emissive lamps / screens / dials
   basic({side:2,vertexColors:true,toneMapped:false}),
   // 3: Brushed / machined metal — hkSteel + baked AO + anisotropic flute sheen
-  patchArchMaterial(std({map:realSteel||undefined,roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.5,bumpMap:realSteel||undefined,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.1}),'steel'),
+  patchArchMaterial(std({map:realSteel||undefined,roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.55,bumpMap:realSteel||undefined,bumpScale:.022,metalness:.86,roughness:.52,envMapIntensity:.98}),'steel'),
   // 4: Building curtain wall spandrels — crisp mullion grid + mineral normal
-  patchArchMaterial(std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.02,metalness:.52,roughness:.6,envMapIntensity:1.25}),'coach'),
-  // 5: Vehicle coachwork / lift painted panels — sleek satin finish + panel seam + indoor clamp
-  patchArchMaterial(std({roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.45,metalness:.24,roughness:.56,envMapIntensity:.85}),'coach'),
+  patchArchMaterial(std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.024,metalness:.55,roughness:.58,envMapIntensity:1.15}),'coach'),
+  // 5: Vehicle coachwork / lift / storefront panels — rich saturated satin finish
+  patchArchMaterial(std({roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.52,metalness:.22,roughness:.58,envMapIntensity:.68}),'coach'),
   // 6: Asphalt / rubber / dark matte — 4-map PBR + polygonOffset against v2.1 Man Cheung St asphalt
-  patchArchMaterial(std({map:realAsphalt||undefined,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,aoMap:bakedAO,aoMapIntensity:.58,roughness:.94,metalness:0,envMapIntensity:.28,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
+  patchArchMaterial(std({map:realAsphalt||undefined,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,aoMap:bakedAO,aoMapIntensity:.65,roughness:.94,metalness:0,envMapIntensity:.22,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
   // 7: Stone / tile / IFC & station cladding — Two IFC granite joints + 4-map PBR + polygonOffset
-  patchArchMaterial(std({map:realGranite||undefined,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.75,roughness:.88,metalness:.02,envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'stone'),
+  patchArchMaterial(std({map:realGranite||undefined,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.85,roughness:.88,metalness:.02,envMapIntensity:.36,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'stone'),
   // 8: Organic / fabric / POV arm
-  patchArchMaterial(std({roughnessMap:realMinRough||undefined,roughness:.88,metalness:0,envMapIntensity:.34}),'coach'),
+  patchArchMaterial(std({roughnessMap:realMinRough||undefined,roughness:.88,metalness:0,envMapIntensity:.28}),'coach'),
   // 9: Warm illuminated office towers
-  std({map:officeMap,roughnessMap:curtainRough,roughness:.78,metalness:.2,envMapIntensity:1.05}),
-  // 10: Smooth reflective vehicle / aircraft / lift glass (Fresnel, no skyscraper mullions)
-  patchArchMaterial(std({side:2,roughness:.07,metalness:.3,envMapIntensity:1.4}),'glass')
+  std({map:officeMap,roughnessMap:curtainRough,roughness:.78,metalness:.2,envMapIntensity:.95}),
+  // 10: Smooth reflective vehicle / aircraft / lift glass (deep tint + Fresnel, no skyscraper mullions)
+  patchArchMaterial(std({side:2,color:0x1a2e3b,roughness:.06,metalness:.36,envMapIntensity:1.35}),'glass')
  ];
  const baseEnvIntensity=materials.map(m=>m.envMapIntensity??1);
  function group(k){
