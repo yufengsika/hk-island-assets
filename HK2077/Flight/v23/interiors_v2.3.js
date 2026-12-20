@@ -10,37 +10,37 @@ function buildInteriors23(T, ctx, baseMaterials) {
  // Dedicated architectural interior materials (matched to the 3 approved lookdev concept boards)
  const mat = {
   gunmetal: std({
-   color: 0x262c32, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
-   metalness: .88, roughness: .28, envMapIntensity: 1.25
+   color: 0x58626c, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
+   metalness: .82, roughness: .30, envMapIntensity: 1.35
   }),
   stainless: std({
-   color: 0xbac4cc, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
-   metalness: .92, roughness: .22, envMapIntensity: 1.4
+   color: 0xd4dce4, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
+   metalness: .90, roughness: .20, envMapIntensity: 1.5
   }),
   bronze: std({
-   color: 0x8e775a, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
-   metalness: .86, roughness: .28, envMapIntensity: 1.3
+   color: 0xa89070, map: tex('hkSteel') || undefined, roughnessMap: tex('hkSteel') || undefined,
+   metalness: .82, roughness: .28, envMapIntensity: 1.35
   }),
   slateFloor: std({
-   color: 0x3b4046, map: tex('hkGranite') || undefined, normalMap: tex('hkStoneNormal') || undefined,
-   roughnessMap: tex('hkStoneRough') || undefined, metalness: .04, roughness: .36, envMapIntensity: .85
+   color: 0x4c5259, map: tex('hkGranite') || undefined, normalMap: tex('hkStoneNormal') || undefined,
+   roughnessMap: tex('hkStoneRough') || undefined, metalness: .04, roughness: .38, envMapIntensity: .9
   }),
   travertine: std({
-   color: 0xa89f92, map: tex('hkGranite') || undefined, normalMap: tex('hkMineralNormal') || undefined,
-   roughnessMap: tex('hkMineralRough') || undefined, metalness: .02, roughness: .64, envMapIntensity: .45
+   color: 0xb8afa2, map: tex('hkGranite') || undefined, normalMap: tex('hkMineralNormal') || undefined,
+   roughnessMap: tex('hkMineralRough') || undefined, metalness: .02, roughness: .62, envMapIntensity: .55
   }),
   darkSoffit: std({
-   color: 0x1b1f24, roughnessMap: tex('hkMineralRough') || undefined,
-   metalness: .35, roughness: .72, envMapIntensity: .3
+   color: 0x2c3138, roughnessMap: tex('hkMineralRough') || undefined,
+   metalness: .3, roughness: .68, envMapIntensity: .45
   }),
-  shadowGap: std({ color: 0x0b0d10, metalness: .1, roughness: .92, envMapIntensity: .12 }),
-  blackGlass: std({ color: 0x090d12, metalness: .25, roughness: .06, envMapIntensity: 1.6 }),
+  shadowGap: std({ color: 0x121519, metalness: .1, roughness: .9, envMapIntensity: .18 }),
+  blackGlass: std({ color: 0x0e141b, metalness: .25, roughness: .06, envMapIntensity: 1.55 }),
   clearGlass: std({
-   side: 2, color: 0x152530, transparent: true, opacity: .10, depthWrite: false,
-   metalness: .22, roughness: .04, envMapIntensity: .95, forceSinglePass: true
+   side: 2, color: 0x1b303e, transparent: true, opacity: .09, depthWrite: false,
+   metalness: .2, roughness: .04, envMapIntensity: .9, forceSinglePass: true
   }),
-  warmLED: basic({ color: 0xffd596 }),
-  cyanLED: basic({ color: 0x6ce8e0 })
+  warmLED: basic({ color: 0xffd99e }),
+  cyanLED: basic({ color: 0x72ece4 })
  };
 
  // Indexed geometry builder (merges parts by material key -> minimal draw calls)
@@ -177,19 +177,16 @@ function buildInteriors23(T, ctx, baseMaterials) {
   B.box('warmLED', X-.085, H+.032, .02, .018, .016, 2.26);
   B.box('warmLED', -X+.085, H+.032, .02, .018, .016, 2.26);
 
-  // 4 beveled gunmetal-titanium corner mullions + 2 slim mid-side mullions
+  // 4 beveled brushed-titanium corner mullions (keep center view completely unobstructed!)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-   B.bevelPost('gunmetal', sx*(X-.04), 0, H, .11, .11, .022)(.02 + sz*(Z-.04));
+   B.bevelPost('gunmetal', sx*(X-.04), 0, H, .11, .11, .024)(.02 + sz*(Z-.04));
    B.box('stainless', sx*(X-.095), H/2, .02 + sz*(Z-.095), .012, H-.12, .012);
   }
-  for (const sz of [-1, 1]) {
-   B.bevelPost('gunmetal', 0, 0, H, .065, .085, .014)(.02 + sz*(Z-.03));
-  }
-  // Diagonal structural stainless tension tie-rods on left & right side bays
+  // Diagonal structural stainless tension tie-rods near corners only (leaving wide panoramic vista)
   for (const sz of [-1, 1]) {
    const zp = .02 + sz*(Z-.065);
-   B.rod('stainless', [-X+.09, .14, zp], [-.06, H-.14, zp], .011, 8);
-   B.rod('stainless', [.06, H-.14, zp], [X-.09, .14, zp], .011, 8);
+   B.rod('stainless', [-X+.09, .14, zp], [-X+.68, H-.14, zp], .011, 8);
+   B.rod('stainless', [X-.68, H-.14, zp], [X-.09, .14, zp], .011, 8);
   }
 
   // Continuous brushed stainless handrail (Y = 0.96m) with underside warm LED glow & standoffs
@@ -218,7 +215,13 @@ function buildInteriors23(T, ctx, baseMaterials) {
    const zp = .02 + sz*(Z-.02);
    B.quad('clearGlass', [-X+.06, .04, zp], [X-.06, .04, zp], [X-.06, H-.04, zp], [-X+.06, H-.04, zp]);
   }
-  return B.buildGroup('Shuttle04.Interior23');
+  const grp = B.buildGroup('Shuttle04.Interior23');
+  if (T.PL) {
+   const warm = new T.PL(0xffd7a0, 2.4, 7.5, 1.7);
+   warm.position.set(0, 2.25, .02);
+   grp.add(warm);
+  }
+  return grp;
  }
 
  // 2) IFC Two / HKMA Elevator Cabin & Threshold Upgrade (Concept Render #1)
@@ -271,7 +274,13 @@ function buildInteriors23(T, ctx, baseMaterials) {
 
   // Front portal bronze jambs (open entrance on +Z side)
   for (const sx of [-1, 1]) B.bevelPost('bronze', cx+sx*(hx-.06), y0, y1, .14, .14, .024)(cz+hz-.06);
-  return B.buildGroup('F2Lift.Interior23');
+  const grp = B.buildGroup('F2Lift.Interior23');
+  if (T.PL) {
+   const warm = new T.PL(0xffd8a4, 3.0, 9.0, 1.6);
+   warm.position.set(cx, y1-.35, cz);
+   grp.add(warm);
+  }
+  return grp;
  }
 
  return { buildShuttle04, buildF2Lift };

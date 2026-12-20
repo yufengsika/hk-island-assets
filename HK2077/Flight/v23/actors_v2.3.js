@@ -109,7 +109,7 @@ float archRand(vec2 a){vec3 m=fract(vec3(a.xyx)*vec3(.1031,.11369,.13787));m+=do
 float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smoothstep(w-.45*a,w+.55*a,abs(x));}`;
    let fx='';
    if(mode==='stone'){
-    // Two IFC granite joints (2.165m x 1.15m), rich bevel catchlight, per-slab tone, deep contact AO
+    // Two IFC granite joints (2.165m x 1.15m), luminous balanced contrast (never crushed black)
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
@@ -118,15 +118,15 @@ float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smooths
  vec2 lf=fract(sg/sp)-.5;
  vec2 lm=lf*sp;
  float rc=archRand(cell*1.61);
- float gap=max(archStripe(lm.x,.011),archStripe(lm.y,.010));
- float bev=max(archStripe(lm.x-.018,.007),archStripe(lm.y+.018,.007));
- float aoH=1.-.46*exp(-abs(fract(vArchWPos.y/4.1)*4.1)*2.4);
- diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.48))*.82;
- diffuseColor.rgb*=(.82+.28*rc)*aoH;
- diffuseColor.rgb*=1.+bev*.34-gap*.72;
+ float gap=max(archStripe(lm.x,.010),archStripe(lm.y,.009));
+ float bev=max(archStripe(lm.x-.016,.006),archStripe(lm.y+.016,.006));
+ float aoH=1.-.28*exp(-abs(fract(vArchWPos.y/4.1)*4.1)*2.2);
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.18))*.94;
+ diffuseColor.rgb*=(.88+.20*rc)*aoH;
+ diffuseColor.rgb*=1.+bev*.26-gap*.55;
 }`;
    }else if(mode==='conc'){
-    // Precast architectural concrete module seams (2.4m x 1.6m) + rich contrast + contact shadow
+    // Precast architectural concrete module seams (2.4m x 1.6m) — balanced mid-grey, never pitch black
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
@@ -134,41 +134,46 @@ float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smooths
  vec2 cell=floor(sg/sp);
  vec2 lm=(fract(sg/sp)-.5)*sp;
  float rc=archRand(cell*2.17);
- float gap=max(archStripe(lm.x,.010),archStripe(lm.y,.010));
- float aoH=1.-.42*exp(-abs(fract(vArchWPos.y/4.0)*4.0)*2.2);
- diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.45))*.78;
- diffuseColor.rgb*=(.84+.24*rc)*aoH*(1.-gap*.62);
+ float gap=max(archStripe(lm.x,.009),archStripe(lm.y,.009));
+ float aoH=1.-.25*exp(-abs(fract(vArchWPos.y/4.0)*4.0)*2.0);
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.15))*.92;
+ diffuseColor.rgb*=(.90+.18*rc)*aoH*(1.-gap*.44);
 }`;
    }else if(mode==='steel'){
-    // Brushed anisotropic flutes + recessed panel seam (gate.frag metal lobe)
+    // Brushed titanium-steel flutes + subtle seam
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
  float flute=.5+.5*sin(sg.x*42.+sg.y*12.);
  vec2 lm=(fract(sg/vec2(1.8,2.2))-.5)*vec2(1.8,2.2);
- float seam=max(archStripe(lm.x,.009),archStripe(lm.y,.009));
- diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.25))*.88;
- diffuseColor.rgb*=(.78+.32*flute)*(1.-seam*.52);
+ float seam=max(archStripe(lm.x,.008),archStripe(lm.y,.008));
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.1))*.96;
+ diffuseColor.rgb*=(.86+.22*flute)*(1.-seam*.36);
 }`;
-   }else if(mode==='coach'){
-    // Rich storefront/vehicle/lift panels (kill pastel washout) + panel seam
+   }else if(mode==='coach'||mode==='district'){
+    // Balanced architectural facade/storefront/platform contrast (fixes washed-out pastel on streamed 2077 packs!)
     fx=`
 {
  vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
- vec2 lm=(fract(sg/vec2(2.1,1.6))-.5)*vec2(2.1,1.6);
+ vec2 sp=vec2(2.2,1.4);
+ vec2 cell=floor(sg/sp);
+ vec2 lm=(fract(sg/sp)-.5)*sp;
+ float rc=archRand(cell*1.73);
  float seam=max(archStripe(lm.x,.008),archStripe(lm.y,.008));
- diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.45))*.84*(1.-seam*.42);
+ float aoH=1.-.24*exp(-abs(fract(vArchWPos.y/3.8)*3.8)*2.0);
+ diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(0.)),vec3(1.24))*.90*(.90+.16*rc)*aoH*(1.-seam*.38);
 }`;
    }
-   // Indoor blowout suppression + architectural floor/wall/ceiling separation
+   // Indoor blowout suppression WITHOUT crushing into black: warm luminous architectural balance
    if(mode!=='glass'){
     fx+=`
 if(uIndoor>0.01){
- vec3 clamped=min(diffuseColor.rgb,vec3(.44,.43,.41));
- diffuseColor.rgb=mix(diffuseColor.rgb,clamped,uIndoor*.88);
+ vec3 clamped=min(diffuseColor.rgb,vec3(.62,.60,.57));
+ diffuseColor.rgb=mix(diffuseColor.rgb,clamped,uIndoor*.75);
+ diffuseColor.rgb=max(diffuseColor.rgb,vec3(.11,.10,.095)*uIndoor);
  float upW=clamp(vArchWNor.y*.5+.5,0.,1.);
- vec3 iTint=mix(vec3(.68,.73,.82),vec3(.88,.84,.78),upW);
- diffuseColor.rgb*=mix(vec3(1.),iTint,uIndoor*.55);
+ vec3 iTint=mix(vec3(.82,.84,.88),vec3(1.04,.98,.90),upW);
+ diffuseColor.rgb*=mix(vec3(1.),iTint,uIndoor*.45);
 }`;
    }
    sh.fragmentShader=sh.fragmentShader
@@ -318,16 +323,70 @@ if(uIndoor>0.01){
    for(let o of list)o.visible=false;
    if(ch>=34&&ch<=38||ch<=4)base.visible=true
  }
+ // Upgrade all 19 streamed '2077 / District additions' packs (West Kowloon Sky Street, stations, towers)
+ // so they share the exact same 4-map PBR + stone/concrete joints + crisp low-E glass as IFC!
+ const upgradedGeos=new WeakSet(),upgradedMats=new WeakSet();
+ let lastDistrictCount=-1;
+ function upgradeStreamedDistricts(){
+  const dist=scene.getObjectByName('2077 / District additions');
+  if(!dist||dist.children.length===lastDistrictCount)return;
+  lastDistrictCount=dist.children.length;
+  dist.traverse(o=>{
+   if(!o.isMesh)return;
+   const g=o.geometry;
+   if(g&&g.attributes?.position&&!g.attributes.uv&&!upgradedGeos.has(g)){
+    upgradedGeos.add(g);
+    const pos=g.attributes.position,nor=g.attributes.normal,uv=new Float32Array(pos.count*2);
+    for(let i=0;i<pos.count;i++){
+     const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i);
+     const ax=nor?Math.abs(nor.getX(i)):0,ay=nor?Math.abs(nor.getY(i)):1,az=nor?Math.abs(nor.getZ(i)):0;
+     if(ay>=ax&&ay>=az){uv[2*i]=px*.32;uv[2*i+1]=pz*.32}
+     else if(ax>=az){uv[2*i]=pz*.32;uv[2*i+1]=py*.32}
+     else{uv[2*i]=px*.32;uv[2*i+1]=py*.32}
+    }
+    g.setAttribute('uv',new T.Attr(uv,2));
+   }
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   for(const m of mats){
+    if(!m||!m.isMeshStandardMaterial||upgradedMats.has(m))continue;
+    upgradedMats.add(m);
+    if(m.transparent){
+     m.opacity=Math.min(m.opacity??.25,.18);
+     m.roughness=.06;m.metalness=Math.max(m.metalness||0,.22);
+     m.envMapIntensity=1.05;
+     patchArchMaterial(m,'glass');
+    }else if(!m.map){
+     if(realGranite)m.map=realGranite;
+     if(realMinNorm)m.normalMap=realMinNorm;
+     if(realMinRough)m.roughnessMap=realMinRough;
+     m.aoMap=bakedAO;m.aoMapIntensity=.65;
+     m.roughness=Math.max(m.roughness??.7,.72);
+     m.envMapIntensity=.52;
+     patchArchMaterial(m,'district');
+    }
+    m.needsUpdate=true;
+   }
+  });
+ }
+ // Soft warm 3000K indoor camera fill light (prevents pitch-black rooms/corridors, zero shadow cost)
+ const indoorFill=T.PL?new T.PL(0xffdca8,0,20,1.5):null;
+ if(indoorFill)world.add(indoorFill);
  const showHand=typeof location!=='undefined'&&location.search.includes('hand=1');
  const indoorCh=new Set([4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,25,26,27,28,37,38,39,40,41,42,50,51,52,53,54,55]);
  let lastIndoor=null;
  function setTime(s){
    let t=s.t,C=s.ch,tracks=data.tracks;
+   upgradeStreamedDistricts();
    const indoor=indoorCh.has(C)||ctx.cam.position.y<1.1;
+   if(indoorFill){
+    indoorFill.position.copy(ctx.cam.position);
+    indoorFill.position.y+=.65;
+    indoorFill.intensity=indoor?2.8:0;
+   }
    if(indoor!==lastIndoor){
     lastIndoor=indoor;
     uIndoor.value=indoor?1:0;
-    const k=indoor?.28:1;
+    const k=indoor?.48:1;
     for(let i=0;i<materials.length;i++)if(materials[i].isMeshStandardMaterial)materials[i].envMapIntensity=baseEnvIntensity[i]*k;
    }
    for(let [k,o] of docks){
