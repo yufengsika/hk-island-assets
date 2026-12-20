@@ -232,6 +232,17 @@ if(uIndoor>0.01){
    if(!row.k)blocks.push([o,b.boundingSphere,s]);group(row.k).add(o)
  }
  for(let a of data.all)mesh(a);
+ // Replace raw procedural boxes for Shuttle04 & F2Lift with beveled architectural interiors (Concept #1 & #3)
+ if(typeof buildInteriors23==='function'){
+  const interiors=buildInteriors23(T,ctx,materials);
+  const swapInterior=(key,node)=>{
+   const host=docks.get(key);if(!host)return;
+   for(const c of host.children)if(c.isMesh)c.visible=false;
+   host.add(node);
+  };
+  swapInterior('Shuttle04',interiors.buildShuttle04());
+  swapInterior('F2Lift',interiors.buildF2Lift());
+ }
  // A shared atlas with bilingual signs at their authored positions.
  const labels=data.labels.filter(l=>l.w>0&&l.h>.065&&l.t.trim());
  for(let start=0;start<labels.length;start+=256){

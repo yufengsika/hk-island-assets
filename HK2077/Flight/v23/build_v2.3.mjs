@@ -6,7 +6,7 @@ const names={kit:'districts',audio:'sound'};
 function read(n){return readFileSync(join(cwd,n==='base'?'../web_v2.1/Flight_v2.1.html':(names[n]||n)+'_v2.3.js'),'utf8')}
 function bundle(read){
  const worker=read('kit')+'\n'+read('worker');
- let scripts=['audio','travel','actors','panel','runtime'].map(read).join('\n');
+ let scripts=['audio','travel','interiors','actors','panel','runtime'].map(read).join('\n');
  let run='window.transit22=(function(){\n"use strict";\n'+scripts+'\nreturn bootTransit22('+JSON.stringify(worker)+');\n})();\n';
  let app=read('base');
  function patch(a,b){if(app.split(a).length!==2)throw Error('Base contract mismatch: '+a);app=app.replace(a,()=>b)}
