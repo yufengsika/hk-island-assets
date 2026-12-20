@@ -451,117 +451,6 @@ function makeDistrict(T,ctx,data) {
   return tx
  }
  const hash=(x,y)=>{let h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
- const stoneMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#bebcb6';c.fillRect(0,0,s,s);
-  const rows=4,cols=2,rh=s/rows,cw=s/cols;
-  for(let r=0;r<rows;r++){
-   const off=(r%2)*cw*.5;
-   for(let col=-1;col<=cols;col++){
-    const x=col*cw+off,y=r*rh,tone=168+Math.floor(hash(col+r*7,r*3)*34);
-    c.fillStyle=`rgb(${tone},${tone-1},${tone-4})`;c.fillRect(x+3,y+3,cw-6,rh-6);
-    c.strokeStyle='rgba(255,255,255,0.16)';c.lineWidth=2;c.strokeRect(x+4,y+4,cw-8,rh-8);
-   }
-  }
-  for(let i=0;i<1800;i++){const x=hash(i,1)*s,y=hash(i,2)*s,v=140+Math.floor(hash(i,3)*60);c.fillStyle=`rgba(${v},${v},${v-3},0.22)`;c.fillRect(x,y,3,2)}
-  c.strokeStyle='rgba(46,48,50,0.62)';c.lineWidth=4;
-  for(let r=0;r<=rows;r++){c.beginPath();c.moveTo(0,r*rh);c.lineTo(s,r*rh);c.stroke()}
-  for(let r=0;r<rows;r++){const off=(r%2)*cw*.5;for(let col=0;col<=cols;col++){const x=col*cw+off;c.beginPath();c.moveTo(x,r*rh);c.lineTo(x,(r+1)*rh);c.stroke()}}
- },true);
- const stoneRough=makeTex(512,(c,s)=>{
-  c.fillStyle='#b2b2b2';c.fillRect(0,0,s,s);
-  for(let y=0;y<s;y+=8)for(let x=0;x<s;x+=8){const v=128+Math.floor(hash(x+11,y+3)*76);c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,8,8)}
-  c.strokeStyle='#ececec';c.lineWidth=5;
-  for(let r=0;r<=4;r++){c.beginPath();c.moveTo(0,r*s/4);c.lineTo(s,r*s/4);c.stroke()}
- });
- const concMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#dcdbd7';c.fillRect(0,0,s,s);
-  for(let gy=0;gy<2;gy++)for(let gx=0;gx<2;gx++){
-   const t=196+Math.floor(hash(gx+5,gy+9)*36);c.fillStyle=`rgb(${t},${t},${t-2})`;c.fillRect(gx*256+3,gy*256+3,250,250);
-   c.fillStyle='rgba(70,74,78,0.38)';
-   for(let tx of [36,220])for(let ty of [36,220]){c.beginPath();c.arc(gx*256+tx,gy*256+ty,4,0,6.28);c.fill()}
-  }
-  const g=c.createLinearGradient(0,0,0,s);g.addColorStop(0,'rgba(255,255,255,0.08)');g.addColorStop(1,'rgba(40,44,48,0.16)');
-  c.fillStyle=g;c.fillRect(0,0,s,s);
-  for(let i=0;i<2200;i++){const x=hash(i,4)*s,y=hash(i,5)*s,v=150+Math.floor(hash(i,6)*85);c.fillStyle=`rgba(${v},${v},${v},0.16)`;c.fillRect(x,y,4,3)}
-  c.strokeStyle='rgba(52,55,58,0.48)';c.lineWidth=4;
-  c.beginPath();c.moveTo(0,256);c.lineTo(s,256);c.moveTo(256,0);c.lineTo(256,s);c.moveTo(0,0);c.lineTo(s,0);c.moveTo(0,0);c.lineTo(0,s);c.stroke()
- },true);
- const metalMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#e4e8ec';c.fillRect(0,0,s,s);
-  for(let gy=0;gy<2;gy++)for(let gx=0;gx<2;gx++){
-   const t=205+Math.floor(hash(gx+2,gy+7)*32);c.fillStyle=`rgb(${t-2},${t},${t+3})`;c.fillRect(gx*256+2,gy*256+2,252,252);
-  }
-  for(let y=0;y<s;y++){const v=hash(3,y);c.fillStyle=v>.5?'rgba(255,255,255,0.12)':'rgba(40,50,60,0.12)';c.fillRect(0,y,s,1)}
-  c.strokeStyle='rgba(28,34,40,0.58)';c.lineWidth=4;
-  c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
-  c.strokeStyle='rgba(255,255,255,0.34)';c.lineWidth=2;
-  c.strokeRect(6,6,244,244);c.strokeRect(262,6,244,244);c.strokeRect(6,262,244,244);c.strokeRect(262,262,244,244);
-  c.fillStyle='rgba(35,42,48,0.52)';
-  for(let px of [0,256])for(let py of [0,256])for(let rx of [16,240])for(let ry of [16,240]){c.beginPath();c.arc(px+rx,py+ry,3.2,0,6.28);c.fill()}
- },true);
- const metalBrush=makeTex(512,(c,s)=>{
-  c.fillStyle='#5c5c5c';c.fillRect(0,0,s,s);
-  for(let y=0;y<s;y++){const v=54+Math.floor(hash(1,y)*84);c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(0,y,s,1)}
-  c.strokeStyle='#cfcfcf';c.lineWidth=5;
-  c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
- });
- const coachMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#cfd3d6';c.fillRect(0,0,s,s);
-  for(let i=0;i<1600;i++){const x=hash(i,9)*s,y=hash(i,10)*s,v=190+Math.floor(hash(i,11)*30);c.fillStyle=`rgba(${v},${v},${v},0.26)`;c.fillRect(x,y,2,2)}
-  c.strokeStyle='rgba(28,34,40,0.46)';c.lineWidth=3;
-  c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
-  c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=1.5;
-  c.strokeRect(5,5,246,246);c.strokeRect(261,5,246,246);c.strokeRect(5,261,246,246);c.strokeRect(261,261,246,246);
- },true);
- const curtainMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#e2ebf0';c.fillRect(0,0,s,s);
-  for(let gy=0;gy<4;gy++){
-   c.fillStyle='rgba(26,34,42,0.72)';c.fillRect(0,gy*128,s,24);
-   for(let gx=0;gx<4;gx++){
-    const v=182+Math.floor(hash(gx+7,gy+13)*62);
-    c.fillStyle=`rgb(${v-14},${v-2},${v+8})`;c.fillRect(gx*128+5,gy*128+28,118,95);
-    c.fillStyle='rgba(255,255,255,0.14)';c.fillRect(gx*128+8,gy*128+32,42,87);
-   }
-  }
-  c.strokeStyle='rgba(28,38,48,0.82)';c.lineWidth=6;
-  for(let i=0;i<=4;i++){const p=i*128;c.beginPath();c.moveTo(0,p);c.lineTo(s,p);c.stroke();c.beginPath();c.moveTo(p,0);c.lineTo(p,s);c.stroke()}
- },true);
- const curtainRough=makeTex(512,(c,s)=>{
-  c.fillStyle='#1f1f1f';c.fillRect(0,0,s,s);
-  c.fillStyle='#6a6a6a';for(let gy=0;gy<4;gy++)c.fillRect(0,gy*128,s,24);
-  c.strokeStyle='#b6b6b6';c.lineWidth=8;
-  for(let i=0;i<=4;i++){const p=i*128;c.beginPath();c.moveTo(0,p);c.lineTo(s,p);c.stroke();c.beginPath();c.moveTo(p,0);c.lineTo(p,s);c.stroke()}
- });
- const officeMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#3d464d';c.fillRect(0,0,s,s);
-  for(let gy=0;gy<8;gy++)for(let gx=0;gx<4;gx++){
-   const lit=hash(gx*3+2,gy*5+1);
-   if(lit>.38){
-    const w=190+Math.floor(lit*62);
-    const cool=hash(gx+17,gy+29)>.62;
-    c.fillStyle=cool?`rgb(${Math.floor(w*.82)},${Math.floor(w*.94)},${w})`:`rgb(${w},${Math.floor(w*.88)},${Math.floor(w*.68)})`;
-    c.fillRect(gx*128+10,gy*64+10,108,44);
-    c.fillStyle='rgba(30,36,42,0.22)';c.fillRect(gx*128+10,gy*64+10,108,14);
-   } else {
-    c.fillStyle='#3a4854';c.fillRect(gx*128+10,gy*64+10,108,44);
-   }
-  }
- },true);
- const asphaltMap=makeTex(512,(c,s)=>{
-  c.fillStyle='#c4c6ca';c.fillRect(0,0,s,s);
-  for(let i=0;i<3600;i++){const x=hash(i,14)*s,y=hash(i,15)*s,v=130+Math.floor(hash(i,16)*105);c.fillStyle=`rgba(${v},${v},${v+2},0.45)`;c.fillRect(x,y,3,3)}
-  c.fillStyle='rgba(40,42,46,0.14)';c.fillRect(96,0,64,s);c.fillRect(352,0,64,s);
- },true);
- const flakeRough=makeTex(512,(c,s)=>{
-  c.fillStyle='#3c3c3c';c.fillRect(0,0,s,s);
-  for(let i=0;i<2400;i++){const x=hash(i,31)*s,y=hash(i,17)*s,v=38+Math.floor(hash(i,23)*46);c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,2,2)}
-  c.strokeStyle='#b0b0b0';c.lineWidth=4;
-  c.strokeRect(2,2,252,252);c.strokeRect(258,2,252,252);c.strokeRect(2,258,252,252);c.strokeRect(258,258,252,252);
- });
- const fabricMap=makeTex(256,(c,s)=>{
-  c.fillStyle='#e2e4e6';c.fillRect(0,0,s,s);
-  for(let y=0;y<s;y+=4)for(let x=0;x<s;x+=4){const v=((x+y)&4)?215:238;c.fillStyle=`rgb(${v},${v},${v})`;c.fillRect(x,y,4,4)}
- },true);
  const pbr=ctx.stage?.props||{};
  const usePbr=(k)=>{const t=pbr[k]?.value;if(t){t.wrapS=1000;t.wrapT=1000;}return t||null};
  const realGranite=usePbr('hkGranite');
@@ -574,8 +463,43 @@ function makeDistrict(T,ctx,data) {
  const realRoadNorm=usePbr('hkNormal');
  const realRoadRough=usePbr('hkRough');
  const realSteel=usePbr('hkSteel');
+ // Only build procedural maps that v2.1 stage.props does not provide (curtain wall & lit office bays)
+ const curtainMap=makeTex(512,(c,s)=>{
+  c.fillStyle='#c8d4dc';c.fillRect(0,0,s,s);
+  for(let gy=0;gy<4;gy++){
+   c.fillStyle='rgba(20,28,36,0.78)';c.fillRect(0,gy*128,s,24);
+   for(let gx=0;gx<4;gx++){
+    const v=152+Math.floor(hash(gx+7,gy+13)*52);
+    c.fillStyle=`rgb(${v-16},${v-3},${v+8})`;c.fillRect(gx*128+5,gy*128+28,118,95);
+    c.fillStyle='rgba(255,255,255,0.11)';c.fillRect(gx*128+8,gy*128+32,42,87);
+   }
+  }
+  c.strokeStyle='rgba(22,30,38,0.88)';c.lineWidth=6;
+  for(let i=0;i<=4;i++){const p=i*128;c.beginPath();c.moveTo(0,p);c.lineTo(s,p);c.stroke();c.beginPath();c.moveTo(p,0);c.lineTo(p,s);c.stroke()}
+ },true);
+ const curtainRough=makeTex(512,(c,s)=>{
+  c.fillStyle='#1f1f1f';c.fillRect(0,0,s,s);
+  c.fillStyle='#6a6a6a';for(let gy=0;gy<4;gy++)c.fillRect(0,gy*128,s,24);
+  c.strokeStyle='#b6b6b6';c.lineWidth=8;
+  for(let i=0;i<=4;i++){const p=i*128;c.beginPath();c.moveTo(0,p);c.lineTo(s,p);c.stroke();c.beginPath();c.moveTo(p,0);c.lineTo(p,s);c.stroke()}
+ });
+ const officeMap=makeTex(512,(c,s)=>{
+  c.fillStyle='#313a42';c.fillRect(0,0,s,s);
+  for(let gy=0;gy<8;gy++)for(let gx=0;gx<4;gx++){
+   const lit=hash(gx*3+2,gy*5+1);
+   if(lit>.4){
+    const w=178+Math.floor(lit*62);
+    const cool=hash(gx+17,gy+29)>.62;
+    c.fillStyle=cool?`rgb(${Math.floor(w*.8)},${Math.floor(w*.92)},${w})`:`rgb(${w},${Math.floor(w*.86)},${Math.floor(w*.66)})`;
+    c.fillRect(gx*128+10,gy*64+10,108,44);
+    c.fillStyle='rgba(24,30,36,0.28)';c.fillRect(gx*128+10,gy*64+10,108,14);
+   } else {
+    c.fillStyle='#2c3944';c.fillRect(gx*128+10,gy*64+10,108,44);
+   }
+  }
+ },true);
  // Baked metric-space AO & bounce lightmap (same formula as Facade_v1.1/src/bake.mjs)
- function makeBakedAO(w,h,pitch,height,depth){
+ function makeBakedAO(w,h,pitch,height){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const cx=cv.getContext('2d'),img=cx.createImageData(w,h),d=img.data;
   let at=0;
@@ -597,38 +521,129 @@ function makeDistrict(T,ctx,data) {
     open+=vis;
    }
    const edgeY=Math.min(y/.45,(height-y)/.45,1);
-   const ao=Math.min(255,Math.max(90,Math.round((open/16)*(.62+.38*edgeY)*255)));
-   const lm=Math.min(255,Math.max(40,Math.round(Math.sqrt(bounce*3.2)*255)));
+   const ao=Math.min(255,Math.max(84,Math.round((open/16)*(.58+.42*edgeY)*255)));
+   const lm=Math.min(255,Math.max(36,Math.round(Math.sqrt(bounce*3.2)*255)));
    d[at++]=ao;d[at++]=lm;d[at++]=ao;d[at++]=255;
   }
   cx.putImageData(img,0,0);
   const tx=new T.Canvas(cv);tx.wrapS=1000;tx.wrapT=1000;tx.channel=0;
   return tx;
  }
- const bakedAO=makeBakedAO(64,128,2.2,4.1,.54);
+ const bakedAO=makeBakedAO(64,128,2.2,4.1);
+ // Shared live uniform driving indoor/outdoor lookdev parity (Facade_v1.1/src/gate.frag style)
+ const uIndoor={value:0};
+ function patchArchMaterial(mat,mode){
+  mat.customProgramCacheKey=()=>'hk2077-arch-'+mode;
+  mat.onBeforeCompile=(sh)=>{
+   sh.uniforms.uIndoor=uIndoor;
+   sh.vertexShader=sh.vertexShader
+    .replace('#include <common>','#include <common>\nvarying vec3 vArchWPos;\nvarying vec3 vArchWNor;')
+    .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvArchWPos=(modelMatrix*vec4(transformed,1.0)).xyz;\nvArchWNor=normalize(mat3(modelMatrix)*objectNormal);');
+   const head=`#include <common>
+uniform float uIndoor;
+varying vec3 vArchWPos;
+varying vec3 vArchWNor;
+float archRand(vec2 a){vec3 m=fract(vec3(a.xyx)*vec3(.1031,.11369,.13787));m+=dot(m,m.yzx+19.19);return fract((m.x+m.y)*m.z);}
+float archStripe(float x,float w){float a=max(.0002,fwidth(x));return 1.-smoothstep(w-.45*a,w+.55*a,abs(x));}`;
+   let fx='';
+   if(mode==='stone'){
+    // Two IFC granite joints (2.165m x 1.15m), bevel catchlight, per-slab tone, contact AO
+    fx=`
+{
+ vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
+ vec2 sp=vec2(2.165,1.15);
+ vec2 cell=floor(sg/sp);
+ vec2 lf=fract(sg/sp)-.5;
+ vec2 lm=lf*sp;
+ float rc=archRand(cell*1.61);
+ float gap=max(archStripe(lm.x,.009),archStripe(lm.y,.008));
+ float bev=max(archStripe(lm.x-.016,.006),archStripe(lm.y+.016,.006));
+ float aoH=mix(1.,1.-.36*exp(-abs(fract(vArchWPos.y/4.1)*4.1)*2.4),.85);
+ diffuseColor.rgb*=(.86+.22*rc)*aoH;
+ diffuseColor.rgb*=1.+bev*.26-gap*.62;
+}`;
+   }else if(mode==='conc'){
+    // Precast architectural concrete module seams (2.4m x 1.6m) + vertical contact shadow
+    fx=`
+{
+ vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
+ vec2 sp=vec2(2.4,1.6);
+ vec2 cell=floor(sg/sp);
+ vec2 lm=(fract(sg/sp)-.5)*sp;
+ float rc=archRand(cell*2.17);
+ float gap=max(archStripe(lm.x,.008),archStripe(lm.y,.008));
+ float aoH=1.-.32*exp(-abs(fract(vArchWPos.y/4.0)*4.0)*2.2);
+ diffuseColor.rgb*=(.88+.18*rc)*aoH*(1.-gap*.46);
+}`;
+   }else if(mode==='steel'){
+    // Brushed anisotropic flutes + recessed panel seam (gate.frag metal lobe)
+    fx=`
+{
+ vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
+ float flute=.5+.5*sin(sg.x*42.+sg.y*12.);
+ vec2 lm=(fract(sg/vec2(1.8,2.2))-.5)*vec2(1.8,2.2);
+ float seam=max(archStripe(lm.x,.007),archStripe(lm.y,.007));
+ diffuseColor.rgb*=(.86+.2*flute)*(1.-seam*.42);
+}`;
+   }else if(mode==='coach'){
+    // Subtle vehicle/lift panel seam + indoor bright white clamping
+    fx=`
+{
+ vec2 sg=(abs(vArchWNor.y)>.62)?vArchWPos.xz:vec2(vArchWPos.x+vArchWPos.z,vArchWPos.y);
+ vec2 lm=(fract(sg/vec2(2.1,1.6))-.5)*vec2(2.1,1.6);
+ float seam=max(archStripe(lm.x,.006),archStripe(lm.y,.006));
+ diffuseColor.rgb*=(1.-seam*.28);
+}`;
+   }
+   // Indoor blowout suppression + architectural floor/wall/ceiling separation
+   if(mode!=='glass'){
+    fx+=`
+if(uIndoor>0.01){
+ vec3 clamped=min(diffuseColor.rgb,vec3(.44,.43,.41));
+ diffuseColor.rgb=mix(diffuseColor.rgb,clamped,uIndoor*.88);
+ float upW=clamp(vArchWNor.y*.5+.5,0.,1.);
+ vec3 iTint=mix(vec3(.68,.73,.82),vec3(.88,.84,.78),upW);
+ diffuseColor.rgb*=mix(vec3(1.),iTint,uIndoor*.55);
+}`;
+   }
+   sh.fragmentShader=sh.fragmentShader
+    .replace('#include <common>',head)
+    .replace('#include <map_fragment>','#include <map_fragment>'+fx);
+   if(mode==='glass'){
+    sh.fragmentShader=sh.fragmentShader.replace(
+     '#include <opaque_fragment>',
+     `float fres=pow(clamp(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),0.,1.),3.);
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(.55,.8,1.)+vec3(.04,.09,.15),fres*.65);
+      outgoingLight*=mix(1.,.48,uIndoor);
+      #include <opaque_fragment>`
+    );
+   }
+  };
+  return mat;
+ }
  const materials=[
-  // 0: Concrete / architectural matte — 4-map PBR (hkPaver + hkMineralNormal + hkMineralRough + baked AO)
-  std({map:realPaver||concMap,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||stoneRough,aoMap:bakedAO,aoMapIntensity:.65,bumpMap:realMinNorm?undefined:concMap,bumpScale:.03,roughness:.92,metalness:.02,envMapIntensity:.45}),
-  // 1: Clear transparent glass — clean low-roughness architectural glazing
-  std({side:2,transparent:true,opacity:.2,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),
+  // 0: Concrete / corridors / platforms — 4-map PBR + precast seams + polygonOffset against v2.1 street
+  patchArchMaterial(std({map:realPaver||undefined,normalMap:realMinNorm||undefined,roughnessMap:realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.72,roughness:.92,metalness:.02,envMapIntensity:.42,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
+  // 1: Clear transparent glass — crisp Fresnel glazing (no skyscraper mullions)
+  patchArchMaterial(std({side:2,transparent:true,opacity:.2,depthWrite:false,roughness:.05,metalness:.14,envMapIntensity:1.35,forceSinglePass:true}),'glass'),
   // 2: Emissive lamps / screens / dials
   basic({side:2,vertexColors:true,toneMapped:false}),
-  // 3: Brushed / machined metal — hkSteel + baked AO
-  std({map:realSteel||metalMap,roughnessMap:realSteel||metalBrush,aoMap:bakedAO,aoMapIntensity:.45,bumpMap:realSteel||metalBrush,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.15}),
+  // 3: Brushed / machined metal — hkSteel + baked AO + anisotropic flute sheen
+  patchArchMaterial(std({map:realSteel||undefined,roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.5,bumpMap:realSteel||undefined,bumpScale:.018,metalness:.84,roughness:.58,envMapIntensity:1.1}),'steel'),
   // 4: Building curtain wall spandrels — crisp mullion grid + mineral normal
-  std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.02,metalness:.52,roughness:.6,envMapIntensity:1.3}),
-  // 5: Vehicle coachwork / lift painted panels — sleek satin finish + subtle real steel micro-roughness + AO
-  std({roughnessMap:realSteel||flakeRough,aoMap:bakedAO,aoMapIntensity:.4,metalness:.26,roughness:.52,envMapIntensity:.92}),
-  // 6: Asphalt / rubber / dark matte — 4-map PBR (hkAsphalt + hkNormal + hkRough + AO)
-  std({map:realAsphalt||asphaltMap,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,aoMap:bakedAO,aoMapIntensity:.55,bumpMap:realRoadNorm?undefined:asphaltMap,bumpScale:.03,roughness:.94,metalness:0,envMapIntensity:.3}),
-  // 7: Stone / tile / IFC & station cladding — 4-map PBR (hkGranite + hkStoneNormal + hkStoneRough + baked AO)
-  std({map:realGranite||stoneMap,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||stoneRough,aoMap:bakedAO,aoMapIntensity:.7,bumpMap:(realStoneNorm||realMinNorm)?undefined:stoneMap,bumpScale:.03,roughness:.88,metalness:.02,envMapIntensity:.5}),
+  patchArchMaterial(std({map:curtainMap,roughnessMap:curtainRough,normalMap:realMinNorm||undefined,bumpMap:realMinNorm?undefined:curtainRough,bumpScale:.02,metalness:.52,roughness:.6,envMapIntensity:1.25}),'coach'),
+  // 5: Vehicle coachwork / lift painted panels — sleek satin finish + panel seam + indoor clamp
+  patchArchMaterial(std({roughnessMap:realSteel||undefined,aoMap:bakedAO,aoMapIntensity:.45,metalness:.24,roughness:.56,envMapIntensity:.85}),'coach'),
+  // 6: Asphalt / rubber / dark matte — 4-map PBR + polygonOffset against v2.1 Man Cheung St asphalt
+  patchArchMaterial(std({map:realAsphalt||undefined,normalMap:realRoadNorm||undefined,roughnessMap:realRoadRough||undefined,aoMap:bakedAO,aoMapIntensity:.58,roughness:.94,metalness:0,envMapIntensity:.28,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'conc'),
+  // 7: Stone / tile / IFC & station cladding — Two IFC granite joints + 4-map PBR + polygonOffset
+  patchArchMaterial(std({map:realGranite||undefined,normalMap:realStoneNorm||realMinNorm||undefined,roughnessMap:realStoneRough||realMinRough||undefined,aoMap:bakedAO,aoMapIntensity:.75,roughness:.88,metalness:.02,envMapIntensity:.45,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}),'stone'),
   // 8: Organic / fabric / POV arm
-  std({roughnessMap:realMinRough||concMap,roughness:.88,metalness:0,envMapIntensity:.38}),
+  patchArchMaterial(std({roughnessMap:realMinRough||undefined,roughness:.88,metalness:0,envMapIntensity:.34}),'coach'),
   // 9: Warm illuminated office towers
   std({map:officeMap,roughnessMap:curtainRough,roughness:.78,metalness:.2,envMapIntensity:1.05}),
-  // 10: Smooth reflective vehicle / aircraft / lift glass (no skyscraper mullions)
-  std({side:2,roughness:.07,metalness:.3,envMapIntensity:1.45})
+  // 10: Smooth reflective vehicle / aircraft / lift glass (Fresnel, no skyscraper mullions)
+  patchArchMaterial(std({side:2,roughness:.07,metalness:.3,envMapIntensity:1.4}),'glass')
  ];
  const baseEnvIntensity=materials.map(m=>m.envMapIntensity??1);
  function group(k){
@@ -728,14 +743,15 @@ function makeDistrict(T,ctx,data) {
    if(ch>=34&&ch<=38||ch<=4)base.visible=true
  }
  const showHand=typeof location!=='undefined'&&location.search.includes('hand=1');
- const indoorCh=new Set([4,5,6,7,8,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,39,40,41,42,50,51,52,53,54,55]);
+ const indoorCh=new Set([4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,25,26,27,28,37,38,39,40,41,42,50,51,52,53,54,55]);
  let lastIndoor=null;
  function setTime(s){
    let t=s.t,C=s.ch,tracks=data.tracks;
    const indoor=indoorCh.has(C)||ctx.cam.position.y<1.1;
    if(indoor!==lastIndoor){
     lastIndoor=indoor;
-    const k=indoor?.42:1;
+    uIndoor.value=indoor?1:0;
+    const k=indoor?.28:1;
     for(let i=0;i<materials.length;i++)if(materials[i].isMeshStandardMaterial)materials[i].envMapIntensity=baseEnvIntensity[i]*k;
    }
    for(let [k,o] of docks){
