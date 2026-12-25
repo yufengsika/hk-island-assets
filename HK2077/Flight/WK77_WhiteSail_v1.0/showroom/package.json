@@ -1,0 +1,14 @@
+{
+  "name": "wk77-white-sail",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "esbuild": "0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

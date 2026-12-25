@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.blend1
+baked/
+assets/
+showroom/index.html
+showroom/proof.js
+showroom/WhiteSail.glb
