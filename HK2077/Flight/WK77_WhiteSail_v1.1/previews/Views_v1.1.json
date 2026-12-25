@@ -1,0 +1,181 @@
+{
+  "system": "metres, X right, Y back, Z up. Convert to glTF with [x,z,-y].",
+  "views": {
+    "Offshore": {
+      "width": 900,
+      "height": 1120,
+      "eye": [
+        513,
+        -1177,
+        121
+      ],
+      "look": [
+        55,
+        -36,
+        282
+      ],
+      "fov": 27.1,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Harbour": {
+      "width": 900,
+      "height": 1120,
+      "eye": [
+        -115,
+        -1280,
+        67
+      ],
+      "look": [
+        65,
+        -37,
+        285
+      ],
+      "fov": 26.3,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Needle": {
+      "width": 910,
+      "height": 1130,
+      "eye": [
+        -324,
+        -788,
+        720
+      ],
+      "look": [
+        72,
+        -50,
+        297
+      ],
+      "fov": 37.6,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Canopy": {
+      "width": 950,
+      "height": 910,
+      "eye": [
+        296,
+        -419,
+        146
+      ],
+      "look": [
+        110,
+        -70,
+        343
+      ],
+      "fov": 52,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Terraces": {
+      "width": 950,
+      "height": 1090,
+      "eye": [
+        391,
+        -462,
+        407
+      ],
+      "look": [
+        109,
+        -153,
+        165
+      ],
+      "fov": 43,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Between": {
+      "width": 910,
+      "height": 1072,
+      "eye": [
+        173,
+        -485,
+        404
+      ],
+      "look": [
+        120,
+        -128,
+        168
+      ],
+      "fov": 46,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Ramp": {
+      "width": 1160,
+      "height": 760,
+      "eye": [
+        136,
+        -262,
+        133
+      ],
+      "look": [
+        161.315,
+        -235.4,
+        123.4
+      ],
+      "fov": 58,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    },
+    "Passport": {
+      "width": 1120,
+      "height": 730,
+      "eye": [
+        44,
+        -101,
+        243
+      ],
+      "look": [
+        29,
+        -71,
+        244.5
+      ],
+      "fov": 79,
+      "projection": "perspective",
+      "horizontalFov": true,
+      "up": [
+        0,
+        0,
+        1
+      ]
+    }
+  }
+}
