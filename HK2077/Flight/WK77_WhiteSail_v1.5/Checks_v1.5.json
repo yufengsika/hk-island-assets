@@ -1,0 +1,313 @@
+{
+  "container": {
+    "bytes": 18379784,
+    "meshes": 66,
+    "primitives": 448,
+    "vertexCount": 582758,
+    "triangleCount": 284467,
+    "badTriangles": 0,
+    "maxNormalError": 4.6927190355816606e-8,
+    "materials": 51,
+    "textures": 9,
+    "internalBuffers": 1,
+    "cameras": 10,
+    "minXYZ": [
+      -87,
+      -1.56,
+      -65.4
+    ],
+    "maxXYZ": [
+      119.431,
+      242.553,
+      79.8
+    ],
+    "elevationM": 242.55276489257812,
+    "markedPads": 6,
+    "taxis": 6,
+    "liftCars": 4
+  },
+  "levels": [
+    {
+      "id": "D3",
+      "surfaceM": 81.0075,
+      "widthM": 40.79,
+      "depthM": 20.09,
+      "frontEdgeX": 562,
+      "referenceX": 562,
+      "terraceTipZ": 270.02
+    },
+    {
+      "id": "D2",
+      "surfaceM": 60.0075,
+      "widthM": 41.99,
+      "depthM": 20.39,
+      "frontEdgeX": 586,
+      "referenceX": 586,
+      "terraceTipZ": 200.02
+    },
+    {
+      "id": "D1",
+      "surfaceM": 39.0075,
+      "widthM": 43.19,
+      "depthM": 20.99,
+      "frontEdgeX": 623,
+      "referenceX": 623,
+      "terraceTipZ": 130.02
+    }
+  ],
+  "aircraft": [
+    {
+      "stand": "3 / A",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.619,
+      "apronMarginM": 3.811,
+      "pairGapM": 4.824,
+      "obstacles": []
+    },
+    {
+      "stand": "3 / B",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.51,
+      "apronMarginM": 3.722,
+      "pairGapM": 4.824,
+      "obstacles": []
+    },
+    {
+      "stand": "2 / A",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.634,
+      "apronMarginM": 3.961,
+      "pairGapM": 5.314,
+      "obstacles": []
+    },
+    {
+      "stand": "2 / B",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.532,
+      "apronMarginM": 3.872,
+      "pairGapM": 5.314,
+      "obstacles": []
+    },
+    {
+      "stand": "1 / A",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.613,
+      "apronMarginM": 4.261,
+      "pairGapM": 5.801,
+      "obstacles": []
+    },
+    {
+      "stand": "1 / B",
+      "minWheelGapMM": 0,
+      "heightM": 3.66,
+      "radiusM": 6.594,
+      "apronMarginM": 4.172,
+      "pairGapM": 5.801,
+      "obstacles": []
+    }
+  ],
+  "geometryPass": true,
+  "reference": {
+    "basis": "Front silhouette in v1.0, origin at column 302 and baseline row 820. Scale 0.30 m per source pixel. Edge X compares outboard limits, not civil survey data.",
+    "leftmostGround": -87,
+    "tipHeightM": 242.55276489257812
+  },
+  "purpose": "Geometry and parked-vehicle fit checks. No flight operations or structural certification.",
+  "photos": [
+    {
+      "width": 1450,
+      "height": 1740,
+      "id": "01",
+      "name": "Front",
+      "azimuth": 0,
+      "elevation": 0,
+      "projection": "orthographic",
+      "bounds": [
+        70,
+        96,
+        1378,
+        1643
+      ],
+      "coverage": 34.6,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 4,
+      "fileBytes": 1950951
+    },
+    {
+      "width": 1536,
+      "height": 1920,
+      "id": "02",
+      "name": "Harbour",
+      "azimuth": -13,
+      "elevation": 29,
+      "projection": "orthographic",
+      "bounds": [
+        123,
+        94,
+        1412,
+        1825
+      ],
+      "coverage": 39.78,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 4,
+      "fileBytes": 2608397
+    },
+    {
+      "width": 1440,
+      "height": 1840,
+      "id": "03",
+      "name": "Airside",
+      "azimuth": 39,
+      "elevation": 19,
+      "projection": "perspective",
+      "bounds": [
+        164,
+        90,
+        1275,
+        1749
+      ],
+      "coverage": 32.61,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 4,
+      "fileBytes": 2009141
+    },
+    {
+      "width": 1420,
+      "height": 1800,
+      "id": "04",
+      "name": "City",
+      "azimuth": 161,
+      "elevation": 6,
+      "projection": "orthographic",
+      "bounds": [
+        72,
+        88,
+        1347,
+        1711
+      ],
+      "coverage": 38.84,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 1,
+      "fileBytes": 2042238
+    },
+    {
+      "width": 1800,
+      "height": 1260,
+      "id": "05",
+      "name": "Aprons",
+      "azimuth": 19,
+      "elevation": 15,
+      "projection": "orthographic",
+      "bounds": [
+        0,
+        0,
+        1799,
+        1259
+      ],
+      "coverage": 72.61,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 1,
+      "fileBytes": 3606181
+    },
+    {
+      "width": 1920,
+      "height": 1240,
+      "id": "06",
+      "name": "Wing",
+      "azimuth": -1,
+      "elevation": -13,
+      "projection": "orthographic",
+      "bounds": [
+        0,
+        0,
+        1748,
+        1239
+      ],
+      "coverage": 47.06,
+      "visibleAircraft": 2,
+      "visibleLiftCars": 4,
+      "fileBytes": 2125278
+    },
+    {
+      "width": 1240,
+      "height": 1740,
+      "id": "07",
+      "name": "Side",
+      "azimuth": 90,
+      "elevation": 0,
+      "projection": "orthographic",
+      "bounds": [
+        153,
+        85,
+        1086,
+        1654
+      ],
+      "coverage": 27.68,
+      "visibleAircraft": 3,
+      "visibleLiftCars": 3,
+      "fileBytes": 1277201
+    },
+    {
+      "width": 1740,
+      "height": 1330,
+      "id": "08",
+      "name": "Plan",
+      "azimuth": 0,
+      "elevation": 90,
+      "projection": "orthographic",
+      "bounds": [
+        85,
+        113,
+        1654,
+        1216
+      ],
+      "coverage": 56.51,
+      "visibleAircraft": 4,
+      "visibleLiftCars": 3,
+      "fileBytes": 2235898
+    },
+    {
+      "width": 1536,
+      "height": 1872,
+      "id": "09",
+      "name": "Overlook",
+      "azimuth": -18,
+      "elevation": 48,
+      "projection": "orthographic",
+      "bounds": [
+        103,
+        91,
+        1432,
+        1780
+      ],
+      "coverage": 46.29,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 4,
+      "fileBytes": 2837381
+    },
+    {
+      "width": 1470,
+      "height": 1800,
+      "id": "10",
+      "name": "Dusk",
+      "azimuth": -4,
+      "elevation": -6,
+      "projection": "perspective",
+      "bounds": [
+        72,
+        132,
+        1397,
+        1667
+      ],
+      "coverage": 34.85,
+      "visibleAircraft": 6,
+      "visibleLiftCars": 4,
+      "fileBytes": 2079230
+    }
+  ]
+}
